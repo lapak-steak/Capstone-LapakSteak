@@ -1,6 +1,6 @@
 # Lapak Steak — Frontend (A26-CS033)
 
-Frontend aplikasi web untuk proyek capstone **Asah 2026 — Tim A26-CS033**, dengan mitra UMKM **Lapak Steak**. Aplikasi membantu pemilik dan karyawan mencatat transaksi, mengelola bahan baku, dan memantau operasional usaha.
+Frontend aplikasi web untuk proyek capstone **Asah 2026 — Tim A26-CS033**, dengan mitra UMKM **Lapak Steak**. Aplikasi menyediakan Kasir untuk pemilik dan karyawan, serta pengelolaan persediaan dan laporan operasional untuk pemilik usaha.
 
 **Status saat ini.** Frontend dapat dijalankan secara lokal dalam mode demo. Data demo tersimpan di browser. Alur integrasi dengan backend masih menunggu implementasi adapter API.
 
@@ -11,15 +11,16 @@ Frontend aplikasi web untuk proyek capstone **Asah 2026 — Tim A26-CS033**, den
 
 ## Cara Menjalankan Lokal
 
-Setelah clone repository, jalankan perintah berikut dari root repository melalui PowerShell.
+Jika repository sudah pernah di-clone, buka PowerShell di folder `frontend` dan jalankan:
 
 ```powershell
+git pull origin main
 cd "lapak steak"
-npm ci
-npm run dev
+npm.cmd ci
+npm.cmd run dev
 ```
 
-Buka `http://localhost:5173` atau URL yang ditampilkan Vite di terminal. Mode demo dapat digunakan tanpa menjalankan backend atau menyiapkan file `.env`.
+Jika terminal sudah berada di folder `lapak steak`, lewati perintah `cd`. Buka URL **Local** yang ditampilkan Vite di terminal. Mode demo dapat digunakan tanpa menjalankan backend atau menyiapkan file `.env`.
 
 ### Akun Demo
 
@@ -38,15 +39,16 @@ Buka `http://localhost:5173` atau URL yang ditampilkan Vite di terminal. Mode de
 
 ## Cakupan Frontend
 
-- **Operasional harian.** Dashboard, kasir, daftar bahan baku, serta pencatatan stok masuk, pakai, dan buang.
+- **Kasir.** Pesanan makan di tempat atau bungkus, pilihan saus dan karbo, pemilihan meja berdasarkan status kosong atau terisi, dan pengaturan ketersediaan menu.
+- **Operasional harian.** Dashboard, daftar bahan baku, serta pencatatan stok masuk, pakai, dan buang.
 - **Pemantauan persediaan.** Pemantauan usia simpan per batch dan pemakaian stok dengan metode FIFO.
 - **Perencanaan belanja.** Estimasi awal berdasarkan rerata pemakaian tujuh hari pada mode demo.
-- **Keuangan dan laporan.** Pencatatan pemasukan dan pengeluaran, pemindaian struk dengan OCR, serta laporan stok dan keuangan.
-- **Akses pengguna.** Tampilan dan menu disesuaikan dengan peran pemilik usaha atau karyawan dalam mode demo.
+- **Keuangan dan laporan.** Pencatatan pemasukan dan pengeluaran, pemindaian struk dengan OCR, serta unduhan laporan stok dan keuangan dalam format Excel (`.xlsx`).
+- **Akses pengguna.** Pemilik usaha dapat mengakses seluruh fitur dan menambah menu. Karyawan hanya dapat mengakses Kasir, termasuk mengaktifkan dan menonaktifkan menu.
 
 ## Teknologi
 
-React 19, Vite 7, Tailwind CSS 4, React Router, Recharts, Tesseract.js, dan Axios.
+React 19, Vite 7, Tailwind CSS 4, React Router, Recharts, Tesseract.js, Axios, dan ExcelJS.
 
 Node.js 24 LTS dan npm digunakan untuk menjalankan Vite saat pengembangan dan membuat build produksi.
 
@@ -59,4 +61,4 @@ Salin `.env.example` ke `.env` di folder aplikasi jika perlu mengisi konfigurasi
 | `VITE_API_BASE_URL` | Alamat dasar klien Axios untuk integrasi backend. Operasi demo saat ini memakai layanan lokal. |
 | `VITE_SUPPORT_WHATSAPP` | Nomor WhatsApp dukungan opsional, dengan kode negara dan tanpa tanda `+`. |
 
-Usulan endpoint dan perilaku yang perlu diselaraskan dengan backend tersedia di `lapak steak/API_CONTRACT.md`.
+Usulan endpoint dan perilaku yang perlu diselaraskan dengan backend tersedia di [API_CONTRACT.md](./lapak%20steak/API_CONTRACT.md).
