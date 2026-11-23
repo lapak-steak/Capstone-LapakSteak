@@ -1,3 +1,4 @@
+import { Clock3, ShoppingCart } from 'lucide-react'
 ﻿import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Input from '../components/ui/Input'
@@ -33,10 +34,10 @@ export default function AsistenAI() {
               ? `Kebutuhan besok diperkirakan ${amount(item.daily)}, sementara stok yang diperkirakan tersedia ${amount(item.usable)}. Saran belinya ${amount(suggestedPurchaseQuantity(item))}.`
               : `Stok yang diperkirakan tersedia besok, ${amount(item.usable)}, cukup untuk memenuhi perkiraan kebutuhan ${amount(item.daily)}.`}
           </p>
-          {item.usable < item.usableToday && <p className="mt-3">Sebanyak {amount(item.usableToday - item.usable)} stok tidak dihitung untuk besok karena batas simpannya berakhir hari ini. <Link className="link" to="/fifo">Cek usia simpan</Link></p>}
+          {item.usable < item.usableToday && <p className="mt-3">Sebanyak {amount(item.usableToday - item.usable)} stok tidak dihitung untuk besok karena batas simpannya berakhir hari ini. <Link className="button secondary compact" to="/fifo"><Clock3 size={16} aria-hidden="true" />Cek usia simpan</Link></p>}
         </div>
       </> : <p>Catat pemakaian stok untuk melihat alasan saran belanja.</p>}
-      <Link className="button secondary mt-5" to="/rencana-belanja">Lihat Prediksi Belanja</Link>
+      <Link className="button secondary mt-5" to="/rencana-belanja"><ShoppingCart size={16} aria-hidden="true" />Lihat Prediksi Belanja</Link>
     </Panel>
   </>
 }

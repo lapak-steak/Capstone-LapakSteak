@@ -1,3 +1,4 @@
+import { Download } from 'lucide-react'
 import { useState } from 'react'
 import { useDemo } from '../context/DemoContext.js'
 import { Heading, Panel } from '../components/ui/Screen'
@@ -37,7 +38,13 @@ export default function LaporanStok() {
       <div className="toolbar mb-4 print:hidden">
         <Input label="Cari bahan" type="search" value={search} onChange={event => setSearch(event.target.value)} />
         <Input label="Jenis catatan" options={[{ id: '', name: 'Semua jenis' }, ...types]} value={type} onChange={event => setType(event.target.value)} />
-        <Button disabled={!rows.length} onClick={() => { exportStock(rows); notify('Laporan CSV diunduh.') }}>Unduh CSV</Button>
+        <Button disabled={!rows.length} onClick={async () => {
+          try {
+            await exportStock(rows)
+          } catch {
+            notify('Laporan Excel gagal dibuat.')
+          }
+        }}><Download size={16} aria-hidden="true" />Unduh Excel</Button>
       </div>
       <DataTable rows={rows} columns={columns} empty="Tidak ada catatan stok untuk pilihan ini." />
     </Panel>

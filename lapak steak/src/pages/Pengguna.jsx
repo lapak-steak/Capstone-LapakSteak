@@ -1,3 +1,4 @@
+import { Eye, Pencil, ArrowLeft, KeyRound } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useDemo } from '../context/DemoContext.js'
@@ -27,7 +28,7 @@ export default function Pengguna() {
     <Panel title={'Daftar akun · ' + rows.length + ' dari ' + data.users.length}><DataTable rows={rows} columns={[
       ['Nama karyawan', row => <strong>{row.name}<small>{row.email}</small></strong>], ['Nama pengguna', row => row.username],
       ['Peran', row => row.role], ['Status', badge],
-      ['Pilihan', row => <div className="actions"><Link className="link" to={row.id}>Detail</Link><Link className="link" to={row.id + '/edit'}>Ubah</Link></div>],
+      ['Pilihan', row => <div className="actions"><Link className="button secondary compact" to={row.id}><Eye size={16} aria-hidden="true" />Detail</Link><Link className="button secondary compact" to={row.id + '/edit'}><Pencil size={16} aria-hidden="true" />Ubah</Link></div>],
     ]} /></Panel>
   </>
 }
@@ -35,7 +36,7 @@ export default function Pengguna() {
 export function PenggunaEditor({ create = false }) {
   const { data, record, id, mode, save, notify } = useRecordRoute('users', back)
   const [action, setAction] = useState('')
-  if (!create && !record) return <Panel title="Akun tidak ditemukan"><Link to={back}>Kembali</Link></Panel>
+  if (!create && !record) return <Panel title="Akun tidak ditemukan"><Link className="button secondary compact" to={back}><ArrowLeft size={16} aria-hidden="true" />Kembali</Link></Panel>
   const edit = create || mode === 'edit'
   const fields = [
     { key: 'name', label: 'Nama lengkap', required: true, maxLength: 120 },
@@ -53,7 +54,7 @@ export function PenggunaEditor({ create = false }) {
   }
   const toggleText = record?.active ? 'Nonaktifkan akun' : 'Aktifkan akun'
   return <><RecordEditor title={create ? 'Tambah akun karyawan' : edit ? 'Edit akun karyawan' : 'Detail akun karyawan'} section="Informasi akun" fields={fields} record={record} back={back} onSave={edit ? submit : undefined} summary={record && badge(record)}>
-    <div className="actions mt-5"><Link className="button secondary" to={back + '/' + id + '/edit'}>Ubah</Link><Button variant="secondary" onClick={() => setAction('reset')}>Reset sandi</Button><Button variant="danger-button" onClick={() => setAction('status')}>{toggleText}</Button></div>
+    <div className="actions mt-5"><Link className="button secondary" to={back + '/' + id + '/edit'}><Pencil size={16} aria-hidden="true" />Ubah</Link><Button variant="secondary" onClick={() => setAction('reset')}><KeyRound size={16} aria-hidden="true" />Reset sandi</Button><Button variant="danger-button" onClick={() => setAction('status')}>{toggleText}</Button></div>
   </RecordEditor>{action && <Confirm title={action === 'reset' ? 'Reset sandi demo' : toggleText} onClose={() => setAction('')} onConfirm={() => {
     if (action === 'reset') save(() => saveRecord('users', { ...record, resetRequestedAt: new Date().toISOString() }), 'Permintaan reset demo disimpan.')
     else save(() => saveRecord('users', { ...record, active: !record.active }), 'Status akun diperbarui.')

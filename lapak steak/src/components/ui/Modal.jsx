@@ -10,6 +10,6 @@ export default function Modal({ title, onClose, children }) {
     return () => node.close()
   }, [])
   return <dialog ref={dialog} className="interactive-dialog" aria-labelledby={id} onCancel={event => { event.preventDefault(); onClose() }} onClick={event => { if (event.target === event.currentTarget) onClose() }}>
-    <section className="panel"><div className="heading"><h2 id={id}>{title}</h2><button aria-label="Tutup" onClick={onClose}><X size={20} /></button></div>{children}</section>
+    <section className="panel"><div className="heading"><h2 id={id}>{title}</h2><button type="button" className="icon-button" aria-label="Tutup" onClick={onClose}><X size={20} /></button></div>{children}</section>
   </dialog>
 }

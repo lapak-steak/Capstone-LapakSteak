@@ -1,3 +1,4 @@
+import { ArrowLeft, Pencil, CircleX, Download } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Button from '../components/ui/Button'
@@ -18,7 +19,7 @@ export default function Pemasukan({ create = false }) {
   const [cancel, setCancel] = useState(false)
   const [pending, setPending] = useState(false)
   const saving = useRef(false)
-  if (!create && !record) return <Panel title="Pemasukan tidak ditemukan"><Link to={back}>Kembali</Link></Panel>
+  if (!create && !record) return <Panel title="Pemasukan tidak ditemukan"><Link className="button secondary compact" to={back}><ArrowLeft size={16} aria-hidden="true" />Kembali</Link></Panel>
   const edit = create || mode === 'edit'
   const fields = [
     { key: 'date', label: 'Tanggal pemasukan', type: 'date', required: true, max: dateOffset(), initial: dateOffset(), display: dateLabel },
@@ -29,7 +30,7 @@ export default function Pemasukan({ create = false }) {
     { key: 'source', label: 'Diterima dari', required: true, maxLength: 120, wide: true },
     {
       key: 'receipt', label: 'Bukti penerimaan (opsional, maks. 1 MB)', type: 'file', wide: true, accept: 'image/jpeg,image/png,image/webp,application/pdf',
-      display: receipt => receipt && <a className="link" href={receipt.dataUrl} download={receipt.name}>{receipt.name}</a>,
+      display: receipt => receipt && <a className="button secondary compact" href={receipt.dataUrl} download={receipt.name}><Download size={16} aria-hidden="true" />{receipt.name}</a>,
     },
   ]
   async function submit({ receipt, ...values }) {
@@ -51,8 +52,8 @@ export default function Pemasukan({ create = false }) {
       section={create ? 'Catat uang masuk untuk laporan keuangan Lapak Steak.' : 'Informasi pemasukan'}
       fields={fields} record={record} back={back} onSave={edit ? submit : undefined} pending={pending} submitLabel="Simpan pemasukan">
       <div className="actions mt-5">
-        <Link className="button secondary" to={back + '/pemasukan/' + id + '/edit'}>Ubah</Link>
-        <Button variant="danger-button" onClick={() => setCancel(true)}>Batalkan pemasukan</Button>
+        <Link className="button secondary" to={back + '/pemasukan/' + id + '/edit'}><Pencil size={16} aria-hidden="true" />Ubah</Link>
+        <Button variant="danger-button" onClick={() => setCancel(true)}><CircleX size={16} aria-hidden="true" />Batalkan pemasukan</Button>
       </div>
     </RecordEditor>
     {cancel && <Confirm title="Batalkan pemasukan" label="Batalkan pemasukan" onClose={() => setCancel(false)}

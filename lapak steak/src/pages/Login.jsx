@@ -13,7 +13,7 @@ export default function Login() {
   const [help, setHelp] = useState('')
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
-  if (session) return <Navigate to="/" replace />
+  if (session) return <Navigate to={session.role === EMPLOYEE ? '/kasir' : '/'} replace />
   const demoAccounts = [[OWNER, 'yulia', 'Pemilik'], [EMPLOYEE, 'budi', 'Karyawan']].map(([role, preferred, label]) => {
     const accounts = data.users.filter(account => account.active && account.role === role)
     return { label, account: accounts.find(account => account.username === preferred) ?? accounts[0] }
@@ -36,7 +36,7 @@ export default function Login() {
           <img src="/lapak-steak-logo.png" alt="" />
           <div><strong>Lapak Steak</strong><small>Manajemen Stok</small></div>
         </div>
-        <img className="login-dish" src="/menu/chicken-double.jpg" alt="" />
+        <img className="login-dish" src="/login-steak.png" alt="" />
       </div>
       <section className="login-card" aria-labelledby="login-title">
         <h1 id="login-title">Masuk</h1>

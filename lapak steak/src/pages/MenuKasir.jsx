@@ -1,3 +1,4 @@
+import { ArrowLeft, Pause, Play } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useDemo } from '../context/DemoContext.js'
@@ -6,19 +7,20 @@ import DataTable from '../components/ui/DataTable'
 import Button from '../components/ui/Button'
 import Input from '../components/ui/Input'
 import Modal from '../components/ui/Modal'
-import { saveRecord } from '../services/demoService'
-import { addMenuItem, menuCategories } from '../services/orderService'
+import { OWNER } from '../services/access'
+import { addMenuItem, menuCategories, setMenuAvailability } from '../services/orderService'
 import { money } from '../utils/format'
 
 export default function MenuKasir() {
-  const { data, run } = useDemo()
+  const { data, run, session } = useDemo()
+  const canAddMenu = session.role === OWNER
   const [adding, setAdding] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
   async function submit(event) {
     event.preventDefault()
-    if (saving) return
+    if (!canAddMenu || saving) return
     const { photo: file, ...values } = Object.fromEntries(new FormData(event.currentTarget))
     setError('')
     setSaving(true)
@@ -51,14 +53,14 @@ export default function MenuKasir() {
   }
 
   return <div className="subscreen"><Heading title="Atur menu pesanan">
-    <div className="actions"><Link className="button secondary" to="/kasir">Kembali ke Kasir</Link><Button onClick={() => { setError(''); setAdding(true) }}>Tambah menu</Button></div>
+    <div className="actions"><Link className="button secondary" to="/kasir"><ArrowLeft size={16} aria-hidden="true" />Kembali ke Kasir</Link>{canAddMenu && <Button onClick={() => { setError(''); setAdding(true) }}>Tambah menu</Button>}</div>
   </Heading>
     <Panel title="Ketersediaan menu"><DataTable rows={data.products} columns={[
       ['Menu', row => row.name], ['Kategori', row => row.category], ['Harga', row => money(row.price)],
       ['Status', row => <Badge tone={row.active ? 'green' : 'neutral'}>{row.active ? 'Tersedia' : 'Nonaktif'}</Badge>],
-      ['Pilihan', row => <Button variant="text" onClick={() => run(() => saveRecord('products', { ...row, active: !row.active }), 'Ketersediaan diperbarui.')}>{row.active ? 'Nonaktifkan' : 'Aktifkan'}</Button>],
+      ['Pilihan', row => <Button variant="secondary" className="compact" onClick={() => run(() => setMenuAvailability(row.id, !row.active), 'Ketersediaan diperbarui.')}>{row.active ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}{row.active ? 'Nonaktifkan' : 'Aktifkan'}</Button>],
     ]} /></Panel>
-    {adding && <Modal title="Tambah menu" onClose={() => setAdding(false)}>
+    {canAddMenu && adding && <Modal title="Tambah menu" onClose={() => setAdding(false)}>
       <form className="form-grid" onSubmit={submit}>
         <Input name="name" label="Nama menu" required maxLength={100} />
         <Input name="category" label="Kategori" required options={[{ id: '', name: 'Pilih kategori' }, ...menuCategories]} />

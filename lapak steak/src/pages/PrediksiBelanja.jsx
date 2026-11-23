@@ -42,7 +42,7 @@ export default function PrediksiBelanja() {
         ...(owner ? [
         ['Estimasi Biaya', row => row.recommended > 0 ? money(estimatedCost(row)) : '—'],
         ['Tindakan', row => row.recommended > 0
-          ? stale ? <small>Perbarui prediksi</small> : <Link className="button whitespace-nowrap bg-[#007a56] text-white" to="/catat-stok/baru/masuk" state={{ itemId: row.id }}>Catat Stok Masuk<span className="sr-only"> untuk {row.name}</span></Link>
+          ? stale ? <Button variant="secondary" className="compact" onClick={() => setPrediction(snapshot())}><RefreshCw size={16} aria-hidden="true" />Perbarui prediksi</Button> : <Link className="button whitespace-nowrap bg-[#007a56] text-white" to="/catat-stok/baru/masuk" state={{ itemId: row.id }}>Catat Stok Masuk<span className="sr-only"> untuk {row.name}</span></Link>
           : <span className="green">Stok cukup</span>],
         ] : []),
       ]} />

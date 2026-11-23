@@ -1,5 +1,5 @@
 ﻿import { useRef, useState } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Trash2 } from 'lucide-react'
 import Button from '../components/ui/Button'
 import Input from '../components/ui/Input'
 import Modal from '../components/ui/Modal'
@@ -104,7 +104,7 @@ export default function ScanStruk({ onClose }) {
         <Input label="Bahan baku" options={options} value={row.itemId} onChange={event => updateRow(row.key, { itemId: event.target.value, quantity: '' })} required />
         <Input label={'Jumlah' + (row.itemId ? ' (' + (active.find(item => item.id === row.itemId)?.unit ?? '') + ')' : '')} type="number" min=".000001" step="any" value={row.quantity} onChange={event => updateRow(row.key, { quantity: event.target.value })} required />
         <Input label="Batas simpan (opsional)" type="date" value={row.useBy} onChange={event => updateRow(row.key, { useBy: event.target.value })} />
-        <Button variant="text" onClick={() => setRows(previous => previous.filter(item => item.key !== row.key))}>Hapus baris</Button>
+        <Button variant="danger-outline" className="compact" onClick={() => setRows(previous => previous.filter(item => item.key !== row.key))}><Trash2 size={16} aria-hidden="true" />Hapus baris</Button>
       </fieldset>)}
       {error && <p className="danger" role="alert">{error}</p>}
       <div className="actions">

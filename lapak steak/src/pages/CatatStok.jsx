@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
-import { Camera, Minus, Plus, X } from 'lucide-react'
+import { Camera, Minus, Plus, X, Eye, ArrowLeft, Pencil } from 'lucide-react'
 import { useDemo } from '../context/DemoContext.js'
 import { OWNER } from '../services/access'
 import { Heading, Panel, Badge } from '../components/ui/Screen'
@@ -49,7 +49,7 @@ export default function CatatStok() {
       ['Jenis', row => <Badge tone={row.type === 'masuk' ? 'green' : row.type === 'buang' ? 'danger' : 'orange'}>{typeName[row.type]}</Badge>],
       ['Jumlah', row => number(row.quantity) + ' ' + row.unit], ['Catatan', row => row.note || '—'],
       ['Dicatat oleh', row => row.recordedBy || '—'],
-      ['Pilihan', row => <Link className="link" to={row.id}>Detail</Link>],
+      ['Pilihan', row => <Link className="button secondary compact" to={row.id}><Eye size={16} aria-hidden="true" />Detail</Link>],
     ]} /></Panel>
     {scanOpen && <ScanStruk onClose={() => setScanOpen(false)} />}
   </>
@@ -61,7 +61,7 @@ export function StokEditor({ create = false }) {
   const { state } = useLocation()
   const { record, id, mode, save, data } = useRecordRoute('moves', back)
   const active = data.inventory.filter(row => row.active)
-  if (create ? !typeName[type] : !record) return <Panel title="Pencatatan tidak ditemukan"><Link to={back}>Kembali</Link></Panel>
+  if (create ? !typeName[type] : !record) return <Panel title="Pencatatan tidak ditemukan"><Link className="button secondary compact" to={back}><ArrowLeft size={16} aria-hidden="true" />Kembali</Link></Panel>
   const edit = create || (mode === 'edit' && record.tracked)
   const movementType = type ?? record.type
   const suggestedItem = create && type === 'masuk' ? active.find(row => row.id === state?.itemId) : undefined
@@ -81,6 +81,6 @@ export function StokEditor({ create = false }) {
     onSave={edit ? values => save(() => saveMovement({ ...values, itemId: values.itemId ?? record.itemId, type: type ?? record.type, quantity: Number(values.quantity) }, record), 'Pencatatan stok disimpan.') : undefined}
     submitLabel="Simpan catatan">
     {record?.allocations?.length > 0 && <p className="mt-4">Batch terpakai: {record.allocations.map(entry => entry.batchId.slice(0, 12) + ' (' + number(entry.quantity) + ' ' + record.unit + ')').join(', ')}</p>}
-    {record?.tracked ? session.role === OWNER && <Link className="button secondary mt-4" to={back + '/' + id + '/edit'}>Koreksi catatan</Link> : <p className="mt-4">Riwayat lama tersimpan tanpa jejak batch.</p>}
+    {record?.tracked ? session.role === OWNER && <Link className="button secondary mt-4" to={back + '/' + id + '/edit'}><Pencil size={16} aria-hidden="true" />Koreksi catatan</Link> : <p className="mt-4">Riwayat lama tersimpan tanpa jejak batch.</p>}
   </RecordEditor>
 }

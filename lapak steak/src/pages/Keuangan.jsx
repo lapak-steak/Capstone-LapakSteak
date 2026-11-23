@@ -1,3 +1,4 @@
+import { Download, Eye, ArrowLeft, Pencil, CircleX } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useDemo } from '../context/DemoContext.js'
@@ -14,7 +15,7 @@ import { useRecordRoute } from '../hooks/useRecordRoute'
 import { dateOffset } from '../data/mockInventory'
 import { removeRecord, saveRecord } from '../services/demoService'
 import { contains, dateLabel, money, orderValue, total } from '../utils/format'
-import { exportCsv } from '../utils/exportReport'
+import { exportExcel } from '../utils/exportReport'
 
 const back = '/keuangan'
 const categories = ['Bahan baku', 'Operasional', 'Utilitas', 'Lainnya']
@@ -33,7 +34,7 @@ function periodStart(preset, today) {
 }
 
 export default function Keuangan() {
-  const { data } = useDemo()
+  const { data, notify } = useDemo()
   const custom = usePeriod(30)
   const [preset, setPreset] = useState(periods[0])
   const [query, setQuery] = useState('')
@@ -65,9 +66,15 @@ export default function Keuangan() {
   const pages = Math.max(1, Math.ceil(transactions.length / pageSize))
   const current = Math.min(page, pages)
   const offset = (current - 1) * pageSize
-  function exportReport() {
-    exportCsv('laporan-keuangan.csv', ['Tanggal', 'Keterangan', 'Kategori', 'Metode', 'Diterima dari', 'Jenis', 'Nominal (Rp)'],
-      transactions.map(row => [row.date, row.name, row.category, row.method, row.source, row.type, row.amount]))
+  async function exportReport() {
+    try {
+      await exportExcel('laporan-keuangan', 'Laporan Keuangan', [
+        ['Tanggal', 15, 'dd/mm/yyyy'], ['Keterangan', 32], ['Kategori', 20], ['Metode', 17],
+        ['Diterima dari', 24], ['Jenis', 17], ['Nominal (Rp)', 21, '"Rp" #,##0'],
+      ], transactions.map(row => [row.date, row.name, row.category, row.method, row.source, row.type, row.amount]))
+    } catch {
+      notify('Laporan Excel gagal dibuat.')
+    }
   }
 
   return <>
@@ -77,7 +84,7 @@ export default function Keuangan() {
         <div><strong>Periode laporan</strong><small>{start ? dateLabel(start) : 'Awal'} – {end ? dateLabel(end) : 'Sekarang'}</small></div>
         <div className="actions">
           {periods.map(value => <Button key={value} variant={preset === value ? 'primary' : 'secondary'} aria-pressed={preset === value} onClick={() => { setPreset(value); setPage(1) }}>{value}</Button>)}
-          <Button variant="secondary" disabled={!transactions.length} onClick={exportReport}>Ekspor laporan</Button>
+          <Button variant="secondary" disabled={!transactions.length} onClick={exportReport}><Download size={16} aria-hidden="true" />Unduh Excel</Button>
         </div>
       </div>
       {isCustom && <div className="toolbar"><Period period={{ ...custom, setStart: value => { custom.setStart(value); setPage(1) }, setEnd: value => { custom.setEnd(value); setPage(1) } }} /></div>}
@@ -101,7 +108,7 @@ export default function Keuangan() {
         ['Kategori / metode', row => <>{row.category}{row.method && <small>{row.method}</small>}</>],
         ['Jumlah uang', row => <strong className={row.type === 'Pemasukan' ? 'green' : 'danger'}>{row.type === 'Pemasukan' ? '+' : '−'} {money(row.amount)}</strong>],
         ['Jenis', row => <Badge tone={row.type === 'Pemasukan' ? 'green' : 'orange'}>{row.type}</Badge>],
-        ['Dokumen', row => <div className="actions"><Link className="link" to={row.href}>Detail</Link>{row.receipt && <a className="link" href={row.receipt.dataUrl} download={row.receipt.name}>Unduh bukti</a>}</div>],
+        ['Dokumen', row => <div className="actions"><Link className="button secondary compact" to={row.href}><Eye size={16} aria-hidden="true" />Detail</Link>{row.receipt && <a className="button secondary compact" href={row.receipt.dataUrl} download={row.receipt.name}><Download size={16} aria-hidden="true" />Unduh bukti</a>}</div>],
       ]} />
       <div className="heading mt-4">
         <small>{transactions.length ? 'Menampilkan ' + (offset + 1) + '–' + Math.min(offset + pageSize, transactions.length) + ' dari ' + transactions.length + ' transaksi' : '0 transaksi'}</small>
@@ -115,7 +122,7 @@ export default function Keuangan() {
 export function KeuanganEditor({ create = false }) {
   const { record, id, mode, save, notify } = useRecordRoute('expenses', back)
   const [cancel, setCancel] = useState(false)
-  if (!create && !record) return <Panel title="Transaksi tidak ditemukan"><Link to={back}>Kembali</Link></Panel>
+  if (!create && !record) return <Panel title="Transaksi tidak ditemukan"><Link className="button secondary compact" to={back}><ArrowLeft size={16} aria-hidden="true" />Kembali</Link></Panel>
   const edit = create || mode === 'edit'
   const fields = [
     { key: 'name', label: 'Nama pengeluaran', required: true, maxLength: 120 },
@@ -129,6 +136,6 @@ export function KeuanganEditor({ create = false }) {
     save(() => saveRecord('expenses', { ...values, name: values.name.trim(), amount: Number(values.amount) }, id), 'Pengeluaran disimpan.')
   }
   return <><RecordEditor title={create ? 'Catat pengeluaran' : edit ? 'Edit draft pengeluaran' : 'Detail transaksi'} section="Informasi pengeluaran" fields={fields} back={back} record={record} onSave={edit ? submit : undefined} summary={record && money(record.amount)}>
-    <div className="actions mt-5"><Link className="button secondary" to={back + '/' + id + '/edit'}>Ubah</Link><Button variant="danger-button" onClick={() => setCancel(true)}>Batalkan draft</Button></div>
+    <div className="actions mt-5"><Link className="button secondary" to={back + '/' + id + '/edit'}><Pencil size={16} aria-hidden="true" />Ubah</Link><Button variant="danger-button" onClick={() => setCancel(true)}><CircleX size={16} aria-hidden="true" />Batalkan draft</Button></div>
   </RecordEditor>{cancel && <Confirm title="Batalkan draft pengeluaran" label="Batalkan draft" onClose={() => setCancel(false)} onConfirm={() => save(() => removeRecord('expenses', id), 'Pengeluaran dibatalkan.')}>Batalkan draft {record.name}?</Confirm>}</>
 }

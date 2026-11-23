@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { BellDot, CalendarDays, Menu } from 'lucide-react'
+import { BellDot, CalendarDays, Menu, Eye } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useDemo } from '../../context/DemoContext.js'
 import { OWNER } from '../../services/access'
@@ -27,10 +27,11 @@ export default function Topbar({ onMenu, menuOpen }) {
       </div>
       <h3 className="font-semibold">Stok di bawah batas aman</h3>
       {low.length ? <ul className="grid gap-2">{low.map(item => <li key={item.id}>
-        <Link className="soft block hover:bg-[var(--soft)]" onClick={() => setOpen(false)} to={'/bahan-baku/' + item.id}>
+        <div className="soft">
           <strong>{item.name}</strong>
           <small>Sisa {number(item.stock)} {item.unit} · Minimum {number(item.minimum)} {item.unit}</small>
-        </Link>
+          <Link className="button secondary compact mt-2" onClick={() => setOpen(false)} to={'/bahan-baku/' + item.id}><Eye size={16} aria-hidden="true" />Detail bahan</Link>
+        </div>
       </li>)}</ul> : <p>Semua stok aman.</p>}
     </section>}
   </header>

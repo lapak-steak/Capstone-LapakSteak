@@ -1,5 +1,5 @@
 ﻿import { useState } from 'react'
-import { CalendarClock, Package, ShoppingBasket, TriangleAlert } from 'lucide-react'
+import { CalendarClock, Package, ShoppingBasket, TriangleAlert, ShoppingCart, Eye } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useDemo } from '../context/DemoContext.js'
 import { Heading, Panel, Badge } from '../components/ui/Screen'
@@ -72,7 +72,7 @@ export default function Dashboard() {
         <Donut data={composition} format={value => number(value) + ' kg'} palette={usageColors} />
       </Panel>
       <Panel>
-        <div className="heading mb-4"><h2>Stok perlu ditambah</h2><Link className="link" to="/rencana-belanja">Lihat prediksi belanja</Link></div>
+        <div className="heading mb-4"><h2>Stok perlu ditambah</h2><Link className="button secondary compact" to="/rencana-belanja"><ShoppingCart size={16} aria-hidden="true" />Lihat prediksi belanja</Link></div>
         <DataTable rows={low} empty="Semua stok berada di batas aman." columns={[
           ['Bahan baku', row => <strong>{row.name}</strong>],
           ['Sisa stok', row => number(row.stock) + ' ' + row.unit],
@@ -81,7 +81,7 @@ export default function Dashboard() {
         ]} />
       </Panel>
       <Panel>
-        <div className="heading mb-4"><h2>Perlu cek usia simpan</h2><Link className="link" to="/fifo">Lihat batch</Link></div>
+        <div className="heading mb-4"><h2>Perlu cek usia simpan</h2><Link className="button secondary compact" to="/fifo"><Eye size={16} aria-hidden="true" />Lihat batch</Link></div>
         {attention.length ? <ul className="dashboard-batches">{attention.slice(0, 4).map(batch => <li key={batch.id}>
           <div><strong>{ingredients.get(batch.itemId).name}</strong><small>{dateLabel(batch.useBy)} · {number(batch.remaining)} {ingredients.get(batch.itemId).unit}</small></div>
           <Badge tone={batch.status.tone}>{batch.status.tone === 'danger' ? 'Kedaluwarsa' : 'Mendekati batas'}</Badge>

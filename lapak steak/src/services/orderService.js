@@ -1,8 +1,19 @@
 import { commit } from './demoService'
 import { dateOffset } from '../data/mockInventory'
-import { orderTypes } from '../data/mockOrders'
+import { diningTables, orderTypes } from '../data/mockOrders'
 
 export const menuCategories = ['Makanan', 'Minuman', 'Add-ons']
+
+export function setMenuAvailability(id, active) {
+  return commit(data => {
+    if (typeof active !== 'boolean') throw new Error('Status menu tidak valid.')
+    if (!data.products.some(product => product.id === id)) throw new Error('Menu tidak ditemukan.')
+    return {
+      ...data,
+      products: data.products.map(product => product.id === id ? { ...product, active } : product),
+    }
+  }, 'menu-availability')
+}
 
 export function addMenuItem(values) {
   return commit(data => {
@@ -17,10 +28,29 @@ export function addMenuItem(values) {
   }, 'products')
 }
 
+export function occupiesTable(order) {
+  return order.type === orderTypes[0] && order.status === 'Tersimpan' &&
+    Boolean(order.table) && !order.tableReleasedAt &&
+    (order.tableReleasedAt === null || order.date === dateOffset())
+}
+
+export function releaseTable(id) {
+  return commit(data => {
+    const order = data.orders.find(row => row.id === id)
+    if (!order || !occupiesTable(order)) throw new Error('Meja sudah kosong.')
+    const tableReleasedAt = new Date().toISOString()
+    return { ...data, orders: data.orders.map(row => row.id === id ? { ...row, tableReleasedAt } : row) }
+  }, 'orders')
+}
+
 export function saveOrder(values, lines) {
   return commit(data => {
     if (!orderTypes.includes(values.type)) throw new Error('Pilih jenis pesanan.')
-    if (values.type === orderTypes[0] && !values.table.trim()) throw new Error('Nomor meja wajib diisi.')
+    const dineIn = values.type === orderTypes[0]
+    if (dineIn && !diningTables.includes(values.table)) throw new Error('Pilih nomor meja.')
+    if (dineIn && data.orders.some(order => occupiesTable(order) && String(order.table).trim().padStart(2, '0') === values.table)) {
+      throw new Error('Meja sedang terisi. Pilih meja kosong.')
+    }
     const items = lines.map(({ id, quantity, selections }) => {
       const product = data.products.find(row => row.id === id && row.active)
       if (!product || !Number.isSafeInteger(quantity) || quantity < 1) throw new Error('Periksa kembali ketersediaan menu.')
@@ -32,7 +62,7 @@ export function saveOrder(values, lines) {
       return { id, name: product.name, price: product.price, quantity, options }
     })
     if (!items.length) throw new Error('Tambahkan menu terlebih dahulu.')
-    const order = { ...values, table: values.type === orderTypes[0] ? values.table.trim() : '', id: 'POS-' + crypto.randomUUID().slice(0, 8).toUpperCase(), date: dateOffset(), createdAt: new Date().toISOString(), items, status: 'Tersimpan' }
+    const order = { ...values, table: dineIn ? values.table : '', ...(dineIn && { tableReleasedAt: null }), id: 'POS-' + crypto.randomUUID().slice(0, 8).toUpperCase(), date: dateOffset(), createdAt: new Date().toISOString(), items, status: 'Tersimpan' }
     return { ...data, orders: [order, ...data.orders] }
   }, 'orders')
 }

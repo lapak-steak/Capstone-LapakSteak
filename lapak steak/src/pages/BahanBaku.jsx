@@ -1,3 +1,4 @@
+import { Pencil, Eye, ArrowLeft } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useDemo } from '../context/DemoContext.js'
@@ -45,7 +46,7 @@ export default function BahanBaku() {
       ['Sisa / batas aman', row => <><strong className={status(row) === 'Aman' ? 'green' : 'danger'}>{number(row.stock)} {row.unit}</strong><small>Batas {row.minimum} {row.unit}</small></>],
       ...(owner ? [['Harga beli', row => money(row.price) + ' /' + row.unit]] : []),
       ['Status', statusBadge],
-      ...(owner ? [['Pilihan', row => <span className="actions"><Link className="link" to={row.id + '/edit'}>Ubah</Link><Link className="link" to={row.id}>Detail</Link></span>]] : []),
+      ...(owner ? [['Pilihan', row => <span className="actions"><Link className="button secondary compact" to={row.id + '/edit'}><Pencil size={16} aria-hidden="true" />Ubah</Link><Link className="button secondary compact" to={row.id}><Eye size={16} aria-hidden="true" />Detail</Link></span>]] : []),
     ]} /><div className="heading mt-3"><small>{rows.length ? 'Menampilkan ' + ((current - 1) * 6 + 1) + '–' + Math.min(current * 6, rows.length) + ' dari ' + rows.length + ' bahan' : '0 bahan'}</small><div className="actions"><Button variant="secondary" disabled={current === 1} onClick={() => setPage(current - 1)}>Sebelumnya</Button><Badge>{current}</Badge><Button variant="secondary" disabled={current === max} onClick={() => setPage(current + 1)}>Berikutnya</Button></div></div></Panel>
   </>
 }
@@ -53,7 +54,7 @@ export default function BahanBaku() {
 export function BahanEditor({ create = false }) {
   const { id, mode, record, save, close, notify, data } = useRecordRoute('inventory', back)
   const [confirm, setConfirm] = useState(false)
-  if (!create && !record) return <Panel title="Bahan tidak ditemukan"><Link to={back}>Kembali</Link></Panel>
+  if (!create && !record) return <Panel title="Bahan tidak ditemukan"><Link className="button secondary compact" to={back}><ArrowLeft size={16} aria-hidden="true" />Kembali</Link></Panel>
   const edit = mode === 'edit' || create
   function submit(values) {
     values.name = values.name.trim()
@@ -65,6 +66,6 @@ export function BahanEditor({ create = false }) {
     save(() => saveRecord('inventory', { ...values, stock: Number(stock), minimum: Number(minimum), price: Number(price), active: record?.active ?? true }, id), 'Bahan baku disimpan.')
   }
   return <><RecordEditor key={id + mode} title={create ? 'Tambah bahan baku' : edit ? 'Edit bahan baku' : 'Detail bahan baku'} section="Informasi bahan baku" back={back} fields={edit && record ? fields.filter(field => field.key !== 'stock') : fields} record={record} onSave={edit ? values => submit({ stock: record?.stock, ...values }) : undefined} summary={!edit && record && statusBadge(record)} submitLabel="Simpan bahan">
-    <div className="actions mt-5"><Link className="button secondary" to={back + '/' + id + '/edit'}>Ubah</Link><Button variant="danger-button" onClick={() => setConfirm(true)}>{record?.active ? 'Nonaktifkan bahan' : 'Aktifkan bahan'}</Button></div>
+    <div className="actions mt-5"><Link className="button secondary" to={back + '/' + id + '/edit'}><Pencil size={16} aria-hidden="true" />Ubah</Link><Button variant="danger-button" onClick={() => setConfirm(true)}>{record?.active ? 'Nonaktifkan bahan' : 'Aktifkan bahan'}</Button></div>
   </RecordEditor>{confirm && <Confirm title={record.active ? 'Nonaktifkan bahan baku' : 'Aktifkan bahan baku'} onClose={() => setConfirm(false)} onConfirm={() => save(() => saveRecord('inventory', { ...record, active: !record.active }), 'Status bahan diperbarui.')}>{record.name}. Riwayat pergerakan stok tetap tersedia.</Confirm>}</>
 }

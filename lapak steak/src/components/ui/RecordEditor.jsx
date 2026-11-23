@@ -1,3 +1,4 @@
+import { ArrowLeft } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Button from './Button'
@@ -17,7 +18,7 @@ export default function RecordEditor({ title, section, back, fields, record, onS
     try { await onSave(values) }
     finally { lock.current = false; setSubmitting(false) }
   }
-  return <div className="subscreen"><Heading title={title} subtitle={compact ? undefined : section}>{!compact && <Link className="button secondary" to={back}>Kembali</Link>}</Heading>
+  return <div className="subscreen"><Heading title={title} subtitle={compact ? undefined : section}>{!compact && <Link className="button secondary" to={back}><ArrowLeft size={16} aria-hidden="true" />Kembali</Link>}</Heading>
     <div className={summary ? 'grid items-start gap-6 md:grid-cols-[1.65fr_1fr]' : 'grid'}>
       <Panel title={section}>
         {onSave ? <form className="grid gap-5 sm:grid-cols-2" onSubmit={submit}>

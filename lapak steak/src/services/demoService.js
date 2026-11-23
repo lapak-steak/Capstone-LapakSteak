@@ -45,7 +45,8 @@ export const logout = () => {
 
 export function commit(transform, collection) {
   const session = getSession()
-  if (!session || (session.role !== OWNER && !['orders', 'create-movement'].includes(collection))) throw new Error('Akses ditolak untuk tindakan ini.')
+  const cashierAction = collection === 'orders' || collection === 'menu-availability'
+  if (session?.role !== OWNER && !(session?.role === EMPLOYEE && cashierAction)) throw new Error('Akses ditolak untuk tindakan ini.')
   return writeStorage('data', transform(getData(), session))
 }
 
