@@ -1,0 +1,6 @@
+export const money = value => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value)
+export const number = value => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 3 }).format(value)
+export const dateLabel = value => new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(value + 'T00:00:00Z'))
+export const contains = (query, ...values) => values.join(' ').toLowerCase().includes(query.trim().toLowerCase())
+export const orderValue = order => order.items.reduce((sum, item) => sum + item.price * item.quantity, 0)
+export const total = (items, value) => items.reduce((sum, item) => sum + value(item), 0)

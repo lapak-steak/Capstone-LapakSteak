@@ -1,0 +1,34 @@
+import { useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import Button from './Button'
+import Input from './Input'
+import { Heading, Panel } from './Screen'
+
+export default function RecordEditor({ title, section, back, fields, record, onSave, summary, children, submitLabel = 'Simpan', pending = false, compact = false }) {
+  const [submitting, setSubmitting] = useState(false)
+  const lock = useRef(false)
+  const busy = submitting || pending
+  async function submit(event) {
+    event.preventDefault()
+    if (lock.current || pending) return
+    const values = Object.fromEntries(new FormData(event.currentTarget))
+    lock.current = true
+    setSubmitting(true)
+    try { await onSave(values) }
+    finally { lock.current = false; setSubmitting(false) }
+  }
+  return <div className="subscreen"><Heading title={title} subtitle={compact ? undefined : section}>{!compact && <Link className="button secondary" to={back}>Kembali</Link>}</Heading>
+    <div className={summary ? 'grid items-start gap-6 md:grid-cols-[1.65fr_1fr]' : 'grid'}>
+      <Panel title={section}>
+        {onSave ? <form className="grid gap-5 sm:grid-cols-2" onSubmit={submit}>
+          {fields.map(({ key, label, initial, display, wide, ...props }) => <Input key={key} name={key} label={label} className={wide || props.multiline ? 'sm:col-span-2' : ''} defaultValue={props.type === 'file' ? undefined : record?.[key] ?? initial ?? ''} {...props} />)}
+          <div className="actions justify-end sm:col-span-2"><Link className="button secondary" to={back}>Batal</Link><Button type="submit" loading={busy} aria-label={busy ? 'Menyimpan' : undefined}>{submitLabel}</Button></div>
+        </form> : <><dl className="grid gap-4">{fields.map(({ key, label, display }) => {
+          const value = display ? display(record[key], record) : record[key]
+          return <div key={key}><dt className="text-sm text-slate-600">{label}</dt><dd className="font-semibold">{value == null || value === '' ? '—' : value}</dd></div>
+        })}</dl>{children}</>}
+      </Panel>
+      {summary && <Panel title="Ringkasan">{summary}</Panel>}
+    </div>
+  </div>
+}
