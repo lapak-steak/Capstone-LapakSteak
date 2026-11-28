@@ -1,6 +1,6 @@
 import { commit } from './demoService'
 import { dateOffset } from '../data/mockInventory'
-import { diningTables, orderTypes } from '../data/mockOrders'
+import { orderTypes } from '../data/mockOrders'
 
 export const menuCategories = ['Makanan', 'Minuman', 'Add-ons']
 
@@ -34,6 +34,29 @@ export function occupiesTable(order) {
     (order.tableReleasedAt === null || order.date === dateOffset())
 }
 
+export function orderTableId(order) {
+  return order.tableId ?? String(order.table || '').trim().padStart(2, '0')
+}
+
+export function saveTable(name, id) {
+  return commit(data => {
+    const label = name.trim()
+    if (!label || label.length > 40) throw new Error('Isi nama meja, maksimal 40 karakter.')
+    if (data.tables.some(table => table.id !== id && table.name.toLocaleLowerCase() === label.toLocaleLowerCase())) throw new Error('Nama meja sudah digunakan.')
+    if (id && !data.tables.some(table => table.id === id)) throw new Error('Meja tidak ditemukan.')
+    const tables = id ? data.tables.map(table => table.id === id ? { ...table, name: label } : table) : [...data.tables, { id: crypto.randomUUID(), name: label }]
+    return { ...data, tables }
+  }, 'tables')
+}
+
+export function removeTable(id) {
+  return commit(data => {
+    if (!data.tables.some(table => table.id === id)) throw new Error('Meja tidak ditemukan.')
+    if (data.orders.some(order => occupiesTable(order) && orderTableId(order) === id)) throw new Error('Kosongkan meja sebelum menghapusnya.')
+    return { ...data, tables: data.tables.filter(table => table.id !== id) }
+  }, 'tables')
+}
+
 export function releaseTable(id) {
   return commit(data => {
     const order = data.orders.find(row => row.id === id)
@@ -43,12 +66,22 @@ export function releaseTable(id) {
   }, 'orders')
 }
 
+export function confirmOrderReceived(id) {
+  return commit((data, session) => {
+    const order = data.orders.find(row => row.id === id)
+    if (!order || order.status !== 'Tersimpan' || order.receivedAt) throw new Error('Pesanan tidak dapat ditandai diterima.')
+    const receivedAt = new Date().toISOString()
+    return { ...data, orders: data.orders.map(row => row.id === id ? { ...row, receivedAt, receivedBy: session.name } : row) }
+  }, 'orders')
+}
+
 export function saveOrder(values, lines) {
   return commit(data => {
     if (!orderTypes.includes(values.type)) throw new Error('Pilih jenis pesanan.')
     const dineIn = values.type === orderTypes[0]
-    if (dineIn && !diningTables.includes(values.table)) throw new Error('Pilih nomor meja.')
-    if (dineIn && data.orders.some(order => occupiesTable(order) && String(order.table).trim().padStart(2, '0') === values.table)) {
+    const table = data.tables.find(row => row.id === values.table)
+    if (dineIn && !table) throw new Error('Pilih meja yang tersedia.')
+    if (dineIn && data.orders.some(order => occupiesTable(order) && orderTableId(order) === table.id)) {
       throw new Error('Meja sedang terisi. Pilih meja kosong.')
     }
     const items = lines.map(({ id, quantity, selections }) => {
@@ -62,7 +95,7 @@ export function saveOrder(values, lines) {
       return { id, name: product.name, price: product.price, quantity, options }
     })
     if (!items.length) throw new Error('Tambahkan menu terlebih dahulu.')
-    const order = { ...values, table: dineIn ? values.table : '', ...(dineIn && { tableReleasedAt: null }), id: 'POS-' + crypto.randomUUID().slice(0, 8).toUpperCase(), date: dateOffset(), createdAt: new Date().toISOString(), items, status: 'Tersimpan' }
+    const order = { ...values, table: dineIn ? table.name : '', ...(dineIn && { tableId: table.id, tableReleasedAt: null }), id: 'POS-' + crypto.randomUUID().slice(0, 8).toUpperCase(), date: dateOffset(), createdAt: new Date().toISOString(), items, status: 'Tersimpan' }
     return { ...data, orders: [order, ...data.orders] }
   }, 'orders')
 }

@@ -16,7 +16,7 @@ export default function Topbar({ onMenu, menuOpen }) {
       notificationButton.current?.focus()
     }
   }}>
-    <button id="navigation-toggle" className="icon-button lg:hidden! mr-auto" onClick={onMenu} aria-label="Buka menu" aria-controls="main-navigation" aria-expanded={menuOpen}><Menu size={20} /></button>
+    <button id="navigation-toggle" type="button" className="icon-button mr-auto" onClick={onMenu} aria-label={menuOpen ? 'Tutup menu' : 'Buka menu'} aria-controls="main-navigation" aria-expanded={menuOpen}><Menu size={20} /></button>
     <span className="date"><CalendarDays size={16} aria-hidden="true" />{new Intl.DateTimeFormat('id-ID', { dateStyle: 'full', timeZone: 'Asia/Jakarta' }).format(new Date())}</span>
     {session.role === OWNER && <button ref={notificationButton} className="icon-button" aria-label="Notifikasi" aria-expanded={open} aria-controls={open ? 'notifications' : undefined} onClick={() => setOpen(value => !value)}><BellDot size={20} aria-hidden="true" /></button>}
     {session.role === OWNER && open && <section id="notifications" className="panel notifications" aria-labelledby="notifications-title">

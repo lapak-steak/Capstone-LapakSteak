@@ -9,7 +9,7 @@ import Modal from '../ui/Modal'
 import { usePageEntrance } from '../../hooks/usePageEntrance'
 
 export default function MainLayout() {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(() => window.matchMedia('(min-width: 1024px)').matches)
   const [welcomeDismissed, setWelcomeDismissed] = useState(false)
   useEffect(() => {
     if (!open) return
@@ -28,9 +28,9 @@ export default function MainLayout() {
   const [cashierDraft, setCashierDraft] = useState(null)
   if (!session) return <Navigate to="/login" replace />
   if (!canOpen(session, pathname)) return <Navigate to="/kasir" replace />
-  return <div className="shell">
+  return <div className={`shell ${open ? 'sidebar-open' : 'sidebar-closed'}`}>
     {open && <button className="scrim lg:hidden" aria-label="Tutup navigasi" onClick={() => setOpen(false)} />}
-    <Sidebar open={open} onClose={() => setOpen(false)} session={session} onLogout={logout} />
+    <Sidebar open={open} onClose={() => setOpen(false)} onNavigate={() => { if (window.matchMedia('(max-width: 1023px)').matches) setOpen(false) }} session={session} onLogout={logout} />
     <div className="workspace">
       <Topbar menuOpen={open} onMenu={() => setOpen(!open)} />
       <main>

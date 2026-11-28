@@ -18,11 +18,11 @@ const back = '/bahan-baku'
 const fields = [
   { key: 'name', label: 'Nama bahan baku', required: true, maxLength: 120, wide: true },
   { key: 'category', label: 'Kategori', required: true, maxLength: 80 },
-  { key: 'unit', label: 'Satuan', required: true, maxLength: 20 },
+  { key: 'unit', label: 'Satuan', required: true, maxLength: 20, placeholder: 'Pilih atau ketik satuan', suggestions: ['kg', 'ons', 'gram', 'liter', 'ml', 'pcs', 'buah', 'butir', 'pack', 'botol'] },
   { key: 'stock', label: 'Stok saat ini', required: true, type: 'number', min: 0, step: 'any', initial: 0, display: (value, row) => number(value) + ' ' + row.unit },
-  { key: 'minimum', label: 'Batas aman', required: true, type: 'number', min: 0, step: 'any', display: (value, row) => number(value) + ' ' + row.unit },
+  { key: 'minimum', label: 'Batas aman (sesuai satuan)', required: true, type: 'number', min: 0, step: 'any', display: (value, row) => number(value) + ' ' + row.unit },
   { key: 'location', label: 'Disimpan di', required: true, options: [{ id: '', name: 'Pilih lokasi' }, 'Freezer', 'Chiller', 'Gudang', 'Dapur'] },
-  { key: 'price', label: 'Harga beli per satuan (Rp)', required: true, type: 'number', min: 0, display: money },
+  { key: 'price', label: 'Harga beli per satuan (Rp)', required: true, currency: true, placeholder: 'Contoh: 25.000', display: money },
   { key: 'supplier', label: 'Pemasok / sumber', maxLength: 120, wide: true },
 ]
 const status = row => !row.active ? 'Nonaktif' : row.stock < row.minimum ? 'Menipis' : 'Aman'
@@ -63,7 +63,9 @@ export function BahanEditor({ create = false }) {
     if (!values.name || !values.category || !values.unit) return notify('Nama, kategori, dan satuan wajib diisi.', true)
     if (data.inventory.some(row => row.id !== id && row.name.toLowerCase() === values.name.toLowerCase())) return notify('Nama bahan sudah digunakan.', true)
     const { stock, minimum, price } = values
-    save(() => saveRecord('inventory', { ...values, stock: Number(stock), minimum: Number(minimum), price: Number(price), active: record?.active ?? true }, id), 'Bahan baku disimpan.')
+    const amount = Number(price.replace(/\./g, ''))
+    if (!Number.isSafeInteger(amount)) return notify('Harga beli terlalu besar.', true)
+    save(() => saveRecord('inventory', { ...values, stock: Number(stock), minimum: Number(minimum), price: amount, active: record?.active ?? true }, id), 'Bahan baku disimpan.')
   }
   return <><RecordEditor key={id + mode} title={create ? 'Tambah bahan baku' : edit ? 'Edit bahan baku' : 'Detail bahan baku'} section="Informasi bahan baku" back={back} fields={edit && record ? fields.filter(field => field.key !== 'stock') : fields} record={record} onSave={edit ? values => submit({ stock: record?.stock, ...values }) : undefined} summary={!edit && record && statusBadge(record)} submitLabel="Simpan bahan">
     <div className="actions mt-5"><Link className="button secondary" to={back + '/' + id + '/edit'}><Pencil size={16} aria-hidden="true" />Ubah</Link><Button variant="danger-button" onClick={() => setConfirm(true)}>{record?.active ? 'Nonaktifkan bahan' : 'Aktifkan bahan'}</Button></div>

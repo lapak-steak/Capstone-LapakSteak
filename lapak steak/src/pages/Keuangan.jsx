@@ -78,7 +78,7 @@ export default function Keuangan() {
   }
 
   return <>
-    <Heading title="Keuangan"><div className="actions"><Link className="button secondary" to="pemasukan/baru">Catat pemasukan</Link><Link className="button primary" to="baru">Catat pengeluaran</Link></div></Heading>
+    <Heading title="Keuangan" />
     <Panel className="grid gap-4">
       <div className="heading">
         <div><strong>Periode laporan</strong><small>{start ? dateLabel(start) : 'Awal'} – {end ? dateLabel(end) : 'Sekarang'}</small></div>

@@ -1,11 +1,11 @@
 import { inventory, moves, plans, expenses, openingBatches } from '../data/mockInventory'
 import { products } from '../data/mockProducts'
-import { orders } from '../data/mockOrders'
+import { orders, diningTables } from '../data/mockOrders'
 import { users, demoPassword } from '../data/mockUsers'
 import { OWNER, EMPLOYEE } from './access'
 import { readStorage, writeStorage } from './storage'
 
-const initial = { inventory, moves, plans, expenses, incomes: [], products, orders, users, openingBatches, batches: openingBatches }
+const initial = { inventory, moves, plans, expenses, incomes: [], products, orders, users, openingBatches, batches: openingBatches, tables: diningTables.map(id => ({ id, name: 'Meja ' + id })) }
 export function getData() {
   const saved = readStorage('data', initial)
   const migratedInventory = saved.openingBatches ? saved.inventory : [...saved.inventory, ...inventory.filter(row => ['9', '10', '11'].includes(row.id) && !saved.inventory.some(item => item.id === row.id || item.name.toLowerCase() === row.name.toLowerCase()))]
@@ -45,7 +45,7 @@ export const logout = () => {
 
 export function commit(transform, collection) {
   const session = getSession()
-  const cashierAction = collection === 'orders' || collection === 'menu-availability'
+  const cashierAction = collection === 'orders' || collection === 'menu-availability' || collection === 'tables'
   if (session?.role !== OWNER && !(session?.role === EMPLOYEE && cashierAction)) throw new Error('Akses ditolak untuk tindakan ini.')
   return writeStorage('data', transform(getData(), session))
 }

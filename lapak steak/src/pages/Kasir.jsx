@@ -7,8 +7,8 @@ import Button from '../components/ui/Button'
 import Input from '../components/ui/Input'
 import Modal from '../components/ui/Modal'
 import DataTable from '../components/ui/DataTable'
-import { diningTables, orderTypes } from '../data/mockOrders'
-import { cancelOrder, occupiesTable, releaseTable, saveOrder } from '../services/orderService'
+import { orderTypes } from '../data/mockOrders'
+import { cancelOrder, confirmOrderReceived, occupiesTable, orderTableId, releaseTable, removeTable, saveOrder, saveTable } from '../services/orderService'
 import { contains, dateLabel, money, total } from '../utils/format'
 
 const initial = { type: orderTypes[0], table: '', name: '', note: '' }
@@ -48,6 +48,11 @@ export default function Kasir() {
   const { cashierDraft, setCashierDraft } = useOutletContext()
   const { query, category, lines, form } = cashierDraft ?? emptyDraft
   const [cancel, setCancel] = useState(null)
+  const [receiving, setReceiving] = useState(null)
+  const [managingTables, setManagingTables] = useState(false)
+  const [editingTable, setEditingTable] = useState(null)
+  const [tableName, setTableName] = useState('')
+  const [deletingTable, setDeletingTable] = useState(null)
   const [cancelReason, setCancelReason] = useState('')
   function confirmCancellation(event) {
     event.preventDefault()
@@ -69,7 +74,7 @@ export default function Kasir() {
     return () => running.forEach(clearTimeout)
   }, [])
   const available = data.products.filter(row => row.active)
-  const occupiedTables = new Set(data.orders.filter(occupiesTable).map(order => String(order.table).trim().padStart(2, '0')))
+  const occupiedTables = new Set(data.orders.filter(occupiesTable).map(orderTableId))
   const categories = [...new Set(available.map(row => row.category))]
   const products = available.filter(row => contains(query, row.name, ...(row.options ?? []).flatMap(option => option.values)) && (!category || row.category === category))
   const visibleLines = [...lines]
@@ -127,12 +132,21 @@ export default function Kasir() {
   }
   return <>
     <Heading title="Kasir — Input Pesanan"><Link className="button primary" to="menu"><Settings2 size={18} aria-hidden="true" />Atur menu</Link></Heading>
-    <div className="grid items-start gap-6 xl:grid-cols-[1.62fr_1fr]">
-      <Panel title="Pilih menu">
+    <div className="cashier-container"><div className="cashier-layout">
+      <Panel title="Pilih menu" className="cashier-menu-panel">
         <Input aria-label="Cari menu" placeholder="Cari menu..." value={query} onChange={event => update('query', event.target.value)} type="search" />
         <div className="actions my-4">{['', ...categories].map(value => <Button key={value} variant={category === value ? 'primary' : 'secondary'} onClick={() => update('category', value)} aria-pressed={category === value}>{value || 'Semua Menu'}</Button>)}</div>
-        {!products.length && <p className="empty">Menu tidak ditemukan.</p>}
-        <div className="menu-grid">{products.map(product => <MenuCard key={product.id} product={product} onAdd={add} />)}</div>
+        <div className="cashier-menu-list" tabIndex={0} aria-label="Daftar menu">
+          {!products.length && <p className="empty">Menu tidak ditemukan.</p>}
+          {categories.map(name => {
+            const categoryProducts = products.filter(product => product.category === name)
+            if (!categoryProducts.length) return null
+            return <section key={name} className="menu-category">
+              <h3 className="menu-category-title">{name}</h3>
+              <div className="menu-grid">{categoryProducts.map(product => <MenuCard key={product.id} product={product} onAdd={add} />)}</div>
+            </section>
+          })}
+        </div>
       </Panel>
       <Panel title="Pesanan aktif">
         <div className="actions" role="group" aria-label="Jenis pesanan">
@@ -149,12 +163,14 @@ export default function Kasir() {
           <div className="heading"><p>Ringkasan pesanan</p><strong aria-live="polite">{lines.length} pilihan • {total(lines, row => row.quantity)} item</strong></div>
           {form.type === orderTypes[0] && <fieldset>
             <legend className="mb-2 text-sm font-semibold">Pilih meja</legend>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {diningTables.map(table => {
-                const occupied = occupiedTables.has(table)
-                return <label key={table} className="cashier-option">
-                  <input className="sr-only" type="radio" name="table" disabled={occupied} required {...field('table')} value={table} checked={form.table === table && !occupied} />
-                  <span>Meja {table}<small>{occupied ? 'Terisi' : 'Kosong'}</small></span>
+            <Button variant="secondary" className="compact mb-2" onClick={() => { setEditingTable(null); setTableName(''); setManagingTables(true) }}>Atur meja</Button>
+            {!data.tables.length && <p className="empty">Belum ada meja. Tambahkan melalui Atur meja.</p>}
+            <div className="cashier-tables">
+              {data.tables.map(table => {
+                const occupied = occupiedTables.has(table.id)
+                return <label key={table.id} className="cashier-option">
+                  <input className="sr-only" type="radio" name="table" disabled={occupied} required {...field('table')} value={table.id} checked={form.table === table.id && !occupied} />
+                  <span>{table.name}<small>{occupied ? 'Terisi' : 'Kosong'}</small></span>
                 </label>
               })}
             </div>
@@ -165,7 +181,7 @@ export default function Kasir() {
           <Button variant="danger-outline" onClick={() => setCancel({})}><CircleX size={16} aria-hidden="true" />Batalkan pesanan</Button>
         </form>
       </Panel>
-    </div>
+    </div></div>
     <Panel title="Riwayat pesanan"><DataTable rows={data.orders} columns={[
       ['Pesanan', row => row.id],
       ['Waktu pesanan', row => row.createdAt ? formatOrderTime(row.createdAt) : <>{dateLabel(row.date)}<small>Jam belum tersedia</small></>],
@@ -176,16 +192,53 @@ export default function Kasir() {
         {item.quantity} × {item.name}
         {!!item.options?.length && <small>{item.options.map(option => option.value).join(' · ')}</small>}
       </li>)}</ul>],
-      ['Status', row => <>{row.status}{row.cancellation && <>
+      ['Status', row => <>{row.status === 'Tersimpan' && row.receivedAt ? 'Diterima pembeli' : row.status}{row.receivedAt && <small>Dikonfirmasi {row.receivedBy} · {formatOrderTime(row.receivedAt)}</small>}{row.cancellation && <>
         <small>{row.cancellation.name} · {formatOrderTime(row.cancellation.at)}</small>
         <small>Alasan: {row.cancellation.reason}</small>
       </>}</>],
       ['Pilihan', row => row.status === 'Tersimpan' && <div className="actions">
+        {!row.receivedAt && <Button variant="secondary" className="compact" onClick={() => setReceiving(row)}>Tandai diterima</Button>}
         {occupiesTable(row) && <Button variant="secondary" className="compact" onClick={() => run(() => releaseTable(row.id), 'Meja kembali kosong.')}><Armchair size={16} aria-hidden="true" />Kosongkan meja</Button>}
         <Button variant="danger-outline" className="compact" onClick={() => { setCancelReason(''); setCancel(row) }}><CircleX size={16} aria-hidden="true" />Batalkan</Button>
       </div>],
     ]} /></Panel>
     {saved && <Modal title="Pesanan berhasil disimpan" onClose={() => setSaved(false)}><Button onClick={() => setSaved(false)}>Selesai</Button></Modal>}
+    {managingTables && <Modal title="Atur meja" onClose={() => setManagingTables(false)}>
+      <form className="grid gap-3" onSubmit={event => {
+        event.preventDefault()
+        if (run(() => saveTable(tableName, editingTable), editingTable ? 'Nama meja diperbarui.' : 'Meja ditambahkan.')) {
+          setEditingTable(null)
+          setTableName('')
+        }
+      }}>
+        <Input label={editingTable ? 'Ubah nama meja' : 'Nama meja baru'} value={tableName} onChange={event => setTableName(event.target.value)} required maxLength={40} placeholder="Contoh: Meja teras" />
+        <div className="actions"><Button type="submit">{!editingTable && <Plus size={16} aria-hidden="true" />}{editingTable ? 'Simpan nama' : 'Tambah meja'}</Button>{editingTable && <Button variant="secondary" onClick={() => { setEditingTable(null); setTableName('') }}>Batal ubah</Button>}</div>
+      </form>
+      <ul className="grid gap-2 mt-5">{data.tables.map(table => <li key={table.id} className="soft">
+        <div className="heading"><div><strong>{table.name}</strong><small>{occupiedTables.has(table.id) ? 'Terisi' : 'Kosong'}</small></div>
+          <div className="actions"><Button variant="secondary" className="compact" onClick={() => { setEditingTable(table.id); setTableName(table.name) }}>Ubah nama</Button>
+            <Button variant="danger-outline" className="compact" disabled={occupiedTables.has(table.id)} onClick={() => setDeletingTable(table)}>Hapus</Button></div>
+        </div>
+      </li>)}</ul>
+    </Modal>}
+    {deletingTable && <Modal title="Hapus meja" onClose={() => setDeletingTable(null)}>
+      <p>Hapus {deletingTable.name} dari daftar meja?</p>
+      <div className="actions mt-5"><Button variant="secondary" onClick={() => setDeletingTable(null)}>Kembali</Button>
+        <Button variant="danger-button" onClick={() => {
+          if (run(() => removeTable(deletingTable.id), 'Meja dihapus.')) {
+            if (form.table === deletingTable.id) update('form', previous => ({ ...previous, table: '' }))
+            if (editingTable === deletingTable.id) { setEditingTable(null); setTableName('') }
+            setDeletingTable(null)
+          }
+        }}>Hapus meja</Button></div>
+    </Modal>}
+    {receiving && <Modal title="Konfirmasi pesanan diterima" onClose={() => setReceiving(null)}>
+      <p>Apakah pesanan {receiving.id} sudah diterima oleh pembeli?</p>
+      <div className="actions mt-5">
+        <Button variant="secondary" onClick={() => setReceiving(null)}>Kembali</Button>
+        <Button onClick={() => { if (run(() => confirmOrderReceived(receiving.id), 'Pesanan sudah diterima pembeli.')) setReceiving(null) }}>Ya, sudah diterima</Button>
+      </div>
+    </Modal>}
     {cancel && <Modal title="Batalkan pesanan" onClose={() => setCancel(null)}>
       <form className="grid gap-4" onSubmit={confirmCancellation}>
         <p>{cancel.id ? 'Batalkan pesanan ' + cancel.id + '?' : 'Kosongkan pesanan aktif?'}</p>
