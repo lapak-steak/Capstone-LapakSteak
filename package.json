@@ -13,16 +13,21 @@
     "start": "node src/server.js",
     "lint": "eslint .",
     "test": "node --test",
-    "test:watch": "node --test --watch"
+    "test:watch": "node --test --watch",
+    "migrate:up": "node src/database/migrate.js up",
+    "migrate:down": "node src/database/migrate.js down",
+    "seed": "node src/database/seeds/seed.js"
   },
   "license": "UNLICENSED",
   "dependencies": {
     "@scalar/express-api-reference": "^0.10.41",
+    "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "helmet": "^8.3.0",
     "joi": "^18.3.2",
+    "node-pg-migrate": "^9.0.0",
     "pg": "^8.23.1",
     "pino": "^10.4.0"
   },
