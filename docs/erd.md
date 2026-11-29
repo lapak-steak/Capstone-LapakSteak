@@ -1,6 +1,6 @@
-# Spesifikasi ERD v1.2 — Lapak Steak (Tim A26-CS033)
+# Spesifikasi ERD v1.3 — Lapak Steak (Tim A26-CS033)
 
-> **Status:** Draf v1.2 (siap review lintas peran: FE, DS, Gen AI — belum *contract freeze*).
+> **Status:** Baseline v1.3 (telah dimigrasi ke Supabase via `1700000000001_init.js` dan disinkronkan dengan UI Front-End terbaru — terbuka untuk migrasi aditif `002+` bila ada tambahan kolom dari DS/Gen AI).
 > **Visual Diagram:** [erd.drawio](./erd.drawio) (buka di https://app.diagrams.net atau ekstensi Draw.io VS Code).
 > **Acuan Teknis:** Project Plan Tim A26-CS033 (Lapak Steak).
 
@@ -19,6 +19,7 @@
 | **Soft Delete** | `is_active BOOLEAN NOT NULL DEFAULT true` pada tabel master (`users`, `ingredients`, `menus`) |
 | **Audit Trail** | Kolom `created_by`, `updated_by`, `uploaded_by` adalah Foreign Key ke `users(id)` (`ON DELETE RESTRICT`) |
 | **Tata Kelola Skema (Anti *Schema Drift*)** | **Satu pintu lewat migrasi `backend/src/database/migrations/`** (`node-pg-migrate up/down`, koneksi direct `5432`). Seluruh perubahan/penambahan kolom dari FE/DS/Gen AI diusulkan lewat dokumen ERD/PR lalu dieksekusi via migrasi — **jangan mengubah struktur tabel manual langsung di Table Editor dashboard Supabase**. |
+| **Keamanan Tabel (RLS)** | Seluruh 13 tabel aplikasi + `pgmigrations` mengaktifkan `ENABLE ROW LEVEL SECURITY` (*deny-by-default* tanpa policy publik untuk role `anon`/`authenticated`); akses Express melalui `pg.Pool` berjalan normal. |
 
 > **Catatan Implementasi Enum:** Spesifikasi menggunakan `VARCHAR(...) + CHECK (...)` (bukan `CREATE TYPE ... AS ENUM`) agar rollback migrasi `down` di `node-pg-migrate` bersih dan penambahan nilai pasca-MVP lebih aman.
 
@@ -117,7 +118,7 @@ Menggantikan kolom `idempotency_key` yang tersebar di banyak tabel sehingga selu
 
 ---
 
-### 3.4 `ingredients` (Wajib — Fase G) *(v1.2: +3 kolom UI nullable)*
+### 3.4 `ingredients` (Wajib — Fase G) *(v1.3: +`default_unit_cost`)*
 
 | Kolom | Tipe | Constraint & Aturan | Keterangan |
 |---|---|---|---|
@@ -127,6 +128,7 @@ Menggantikan kolom `idempotency_key` yang tersebar di banyak tabel sehingga selu
 | `base_unit` | `VARCHAR(20)` | `NOT NULL DEFAULT 'kg'` | Satuan dasar (`kg`, `liter`, `pack`, `pcs`); input gram dinormalisasi ke `kg` |
 | `shelf_life_days` | `INTEGER` | `NOT NULL CHECK (shelf_life_days > 0)` | Masa simpan standar (hari) untuk menghitung `expired_at` batch |
 | `min_stock_threshold` | `NUMERIC(10,3)` | `NOT NULL DEFAULT 0 CHECK (min_stock_threshold >= 0)` | Ambang batas stok menipis di dasbor |
+| `default_unit_cost` | `NUMERIC(12,2)` | `NULL CHECK (default_unit_cost >= 0)` | *(v1.3 UI)* Harga beli acuan per satuan dasar untuk form bahan & estimasi anggaran prediksi (**khusus diakses peran `owner`**) |
 | `storage_location` | `VARCHAR(50)` | `NULL` | *(v1.2 UI)* Lokasi penyimpanan (`Freezer`, `Chiller`, `Gudang`) |
 | `default_supplier` | `VARCHAR(100)` | `NULL` | *(v1.2 UI)* Pemasok utama (**khusus diakses peran `owner`**) |
 | `is_active` | `BOOLEAN` | `NOT NULL DEFAULT true` | Soft delete |
@@ -136,6 +138,7 @@ Menggantikan kolom `idempotency_key` yang tersebar di banyak tabel sehingga selu
 
 **Index:**
 - `CREATE UNIQUE INDEX uq_ingredients_active_name ON ingredients (LOWER(name)) WHERE is_active = true;` *(bahan yang di-*soft delete* tidak memblokir pembuatan nama yang sama di kemudian hari).*
+- `CREATE INDEX idx_ingredients_updated_by ON ingredients (updated_by) WHERE updated_by IS NOT NULL;`
 
 ---
 
@@ -156,8 +159,10 @@ Menggantikan kolom `idempotency_key` yang tersebar di banyak tabel sehingga selu
 
 **Constraint & Index:**
 - `CONSTRAINT uq_stock_batches_id_ingredient UNIQUE (id, ingredient_id)` *(wajib untuk composite FK dari `stock_mutations`)*.
+- `CREATE INDEX idx_stock_batches_ingredient_id ON stock_batches (ingredient_id);`
 - `CREATE INDEX idx_stock_batches_fifo ON stock_batches (ingredient_id, received_at ASC, id ASC) WHERE remaining_qty > 0;` *(mendukung query `SELECT ... FOR UPDATE` tanpa full scan).*
 - `CREATE INDEX idx_stock_batches_expired ON stock_batches (expired_at) WHERE remaining_qty > 0;`
+- `CREATE INDEX idx_stock_batches_created_by ON stock_batches (created_by);`
 
 **Aturan Bisnis FIFO & Usia Simpan:**
 - Pemotongan (`used` / kasir) wajib mengunci batch non-expired (`expired_at > NOW()` dan `remaining_qty > 0`) dengan `ORDER BY received_at ASC, id ASC FOR UPDATE`.
@@ -187,7 +192,8 @@ Menggantikan kolom `idempotency_key` yang tersebar di banyak tabel sehingga selu
 - `CONSTRAINT fk_stock_mutations_batch_ingredient FOREIGN KEY (batch_id, ingredient_id) REFERENCES stock_batches (id, ingredient_id) ON DELETE RESTRICT` *(mencegah `batch_id` milik bahan A masuk ke mutasi bahan B di level PostgreSQL).*
 - `CREATE INDEX idx_stock_mutations_ing_created ON stock_mutations (ingredient_id, created_at DESC);`
 - `CREATE INDEX idx_stock_mutations_created ON stock_mutations (created_at DESC);`
-- `CREATE INDEX idx_stock_mutations_batch ON stock_mutations (batch_id);`
+- `CREATE INDEX idx_stock_mutations_batch ON stock_mutations (batch_id, ingredient_id);`
+- `CREATE INDEX idx_stock_mutations_created_by ON stock_mutations (created_by);`
 - `CREATE INDEX idx_stock_mutations_ref ON stock_mutations (reference_type, reference_id) WHERE reference_id IS NOT NULL;`
 
 ---
@@ -223,15 +229,16 @@ Menggantikan kolom `idempotency_key` yang tersebar di banyak tabel sehingga selu
 
 ---
 
-### 3.8 `menus` (Opsional — Fase I) *(v1.2: +2 kolom UI nullable)*
+### 3.8 `menus` (Opsional — Fase I) *(v1.3: +`options` JSONB)*
 
 | Kolom | Tipe | Constraint & Aturan | Keterangan |
 |---|---|---|---|
 | `id` | `UUID` | `PK DEFAULT gen_random_uuid()` | ID menu |
 | `name` | `VARCHAR(100)` | `NOT NULL` | Nama menu (mis. `Chicken Steak Single`) |
-| `category` | `VARCHAR(50)` | `NULL` | *(v1.2 UI)* Kategori tampilan kasir (`Steak`, `Tambahan`, `Minuman`) |
+| `category` | `VARCHAR(50)` | `NULL` | *(v1.2 UI)* Kategori tampilan kasir (`Makanan`, `Minuman`, `Add-ons`) |
 | `price` | `NUMERIC(12,2)` | `NOT NULL CHECK (price >= 0)` | Harga jual per porsi (Rupiah) |
 | `image_url` | `VARCHAR(255)` | `NULL` | *(v1.2 UI)* Path/URL gambar kartu menu kasir |
+| `options` | `JSONB` | `NULL` | *(v1.3 UI)* Daftar pilihan varian menu (mis. `[{"key":"sauce","name":"Saus","values":["Blackpepper","BBQ Original"]}]`) |
 | `is_active` | `BOOLEAN` | `NOT NULL DEFAULT true` | Soft delete |
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT NOW()` | Waktu dibuat |
 | `updated_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT NOW()` | Waktu diubah terakhir |
@@ -239,6 +246,7 @@ Menggantikan kolom `idempotency_key` yang tersebar di banyak tabel sehingga selu
 
 **Index:**
 - `CREATE UNIQUE INDEX uq_menus_active_name ON menus (LOWER(name)) WHERE is_active = true;`
+- `CREATE INDEX idx_menus_updated_by ON menus (updated_by) WHERE updated_by IS NOT NULL;`
 
 ---
 
@@ -253,25 +261,33 @@ Menggantikan kolom `idempotency_key` yang tersebar di banyak tabel sehingga selu
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT NOW()` | Waktu dibuat |
 | `updated_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT NOW()` | Waktu diubah terakhir |
 
-**Constraint:**
+**Constraint & Index:**
 - `CONSTRAINT uq_menu_recipes_pair UNIQUE (menu_id, ingredient_id)`
+- `CREATE INDEX idx_menu_recipes_ingredient_id ON menu_recipes (ingredient_id);`
 
 ---
 
-### 3.10 `cashier_transactions` (Opsional — Fase I) *(v1.2: +1 kolom `service_type`)*
+### 3.10 `cashier_transactions` (Opsional — Fase I) *(v1.3: +pemesan, meja, & konfirmasi diterima)*
 
 | Kolom | Tipe | Constraint & Aturan | Keterangan |
 |---|---|---|---|
 | `id` | `UUID` | `PK DEFAULT gen_random_uuid()` | ID transaksi kasir |
 | `service_type` | `VARCHAR(20)` | `NOT NULL DEFAULT 'dine_in' CHECK (service_type IN ('dine_in', 'takeaway'))` | *(v1.2 UI)* Jenis layanan (Makan di tempat / Bungkus) |
+| `customer_name` | `VARCHAR(100)` | `NULL` | *(v1.3 UI)* Nama pemesan opsional |
+| `table_label` | `VARCHAR(40)` | `NULL` | *(v1.3 UI)* Label meja untuk `dine_in` (mis. `Meja 03`) |
+| `table_released_at` | `TIMESTAMPTZ` | `NULL` | *(v1.3 UI)* Waktu meja dikosongkan (`NULL` = masih terisi) |
+| `received_at` | `TIMESTAMPTZ` | `NULL` | *(v1.3 UI)* Waktu pesanan ditandai sudah diterima pembeli |
+| `received_by` | `UUID` | `NULL FK -> users(id) ON DELETE RESTRICT` | *(v1.3 UI)* Audit kasir/staf yang menandai pesanan diterima |
 | `total_amount` | `NUMERIC(12,2)` | `NOT NULL CHECK (total_amount > 0)` | Total penjualan (diisi otomatis dari jumlah `subtotal` item) |
-| `notes` | `TEXT` | `NULL` | Opsional: nomor meja, nama pemesan, catatan dapur |
+| `notes` | `TEXT` | `NULL` | Opsional: catatan dapur / pesanan |
 | `created_by` | `UUID` | `NOT NULL FK -> users(id) ON DELETE RESTRICT` | Audit kasir (`owner` atau `staff`) |
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT NOW()` | Waktu konfirmasi pesanan |
 
 **Index:**
 - `CREATE INDEX idx_cashier_tx_created ON cashier_transactions (created_at DESC);`
 - `CREATE INDEX idx_cashier_tx_user_created ON cashier_transactions (created_by, created_at DESC);`
+- `CREATE INDEX idx_cashier_tx_received_by ON cashier_transactions (received_by) WHERE received_by IS NOT NULL;`
+- `CREATE INDEX idx_cashier_tx_active_tables ON cashier_transactions (table_label) WHERE service_type = 'dine_in' AND table_label IS NOT NULL AND table_released_at IS NULL;`
 
 ---
 
@@ -293,7 +309,7 @@ Menggantikan kolom `idempotency_key` yang tersebar di banyak tabel sehingga selu
 
 ---
 
-### 3.12 `financial_records` (Opsional — Fase I)
+### 3.12 `financial_records` (Opsional — Fase I) *(v1.3: +`payment_method` & `counterparty`)*
 
 | Kolom | Tipe | Constraint & Aturan | Keterangan |
 |---|---|---|---|
@@ -302,6 +318,8 @@ Menggantikan kolom `idempotency_key` yang tersebar di banyak tabel sehingga selu
 | `category` | `VARCHAR(50)` | `NOT NULL` | Kategori (mis. `Penjualan`, `Bahan baku`, `Operasional`) |
 | `amount` | `NUMERIC(12,2)` | `NOT NULL CHECK (amount > 0)` | Nominal transaksi (Rupiah) |
 | `description` | `TEXT` | `NOT NULL` | Uraian singkat transaksi |
+| `payment_method` | `VARCHAR(30)` | `NULL` | *(v1.3 UI)* Metode penerimaan/pembayaran (`Tunai`, `Transfer bank`, `QRIS`, `Lainnya`) |
+| `counterparty` | `VARCHAR(120)` | `NULL` | *(v1.3 UI)* Sumber/tujuan dana (`Diterima dari` / `Dibayarkan ke`) |
 | `source` | `VARCHAR(20)` | `NOT NULL DEFAULT 'manual' CHECK (source IN ('manual', 'cashier', 'ocr'))` | Sumber pencatatan |
 | `reference_type` | `VARCHAR(50)` | `NULL` | Mis. `'cashier_transaction'` atau `'receipt_upload'` |
 | `reference_id` | `UUID` | `NULL` | ID transaksi sumber terkait |
@@ -312,6 +330,7 @@ Menggantikan kolom `idempotency_key` yang tersebar di banyak tabel sehingga selu
 **Index:**
 - `CREATE INDEX idx_financial_records_recorded ON financial_records (recorded_at DESC);`
 - `CREATE INDEX idx_financial_records_type_recorded ON financial_records (type, recorded_at DESC);`
+- `CREATE INDEX idx_financial_records_created_by ON financial_records (created_by);`
 - `CREATE INDEX idx_financial_records_ref ON financial_records (reference_type, reference_id) WHERE reference_id IS NOT NULL;`
 
 ---

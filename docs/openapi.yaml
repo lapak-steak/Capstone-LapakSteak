@@ -1,9 +1,9 @@
 openapi: 3.0.3
 info:
   title: Lapak Steak REST API (Tim A26-CS033)
-  version: 1.0.0-draft
+  version: 1.0.0
   description: |
-    Draf Kontrak REST API Publik (`/api/v1/...`) untuk proyek Capstone **Asah 2026 — Tim A26-CS033 (Lapak Steak, Kota Mataram, NTB)**.
+    Kontrak REST API Publik (`/api/v1/...`) untuk proyek Capstone **Asah 2026 — Tim A26-CS033 (Lapak Steak, Kota Mataram, NTB)**.
     Dokumen ini merupakan cetak biru kontrak **Front-End (React + Vite)** dan **Dasbor DS (Streamlit)** terhadap **Back-End Express.js**.
 
     ### Standar Teknis Utama
@@ -17,7 +17,7 @@ info:
 
     ### Aturan Hak Akses (RBAC — Terkunci untuk MVP & Demo)
     - **Pemilik Usaha (`owner`):** Akses penuh ke seluruh endpoint aktif (Stok, Bahan Baku, FIFO, Dasbor, Prediksi & Rekap XAI, Analitik DS, Keuangan, OCR Foto Struk, Kasir + Atur Menu/Harga/Resep BOM, dan Manajemen Pengguna).
-    - **Staf (`staff`):** Hanya mengakses Auth/Profil (`/api/v1/auth/...`), daftar menu (`GET /api/v1/menus`), toggle status ketersediaan menu habis (`PATCH /api/v1/menus/{id}/availability`), serta transaksi Display Menu Kasir (`GET/POST /api/v1/cashier/transactions`) dan halaman Panduan. Seluruh endpoint Bahan Baku, Stok/FIFO, Keuangan, AI/XAI, Analitik DS, Pengguna, serta Tambah/Ubah Harga/Resep Menu ditolak **`403 Forbidden`** (`LOGIN-02`).
+    - **Staf (`staff`):** Hanya mengakses Auth/Profil (`/api/v1/authentications`, `/api/v1/users/me`), daftar menu (`GET /api/v1/menus`), toggle status ketersediaan menu habis (`PATCH /api/v1/menus/{id}/availability`), serta transaksi Display Menu Kasir (`GET/POST /api/v1/cashier/transactions`) dan halaman Panduan. Seluruh endpoint Bahan Baku, Stok/FIFO, Keuangan, AI/XAI, Analitik DS, Pengguna, serta Tambah/Ubah Harga/Resep Menu ditolak **`403 Forbidden`** (`LOGIN-02`).
     - **Kebijakan Login & Email:** Login seluruh peran menggunakan `username` + `password`. Kolom `email` bersifat opsional (`nullable`) khusus `owner` sebagai persiapan fitur reset sandi OTP email pada Fase I/v2 (`staff` tidak wajib memiliki email).
 
 servers:
@@ -1862,11 +1862,22 @@ paths:
                   type: string
                   enum: [dine_in, takeaway]
                   default: dine_in
+                customer_name:
+                  type: string
+                  maxLength: 100
+                  nullable: true
+                  example: Andi
+                table_label:
+                  type: string
+                  maxLength: 40
+                  nullable: true
+                  description: Wajib diisi bila `service_type` adalah `dine_in`
+                  example: Meja 04
                 notes:
                   type: string
                   maxLength: 500
                   nullable: true
-                  example: Meja 4 - tanpa saus pedas
+                  example: Tanpa saus pedas, saus terpisah
                 items:
                   type: array
                   minItems: 1
@@ -2008,6 +2019,16 @@ paths:
                   minLength: 2
                   maxLength: 500
                   example: Pembelian tabung gas dapur 12 kg
+                payment_method:
+                  type: string
+                  maxLength: 30
+                  nullable: true
+                  example: Tunai
+                counterparty:
+                  type: string
+                  maxLength: 120
+                  nullable: true
+                  example: Toko Gas Mataram
                 recorded_at:
                   type: string
                   format: date-time
@@ -2347,6 +2368,12 @@ components:
           minimum: 0
           default: 0
           example: 3.0
+        default_unit_cost:
+          type: number
+          minimum: 0
+          nullable: true
+          description: Harga beli acuan per satuan dasar (Rupiah, khusus `owner`)
+          example: 28000
         storage_location:
           type: string
           maxLength: 50
@@ -2395,6 +2422,11 @@ components:
           nullable: true
           description: Khusus peran `owner`
           example: Pasar Mandalika
+        default_unit_cost:
+          type: string
+          nullable: true
+          description: Harga beli acuan per satuan dasar (khusus peran `owner`)
+          example: '28000.00'
         latest_unit_cost:
           type: string
           nullable: true
@@ -2547,6 +2579,25 @@ components:
           maxLength: 255
           nullable: true
           example: /menu/chicken-single.png
+        options:
+          type: array
+          nullable: true
+          description: Daftar grup pilihan varian menu (mis. Saus & Karbo)
+          items:
+            type: object
+            required: [key, name, values]
+            properties:
+              key:
+                type: string
+                example: sauce
+              name:
+                type: string
+                example: Saus
+              values:
+                type: array
+                items:
+                  type: string
+                example: [Blackpepper, BBQ Original, BBQ Pedas]
 
     Menu:
       type: object
@@ -2565,6 +2616,20 @@ components:
         image_url:
           type: string
           nullable: true
+        options:
+          type: array
+          nullable: true
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+              name:
+                type: string
+              values:
+                type: array
+                items:
+                  type: string
         is_active:
           type: boolean
         recipes:
@@ -2592,6 +2657,24 @@ components:
         service_type:
           type: string
           enum: [dine_in, takeaway]
+        customer_name:
+          type: string
+          nullable: true
+        table_label:
+          type: string
+          nullable: true
+        table_released_at:
+          type: string
+          format: date-time
+          nullable: true
+        received_at:
+          type: string
+          format: date-time
+          nullable: true
+        received_by:
+          type: string
+          format: uuid
+          nullable: true
         total_amount:
           type: string
           example: '50000.00'
@@ -2642,6 +2725,14 @@ components:
           example: '150000.00'
         description:
           type: string
+        payment_method:
+          type: string
+          nullable: true
+          example: Tunai
+        counterparty:
+          type: string
+          nullable: true
+          example: Toko Sumber Mas
         source:
           type: string
           enum: [manual, cashier, ocr]
