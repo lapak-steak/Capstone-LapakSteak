@@ -2,7 +2,7 @@
 
 Frontend aplikasi web untuk proyek capstone **Asah 2026 — Tim A26-CS033**, dengan mitra UMKM **Lapak Steak**. Aplikasi menyediakan Kasir untuk pemilik dan karyawan, serta pengelolaan persediaan dan laporan operasional untuk pemilik usaha.
 
-**Status saat ini.** Frontend dapat dijalankan secara lokal dalam mode demo. Data demo tersimpan di browser. Alur integrasi dengan backend masih menunggu implementasi adapter API.
+**Status saat ini.** Login menggunakan API backend. Data operasional dan pengelolaan pengguna masih menggunakan data demo di browser.
 
 ## Prasyarat
 
@@ -20,14 +20,16 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Jika terminal sudah berada di folder `lapak steak`, lewati perintah `cd`. Buka URL **Local** yang ditampilkan Vite di terminal. Mode demo dapat digunakan tanpa menjalankan backend atau menyiapkan file `.env`.
+Jika terminal sudah berada di folder `lapak steak`, lewati perintah `cd`. Buka URL **Local** yang ditampilkan Vite di terminal. Jalankan backend terlebih dahulu, lalu isi `VITE_API_BASE_URL` di `.env` jika alamatnya berbeda dari `http://localhost:3000`. Pastikan CORS backend mengizinkan alamat frontend.
 
-### Akun Demo
+### Akun Seed Backend
 
 | Peran | Nama pengguna | Kata sandi |
 | --- | --- | --- |
-| Pemilik usaha | `yulia` | `demo1234` |
-| Karyawan | `budi` | `demo1234` |
+| Pemilik usaha | `yulia` | `LapakSteak123!` |
+| Karyawan | `budi` | `LapakSteak123!` |
+
+Kata sandi seed dapat berbeda jika dikonfigurasi oleh tim backend.
 
 ## Daftar Script
 
@@ -58,7 +60,7 @@ Salin `.env.example` ke `.env` di folder aplikasi jika perlu mengisi konfigurasi
 
 | Variabel | Kegunaan |
 | --- | --- |
-| `VITE_API_BASE_URL` | Alamat dasar klien Axios untuk integrasi backend. Operasi demo saat ini memakai layanan lokal. |
+| `VITE_API_BASE_URL` | Alamat backend untuk login. Default `http://localhost:3000`. |
 | `VITE_SUPPORT_WHATSAPP` | Nomor WhatsApp dukungan opsional, dengan kode negara dan tanpa tanda `+`. |
 
 Usulan endpoint dan perilaku yang perlu diselaraskan dengan backend tersedia di [API_CONTRACT.md](./lapak%20steak/API_CONTRACT.md).

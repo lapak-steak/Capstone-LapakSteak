@@ -1,24 +1,19 @@
 import { useState } from 'react'
 import { Eye, EyeOff, LockKeyhole, LogIn, User } from 'lucide-react'
 import { Navigate } from 'react-router-dom'
-import { OWNER, EMPLOYEE } from '../services/access'
-import { demoPassword } from '../data/mockUsers'
+import { EMPLOYEE } from '../services/access'
 import Button from '../components/ui/Button'
 import Modal from '../components/ui/Modal'
 import { useDemo } from '../context/DemoContext.js'
 
 export default function Login() {
-  const { data, session, login } = useDemo()
+  const { session, login } = useDemo()
   const [visible, setVisible] = useState(false)
   const [help, setHelp] = useState('')
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   if (session) return <Navigate to={session.role === EMPLOYEE ? '/kasir' : '/'} replace />
-  const demoAccounts = [[OWNER, 'yulia', 'Pemilik'], [EMPLOYEE, 'budi', 'Karyawan']].map(([role, preferred, label]) => {
-    const accounts = data.users.filter(account => account.active && account.role === role)
-    return { label, account: accounts.find(account => account.username === preferred) ?? accounts[0] }
-  })
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault()
     const fields = new FormData(event.currentTarget)
     if (!fields.get('username').trim() || fields.get('password').length < 8) {
@@ -27,7 +22,8 @@ export default function Login() {
     }
     setError('')
     setPending(true)
-    if (!login(fields.get('username').trim(), fields.get('password'), fields.has('remember'))) setPending(false)
+    await login(fields.get('username').trim(), fields.get('password'), fields.has('remember'))
+    setPending(false)
   }
   return <main className="login-page">
     <div className="login-shell">
@@ -53,7 +49,7 @@ export default function Login() {
     {help && <Modal title={help} onClose={() => setHelp('')}>
       {help === 'Hubungi pemilik usaha'
         ? <p>Minta pemilik usaha membuatkan akun agar kamu bisa masuk.</p>
-        : <p>{demoAccounts.filter(({ account }) => account).map(({ label, account }) => label + ': ' + account.username).join(' · ')}. Kata sandi demo: <strong>{demoPassword}</strong>.</p>}
+        : <p>Hubungi pemilik usaha untuk bantuan akun dan kata sandi.</p>}
     </Modal>}
   </main>
 }

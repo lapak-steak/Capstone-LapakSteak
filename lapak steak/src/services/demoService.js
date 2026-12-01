@@ -1,9 +1,10 @@
 import { inventory, moves, plans, expenses, openingBatches } from '../data/mockInventory'
 import { products } from '../data/mockProducts'
 import { orders, diningTables } from '../data/mockOrders'
-import { users, demoPassword } from '../data/mockUsers'
+import { users } from '../data/mockUsers'
 import { OWNER, EMPLOYEE } from './access'
 import { readStorage, writeStorage } from './storage'
+import { getAuthSession } from './authService'
 
 const initial = { inventory, moves, plans, expenses, incomes: [], products, orders, users, openingBatches, batches: openingBatches, tables: diningTables.map(id => ({ id, name: 'Meja ' + id })) }
 export function getData() {
@@ -26,23 +27,8 @@ export function getData() {
   }
 }
 export function getSession() {
-  const saved = readStorage('session', null) ?? readStorage('session', null, sessionStorage)
-  if (!saved?.accountId) return null
-  const account = getData().users.find(row => row.id === saved.accountId && row.active)
-  return account ? { accountId: account.id, name: account.name, role: account.role } : null
+  return getAuthSession()
 }
-export const login = (username, password, remember) => {
-  const account = getData().users.find(row => row.username === username.toLowerCase())
-  if (!account?.active || password !== demoPassword) throw new Error('Nama pengguna atau kata sandi demo tidak valid.')
-  writeStorage('session', null, remember ? sessionStorage : localStorage)
-  writeStorage('session', { accountId: account.id }, remember ? localStorage : sessionStorage)
-  return getSession()
-}
-export const logout = () => {
-  writeStorage('session', null, sessionStorage)
-  return writeStorage('session', null)
-}
-
 export function commit(transform, collection) {
   const session = getSession()
   const cashierAction = collection === 'orders' || collection === 'menu-availability' || collection === 'tables'

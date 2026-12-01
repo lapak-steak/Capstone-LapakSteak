@@ -34,6 +34,7 @@ export default function MainLayout() {
     <div className="workspace">
       <Topbar menuOpen={open} onMenu={() => setOpen(!open)} />
       <main>
+        <p className="notice" role="status">Login terhubung ke backend. Data operasional dan pengguna masih menggunakan data demo di browser.</p>
         <div ref={content} className="route-content">
           <Outlet context={{ cashierDraft, setCashierDraft }} />
         </div>
