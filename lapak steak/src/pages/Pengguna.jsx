@@ -41,7 +41,7 @@ export function PenggunaEditor({ create = false }) {
   const fields = [
     { key: 'name', label: 'Nama lengkap', required: true, maxLength: 120 },
     { key: 'username', label: 'Nama pengguna', required: true, pattern: '[a-zA-Z0-9_.]{3,40}', title: '3–40 huruf, angka, titik atau garis bawah' },
-    { key: 'email', label: 'Email karyawan', required: true, type: 'email' },
+    { key: 'email', label: 'Email (opsional)', type: 'email' },
     { key: 'role', label: 'Peran', required: true, options: roles, initial: EMPLOYEE },
   ]
   function submit(values) {
@@ -49,8 +49,8 @@ export function PenggunaEditor({ create = false }) {
     const username = values.username.trim().toLowerCase()
     const email = values.email.trim().toLowerCase()
     if (!name) return notify('Nama lengkap wajib diisi.', true)
-    if (data.users.some(row => row.id !== id && (row.username.toLowerCase() === username || row.email.toLowerCase() === email))) return notify('Nama pengguna atau email sudah digunakan.', true)
-    save(() => saveRecord('users', { ...record, ...values, name, username, email, active: record?.active ?? true }, id), 'Akun disimpan.')
+    if (data.users.some(row => row.id !== id && (row.username.toLowerCase() === username || (email && row.email?.toLowerCase() === email)))) return notify('Nama pengguna atau email sudah digunakan.', true)
+    save(() => saveRecord('users', { ...record, ...values, name, username, email: email || null, active: record?.active ?? true }, id), 'Akun disimpan.')
   }
   const toggleText = record?.active ? 'Nonaktifkan akun' : 'Aktifkan akun'
   return <><RecordEditor title={create ? 'Tambah akun karyawan' : edit ? 'Edit akun karyawan' : 'Detail akun karyawan'} section="Informasi akun" fields={fields} record={record} back={back} onSave={edit ? submit : undefined} summary={record && badge(record)}>

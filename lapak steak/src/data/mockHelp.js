@@ -19,7 +19,7 @@
     steps: [
       'Pilih Stok Masuk, Stok Terpakai, atau Bahan Rusak.',
       'Pilih bahan dan isi jumlah sesuai satuan yang tertera.',
-      'Periksa tanggal stok. Untuk Stok Masuk, isi batas simpan jika diketahui.',
+      'Periksa tanggal stok. Batas simpan dihitung dari masa simpan bahan jika tidak diisi.',
       'Tekan Simpan catatan.',
     ],
   },
@@ -29,7 +29,7 @@
     path: '/catat-stok',
     description: 'Gunakan foto struk untuk mengisi bahan dan jumlah.',
     steps: [
-      'Tekan Scan struk dengan ikon kamera, lalu pilih foto PNG, JPG, atau JPEG.',
+      'Tekan Scan struk dengan ikon kamera, lalu pilih foto JPG, PNG, atau WebP maksimal 5 MB.',
       'Tekan Baca struk dan tunggu hasilnya.',
       'Cocokkan nama, jumlah, dan satuan dengan struk. Koreksi atau tambah bahan jika perlu.',
       'Tekan Simpan stok masuk setelah semua baris benar.',
@@ -75,7 +75,7 @@
     description: 'Pemilik usaha membuat akun sebelum karyawan bisa masuk.',
     steps: [
       'Masuk dengan akun Pemilik Usaha, lalu pilih Tambah Akun Karyawan.',
-      'Isi nama lengkap, nama pengguna, dan email. Pilih peran Karyawan.',
+      'Isi nama lengkap dan nama pengguna. Email bersifat opsional. Pilih peran Karyawan.',
       'Simpan akun, lalu berikan nama pengguna kepada karyawan untuk masuk.',
     ],
   },
@@ -87,7 +87,7 @@
     steps: [
       'Pilih tanggal awal dan akhir laporan.',
       'Cari nama bahan atau pilih jenis catatan yang ingin dilihat.',
-      'Tekan Unduh CSV jika ingin membuka rincian di Excel.',
+      'Tekan Unduh Excel jika ingin membuka rincian di Excel.',
     ],
   },
 ]

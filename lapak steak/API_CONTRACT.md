@@ -4,7 +4,7 @@
 
 Nama endpoint berikut merupakan usulan untuk dibahas. `src/services/api.js` membaca `VITE_API_BASE_URL` saat adapter backend diintegrasikan. Komponen saat ini menggunakan operasi mock pada `demoService.js`, `inventoryService.js`, dan `orderService.js`. Untuk integrasi, ubah operasi konteks agar menunggu respons async sebelum memperbarui data dan memunculkan toast. Sediakan loading dan retry pada operasi jaringan.
 
-Untuk integrasi, gunakan `backend/docs/openapi.yaml` sebagai sumber endpoint. Daftar di bawah merupakan usulan awal yang perlu dicocokkan. Koreksi riwayat stok dan pembatalan transaksi kasir yang tersimpan ditunda sampai versi berikutnya. Masa simpan bahan baru dicatat sebagai `shelf_life_days` dalam hari. Perhitungan batas simpan otomatis sesuai backend masih perlu diintegrasikan.
+Untuk integrasi, gunakan `backend/docs/openapi.yaml` sebagai sumber endpoint. Daftar di bawah merupakan usulan awal yang perlu dicocokkan. Koreksi riwayat stok dan pembatalan transaksi kasir yang tersimpan ditunda sampai versi berikutnya. Masa simpan bahan baru dicatat sebagai `shelf_life_days` dalam hari. Demo menghitung tanggal batas simpan dari tanggal penerimaan dan masa simpan jika batas tidak diisi. Backend menghitung waktu kedaluwarsa berdasarkan timestamp penerimaan.
 
 ## Format umum
 

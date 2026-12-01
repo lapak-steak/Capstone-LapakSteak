@@ -66,7 +66,7 @@ export function StokEditor({ create = false }) {
   const fields = [
     { key: 'itemId', label: 'Bahan baku', initial: suggestedItem?.id, options: [{ id: '', name: 'Pilih bahan' }, ...active.map(row => ({ id: row.id, name: row.name + ' · ' + number(row.stock) + ' ' + row.unit }))], required: true, display: (_, row) => row.name },
     { key: 'date', label: 'Tanggal stok', type: 'date', required: true, max: dateOffset(), initial: dateOffset(), display: dateLabel },
-    ...(movementType === 'masuk' ? [{ key: 'useBy', label: 'Batas simpan (opsional)', type: 'date', display: value => value ? dateLabel(value) : 'Belum diketahui' }] : []),
+    ...(movementType === 'masuk' ? [{ key: 'useBy', label: 'Batas simpan (kosongkan untuk otomatis)', type: 'date', display: value => value ? dateLabel(value) : 'Belum diketahui' }] : []),
     { key: 'quantity', label: 'Jumlah', type: 'number', step: 'any', min: .001, required: true, display: (value, row) => number(value) + ' ' + row.unit },
     { key: 'note', label: 'Catatan (opsional)', multiline: true, maxLength: 500 },
     ...(!edit ? [

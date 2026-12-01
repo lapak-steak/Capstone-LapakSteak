@@ -36,7 +36,13 @@ function applyMovement(data, session, values, previous, expectedBatchId) {
   if (!Number.isFinite(quantity) || quantity <= 0) throw new Error('Jumlah harus lebih dari nol.')
   if (!stockTypes.some(([type]) => type === values.type)) throw new Error('Jenis mutasi tidak valid.')
   if (!validDate(values.date) || values.date > dateOffset()) throw new Error('Tanggal mutasi tidak valid.')
-  const useBy = values.type === 'masuk' ? values.useBy || '' : ''
+  let useBy = values.type === 'masuk' ? values.useBy || '' : ''
+  if (values.type === 'masuk' && !useBy && Number.isSafeInteger(item.shelf_life_days) && item.shelf_life_days > 0) {
+    const expiry = new Date(values.date + 'T00:00:00Z')
+    expiry.setUTCDate(expiry.getUTCDate() + item.shelf_life_days)
+    if (!Number.isFinite(expiry.valueOf())) throw new Error('Masa simpan menghasilkan tanggal yang tidak valid.')
+    useBy = expiry.toISOString().slice(0, 10)
+  }
   if (useBy && (!validDate(useBy) || useBy < values.date)) throw new Error('Batas simpan harus pada atau setelah tanggal penerimaan.')
   const stored = previous && data.moves.find(move => move.id === previous.id)
   if (previous && !stored?.tracked) throw new Error('Catatan lama tidak memiliki jejak batch untuk dikoreksi.')
