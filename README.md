@@ -2,7 +2,7 @@
 
 Frontend aplikasi web untuk proyek capstone **Asah 2026 — Tim A26-CS033**, dengan mitra UMKM **Lapak Steak**. Aplikasi menyediakan Kasir untuk pemilik dan karyawan, serta pengelolaan persediaan dan laporan operasional untuk pemilik usaha.
 
-**Status saat ini.** Login menggunakan API backend. Data operasional dan pengelolaan pengguna masih menggunakan data demo di browser.
+**Status saat ini.** Login dan pengelolaan pengguna menggunakan API backend. Data operasional masih menggunakan data demo di browser.
 
 ## Prasyarat
 

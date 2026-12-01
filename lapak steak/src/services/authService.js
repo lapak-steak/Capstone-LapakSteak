@@ -24,6 +24,26 @@ export function getAuthSession() {
   return storedAuth()?.value.session ?? null
 }
 
+export async function authenticatedRequest(config) {
+  const saved = storedAuth()
+  if (!saved) throw new Error('Sesi berakhir. Silakan masuk kembali.')
+  const request = token => api.request({ ...config, headers: { ...config.headers, Authorization: 'Bearer ' + token } })
+  try {
+    return await request(saved.value.accessToken)
+  } catch (error) {
+    if (error.response?.status !== 401) throw error
+    try {
+      const session = await restoreSession()
+      const latest = storedAuth()
+      if (!session || !latest) throw new Error('Sesi berakhir. Silakan masuk kembali.')
+      return await request(latest.value.accessToken)
+    } catch (refreshError) {
+      if (refreshError.response?.status === 401 || !storedAuth()) window.dispatchEvent(new Event('lapak-steak:session-expired'))
+      throw refreshError
+    }
+  }
+}
+
 export async function login(username, password, remember) {
   const response = await api.post('/api/v1/authentications', { username, password })
   const data = response.data?.data

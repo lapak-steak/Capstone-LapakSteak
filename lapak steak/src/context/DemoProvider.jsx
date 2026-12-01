@@ -24,8 +24,10 @@ export function DemoProvider({ children }) {
   }, [feedback])
   useEffect(() => {
     const refresh = () => { setData(service.getData()); if (!service.getSession()) setSession(null) }
+    const expired = () => { setSession(null); notify('Sesi berakhir. Silakan masuk kembali.', true) }
     window.addEventListener('storage', refresh)
-    return () => window.removeEventListener('storage', refresh)
+    window.addEventListener('lapak-steak:session-expired', expired)
+    return () => { window.removeEventListener('storage', refresh); window.removeEventListener('lapak-steak:session-expired', expired) }
   }, [])
   function run(action, success) {
     try { setData(action()); setSession(service.getSession()); if (success) notify(success); return true }

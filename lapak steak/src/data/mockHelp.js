@@ -75,8 +75,8 @@
     description: 'Pemilik usaha membuat akun sebelum karyawan bisa masuk.',
     steps: [
       'Masuk dengan akun Pemilik Usaha, lalu pilih Tambah Akun Karyawan.',
-      'Isi nama lengkap dan nama pengguna. Email bersifat opsional. Pilih peran Karyawan.',
-      'Simpan akun, lalu berikan nama pengguna kepada karyawan untuk masuk.',
+      'Isi nama lengkap, nama pengguna, dan kata sandi awal. Email bersifat opsional.',
+      'Simpan akun, lalu berikan nama pengguna dan kata sandi awal kepada karyawan melalui cara yang aman.',
     ],
   },
   {
