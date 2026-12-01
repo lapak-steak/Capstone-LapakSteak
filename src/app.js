@@ -6,7 +6,7 @@ const { AuthorizationError } = require('./exceptions');
 const requestLogger = require('./middlewares/requestLogger');
 const { notFoundHandler, errorHandler } = require('./middlewares/errorHandler');
 const { createHealthRouter } = require('./routes/health');
-const { createDocsRouter } = require('./routes/docs');
+const { createApiV1Router } = require('./routes');
 
 function createCorsOptions() {
   const allowedOrigins = new Set(env.corsOrigins);
@@ -27,7 +27,14 @@ function createCorsOptions() {
   };
 }
 
-function createApp({ checkDb, checkAi } = {}) {
+function createApp({
+  checkDb,
+  checkAi,
+  authenticationRepository,
+  userRepository,
+  authenticateMiddleware,
+  loginRateLimiter,
+} = {}) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -41,7 +48,15 @@ function createApp({ checkDb, checkAi } = {}) {
   app.use(requestLogger);
 
   app.use('/', createHealthRouter({ checkDb, checkAi }));
-  app.use('/api/v1', createDocsRouter());
+  app.use(
+    '/api/v1',
+    createApiV1Router({
+      authenticationRepository,
+      userRepository,
+      authenticateMiddleware,
+      loginRateLimiter,
+    }),
+  );
 
   app.use(notFoundHandler);
   app.use(errorHandler);
