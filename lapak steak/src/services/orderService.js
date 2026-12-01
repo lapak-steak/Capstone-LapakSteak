@@ -101,17 +101,5 @@ export function saveOrder(values, lines) {
 }
 
 export function cancelOrder(id, reason) {
-  const note = reason.trim()
-  if (!note || note.length > 250) throw new Error('Isi alasan pembatalan, maksimal 250 karakter.')
-  return commit((data, session) => {
-    const current = data.orders.find(order => order.id === id)
-    if (current?.status !== 'Tersimpan') throw new Error('Pesanan sudah dibatalkan atau tidak ditemukan.')
-    const cancellation = {
-      reason: note,
-      at: new Date().toISOString(),
-      accountId: session.accountId,
-      name: session.name,
-    }
-    return { ...data, orders: data.orders.map(order => order.id === id ? { ...order, status: 'Dibatalkan', cancellation } : order) }
-  }, 'orders')
+  throw new Error('Pembatalan transaksi kasir belum tersedia.')
 }

@@ -44,6 +44,20 @@
   animation: spinner-turn 800ms linear infinite;
 }
 
+.panel.menu-card, .panel.stat {
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.skeleton {
+  background: linear-gradient(100deg, #eee8e2 25%, #faf6f2 45%, #eee8e2 65%);
+  background-size: 220% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+.skeleton-preview { display: grid; gap: 10px; padding: 14px; border-radius: 12px; background: #faf7f4; }
+.skeleton-line { height: 12px; border-radius: 6px; }
+.skeleton-line.short { width: 62%; }
+
 .field :is(input, select, textarea),
 .login-input {
   transition: border-color 160ms ease, box-shadow 160ms ease;
@@ -100,9 +114,15 @@
 
 @media (hover: hover) {
   .button:not(:disabled):hover {
-    box-shadow: 0 2px 6px #21191012;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 12px #63301824;
   }
 
+  .panel.menu-card:hover, .panel.stat:hover {
+    transform: translateY(-3px);
+    border-color: #e7c7b2;
+    box-shadow: 0 9px 20px #46241018;
+  }
   .nav-group a:hover .nav-icon {
     transform: translateX(2px);
   }
@@ -111,6 +131,11 @@
 
 @keyframes spinner-turn {
   to { transform: rotate(1turn); }
+}
+
+@keyframes skeleton-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -120% 0; }
 }
 
 @keyframes opacity-entrance {
@@ -139,18 +164,18 @@
 
 @media (prefers-reduced-motion: reduce) {
   .nav-group a, .nav-icon, .button, .icon-button, .profile-logout,
-  .field :is(input, select, textarea), .login-input {
+  .field :is(input, select, textarea), .login-input, .panel.menu-card, .panel.stat {
     transition: none;
   }
 
   .nav-group a.active .nav-icon, .nav-group a:hover .nav-icon,
-  .button:active:not(:disabled), .icon-button:active:not(:disabled), .profile-logout:active:not(:disabled) {
+  .button:active:not(:disabled), .button:hover:not(:disabled), .icon-button:active:not(:disabled), .profile-logout:active:not(:disabled), .panel.menu-card:hover, .panel.stat:hover {
     transform: none;
   }
 
   .interactive-dialog[open], .interactive-dialog[open]::backdrop, .scrim, .toast,
   .stat > strong, .chart-entrance, .login-card [role="alert"],
-  .order-line, .order-quantity, .button-spinner {
+  .order-line, .order-quantity, .button-spinner, .skeleton {
     animation: none;
   }
 }

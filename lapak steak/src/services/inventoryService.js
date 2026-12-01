@@ -18,6 +18,7 @@ export function batchStatus(batch, today = dateOffset()) {
 }
 
 export function saveMovement(values, previous, expectedBatchId) {
+  if (previous) throw new Error('Koreksi catatan stok belum tersedia.')
   return commit((data, session) => applyMovement(data, session, values, previous, expectedBatchId), previous ? 'moves' : 'create-movement')
 }
 

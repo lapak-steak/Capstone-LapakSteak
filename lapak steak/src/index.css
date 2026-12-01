@@ -39,6 +39,7 @@ dialog{border:0;background:transparent;margin:auto;width:min(94vw,560px);max-hei
 .menu-card-heading h3{margin:0 0 3px;font-size:15px;line-height:1.25;overflow-wrap:anywhere}
 .menu-card-heading p{font-size:14px}
 .menu-photo,.menu-placeholder{width:68px;height:60px;border-radius:9px}
+.menu-photo-frame{width:68px;height:60px;border-radius:9px;overflow:hidden}
 .menu-card .menu-placeholder span{width:38px;height:38px}
 .menu-card .menu-add{align-self:flex-end;margin-top:auto;min-height:40px;padding:5px 14px;font-size:13px}
 .menu-photo{display:block;object-fit:cover;background:#f5f6f8}

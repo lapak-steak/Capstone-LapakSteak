@@ -1,6 +1,6 @@
 import { OWNER, EMPLOYEE } from '../services/access'
 
-export const demoPassword = 'demo123'
+export const demoPassword = 'demo1234'
 export const users = [
   ['Yulia Agustin','yulia','Pemilik Usaha'], ['Budi Santoso','budi','Kasir'], ['Siti Rahma','siti','Admin'],
   ['Dewi Lestari','dewi','Karyawan Dapur'], ['Rizki Putra','rizki','Kasir'], ['Nabila Putri','nabila','Karyawan Dapur'],

@@ -15,7 +15,7 @@ export const inventory = [
 export const stockTypes = [['masuk', 'Bahan masuk (restock)'], ['pakai', 'Pemakaian dapur'], ['buang', 'Bahan terbuang (waste)']]
 export const dateOffset = (days = 0) => {
   const date = new Date(Date.now() + days * 86400000)
-  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date)
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date)
   const { year, month, day } = Object.fromEntries(parts.map(part => [part.type, part.value]))
   return [year, month, day].join('-')
 }

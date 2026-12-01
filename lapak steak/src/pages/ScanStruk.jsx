@@ -8,7 +8,7 @@ import { dateOffset } from '../data/mockInventory'
 import { saveReceiptStock } from '../services/inventoryService'
 import { receiptRows } from '../services/receiptStock'
 
-const imageTypes = ['image/jpeg', 'image/png']
+const imageTypes = ['image/jpeg', 'image/png', 'image/webp']
 
 function newRow(values = {}) {
   return { key: crypto.randomUUID(), itemId: '', quantity: '', useBy: '', ...values }
@@ -30,8 +30,8 @@ export default function ScanStruk({ onClose }) {
     event.preventDefault()
     if (busy.current) return
     const file = new FormData(event.currentTarget).get('receipt')
-    if (!imageTypes.includes(file?.type) || file.size > 10 * 1024 * 1024) {
-      setError('Pilih foto PNG, JPG, atau JPEG berukuran maksimal 10 MB.')
+    if (!imageTypes.includes(file?.type) || file.size > 5 * 1024 * 1024) {
+      setError('Pilih foto JPG, PNG, atau WebP berukuran maksimal 5 MB.')
       return
     }
 
@@ -83,15 +83,16 @@ export default function ScanStruk({ onClose }) {
       <p>Unggah foto struk pembelian untuk mengisi catatan Stok Masuk.</p>
       <label className="grid gap-2 font-semibold">
         <span>Foto struk</span>
-        <input className="peer sr-only" name="receipt" type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg"
+        <input className="peer sr-only" name="receipt" type="file" accept="image/png,image/jpeg,image/webp"
           aria-describedby="receipt-photo-format" onChange={event => setFileName(event.target.files[0]?.name ?? '')} disabled={scanning} />
         <span className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-xl border border-[var(--line)] px-3 font-normal peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--primary)] peer-disabled:cursor-wait peer-disabled:opacity-60">
           <span className="truncate">{fileName || 'Pilih foto'}</span>
           <ChevronDown size={16} className="shrink-0" aria-hidden="true" />
         </span>
-        <small id="receipt-photo-format" className="font-normal">PNG, JPG, atau JPEG · Maks. 10 MB</small>
+        <small id="receipt-photo-format" className="font-normal">JPG, PNG, atau WebP · Maks. 5 MB</small>
       </label>
       {scanning && <p role="status">{progress ? 'Membaca struk · ' + progress + '%' : 'Menyiapkan pemindaian…'}</p>}
+      {scanning && <div className="skeleton-preview" aria-hidden="true"><div className="skeleton skeleton-line" /><div className="skeleton skeleton-line" /><div className="skeleton skeleton-line short" /></div>}
       {error && <p className="danger" role="alert">{error}</p>}
       <Button type="submit" loading={scanning} disabled={!fileName}>Baca struk</Button>
     </form> : <form className="form-grid" onSubmit={save}>

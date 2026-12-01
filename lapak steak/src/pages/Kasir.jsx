@@ -8,7 +8,7 @@ import Input from '../components/ui/Input'
 import Modal from '../components/ui/Modal'
 import DataTable from '../components/ui/DataTable'
 import { orderTypes } from '../data/mockOrders'
-import { cancelOrder, confirmOrderReceived, occupiesTable, orderTableId, releaseTable, removeTable, saveOrder, saveTable } from '../services/orderService'
+import { confirmOrderReceived, occupiesTable, orderTableId, releaseTable, removeTable, saveOrder, saveTable } from '../services/orderService'
 import { contains, dateLabel, money, total } from '../utils/format'
 
 const initial = { type: orderTypes[0], table: '', name: '', note: '' }
@@ -19,6 +19,7 @@ const formatOrderTime = value => orderTime.format(new Date(value)) + ' WITA'
 
 function MenuCard({ product, onAdd }) {
   const [photoFailed, setPhotoFailed] = useState(false)
+  const [photoLoaded, setPhotoLoaded] = useState(false)
   const Icon = productIcons[product.id] ?? Beef
   return <form className="panel menu-card" onSubmit={event => {
     event.preventDefault()
@@ -26,7 +27,7 @@ function MenuCard({ product, onAdd }) {
   }}>
     <div className="menu-card-heading">
       {product.photo && !photoFailed
-        ? <img className="menu-photo" src={product.photo} alt="" loading="lazy" decoding="async" onError={() => setPhotoFailed(true)} />
+        ? <div className={`menu-photo-frame ${photoLoaded ? '' : 'skeleton'}`}><img className="menu-photo" src={product.photo} alt="" loading="lazy" decoding="async" onLoad={() => setPhotoLoaded(true)} onError={() => setPhotoFailed(true)} /></div>
         : <div className="menu-placeholder" aria-hidden="true"><span><Icon size={23} /></span></div>}
       <div><h3>{product.name}</h3><p className="orange font-bold">{money(product.price)}</p></div>
     </div>
@@ -53,15 +54,10 @@ export default function Kasir() {
   const [editingTable, setEditingTable] = useState(null)
   const [tableName, setTableName] = useState('')
   const [deletingTable, setDeletingTable] = useState(null)
-  const [cancelReason, setCancelReason] = useState('')
   function confirmCancellation(event) {
     event.preventDefault()
-    if (cancel.id) {
-      if (!run(() => cancelOrder(cancel.id, cancelReason), 'Pesanan dibatalkan.')) return
-    } else {
-      reset()
-      notify('Pesanan aktif dibatalkan.')
-    }
+    reset()
+    notify('Pesanan aktif dibatalkan.')
     setCancel(null)
   }
   const [saved, setSaved] = useState(false)
@@ -199,7 +195,6 @@ export default function Kasir() {
       ['Pilihan', row => row.status === 'Tersimpan' && <div className="actions">
         {!row.receivedAt && <Button variant="secondary" className="compact" onClick={() => setReceiving(row)}>Tandai diterima</Button>}
         {occupiesTable(row) && <Button variant="secondary" className="compact" onClick={() => run(() => releaseTable(row.id), 'Meja kembali kosong.')}><Armchair size={16} aria-hidden="true" />Kosongkan meja</Button>}
-        <Button variant="danger-outline" className="compact" onClick={() => { setCancelReason(''); setCancel(row) }}><CircleX size={16} aria-hidden="true" />Batalkan</Button>
       </div>],
     ]} /></Panel>
     {saved && <Modal title="Pesanan berhasil disimpan" onClose={() => setSaved(false)}><Button onClick={() => setSaved(false)}>Selesai</Button></Modal>}
@@ -241,11 +236,10 @@ export default function Kasir() {
     </Modal>}
     {cancel && <Modal title="Batalkan pesanan" onClose={() => setCancel(null)}>
       <form className="grid gap-4" onSubmit={confirmCancellation}>
-        <p>{cancel.id ? 'Batalkan pesanan ' + cancel.id + '?' : 'Kosongkan pesanan aktif?'}</p>
-        {cancel.id && <Input multiline label="Alasan pembatalan" required maxLength={250} value={cancelReason} onChange={event => setCancelReason(event.target.value)} />}
+        <p>Kosongkan pesanan aktif?</p>
         <div className="actions">
           <Button variant="secondary" onClick={() => setCancel(null)}><ArrowLeft size={16} aria-hidden="true" />Kembali</Button>
-          <Button type="submit" variant="danger-button" disabled={Boolean(cancel.id) && !cancelReason.trim()}><CircleX size={16} aria-hidden="true" />Batalkan pesanan</Button>
+          <Button type="submit" variant="danger-button"><CircleX size={16} aria-hidden="true" />Batalkan pesanan</Button>
         </div>
       </form>
     </Modal>}

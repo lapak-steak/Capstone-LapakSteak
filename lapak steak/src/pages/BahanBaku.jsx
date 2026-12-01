@@ -21,6 +21,7 @@ const fields = [
   { key: 'unit', label: 'Satuan', required: true, maxLength: 20, placeholder: 'Pilih atau ketik satuan', suggestions: ['kg', 'ons', 'gram', 'liter', 'ml', 'pcs', 'buah', 'butir', 'pack', 'botol'] },
   { key: 'stock', label: 'Stok saat ini', required: true, type: 'number', min: 0, step: 'any', initial: 0, display: (value, row) => number(value) + ' ' + row.unit },
   { key: 'minimum', label: 'Batas aman (sesuai satuan)', required: true, type: 'number', min: 0, step: 'any', display: (value, row) => number(value) + ' ' + row.unit },
+  { key: 'shelf_life_days', label: 'Masa simpan (hari)', required: true, type: 'number', min: 1, step: 1, display: value => value ? value + ' hari' : 'Belum diisi' },
   { key: 'location', label: 'Disimpan di', required: true, options: [{ id: '', name: 'Pilih lokasi' }, 'Freezer', 'Chiller', 'Gudang', 'Dapur'] },
   { key: 'price', label: 'Harga beli per satuan (Rp)', required: true, currency: true, placeholder: 'Contoh: 25.000', display: money },
   { key: 'supplier', label: 'Pemasok / sumber', maxLength: 120, wide: true },
@@ -63,9 +64,11 @@ export function BahanEditor({ create = false }) {
     if (!values.name || !values.category || !values.unit) return notify('Nama, kategori, dan satuan wajib diisi.', true)
     if (data.inventory.some(row => row.id !== id && row.name.toLowerCase() === values.name.toLowerCase())) return notify('Nama bahan sudah digunakan.', true)
     const { stock, minimum, price } = values
+    const shelfLife = Number(values.shelf_life_days)
+    if (!Number.isSafeInteger(shelfLife) || shelfLife < 1) return notify('Masa simpan minimal 1 hari.', true)
     const amount = Number(price.replace(/\./g, ''))
     if (!Number.isSafeInteger(amount)) return notify('Harga beli terlalu besar.', true)
-    save(() => saveRecord('inventory', { ...values, stock: Number(stock), minimum: Number(minimum), price: amount, active: record?.active ?? true }, id), 'Bahan baku disimpan.')
+    save(() => saveRecord('inventory', { ...values, stock: Number(stock), minimum: Number(minimum), price: amount, shelf_life_days: shelfLife, active: record?.active ?? true }, id), 'Bahan baku disimpan.')
   }
   return <><RecordEditor key={id + mode} title={create ? 'Tambah bahan baku' : edit ? 'Edit bahan baku' : 'Detail bahan baku'} section="Informasi bahan baku" back={back} fields={edit && record ? fields.filter(field => field.key !== 'stock') : fields} record={record} onSave={edit ? values => submit({ stock: record?.stock, ...values }) : undefined} summary={!edit && record && statusBadge(record)} submitLabel="Simpan bahan">
     <div className="actions mt-5"><Link className="button secondary" to={back + '/' + id + '/edit'}><Pencil size={16} aria-hidden="true" />Ubah</Link><Button variant="danger-button" onClick={() => setConfirm(true)}>{record?.active ? 'Nonaktifkan bahan' : 'Aktifkan bahan'}</Button></div>

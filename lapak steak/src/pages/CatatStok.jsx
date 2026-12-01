@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
-import { Camera, Minus, Plus, X, Eye, ArrowLeft, Pencil } from 'lucide-react'
+import { Camera, Minus, Plus, X, Eye, ArrowLeft } from 'lucide-react'
 import { useDemo } from '../context/DemoContext.js'
-import { OWNER } from '../services/access'
 import { Heading, Panel, Badge } from '../components/ui/Screen'
 import DataTable from '../components/ui/DataTable'
 import Input from '../components/ui/Input'
@@ -56,13 +55,12 @@ export default function CatatStok() {
 }
 
 export function StokEditor({ create = false }) {
-  const { session } = useDemo()
   const { type } = useParams()
   const { state } = useLocation()
   const { record, id, mode, save, data } = useRecordRoute('moves', back)
   const active = data.inventory.filter(row => row.active)
   if (create ? !typeName[type] : !record) return <Panel title="Pencatatan tidak ditemukan"><Link className="button secondary compact" to={back}><ArrowLeft size={16} aria-hidden="true" />Kembali</Link></Panel>
-  const edit = create || (mode === 'edit' && record.tracked)
+  const edit = create
   const movementType = type ?? record.type
   const suggestedItem = create && type === 'masuk' ? active.find(row => row.id === state?.itemId) : undefined
   const fields = [
@@ -81,6 +79,6 @@ export function StokEditor({ create = false }) {
     onSave={edit ? values => save(() => saveMovement({ ...values, itemId: values.itemId ?? record.itemId, type: type ?? record.type, quantity: Number(values.quantity) }, record), 'Pencatatan stok disimpan.') : undefined}
     submitLabel="Simpan catatan">
     {record?.allocations?.length > 0 && <p className="mt-4">Batch terpakai: {record.allocations.map(entry => entry.batchId.slice(0, 12) + ' (' + number(entry.quantity) + ' ' + record.unit + ')').join(', ')}</p>}
-    {record?.tracked ? session.role === OWNER && <Link className="button secondary mt-4" to={back + '/' + id + '/edit'}><Pencil size={16} aria-hidden="true" />Koreksi catatan</Link> : <p className="mt-4">Riwayat lama tersimpan tanpa jejak batch.</p>}
+    {record && !record.tracked && <p className="mt-4">Riwayat lama tersimpan tanpa jejak batch.</p>}
   </RecordEditor>
 }

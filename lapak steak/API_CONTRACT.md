@@ -1,13 +1,15 @@
 # Usulan kontrak API Lapak Steak
 
-`npm install` memasang dependensi. Jalankan `npm run dev` untuk demo atau `npm run build` untuk menghasilkan folder `dist/`. Akun awal adalah `yulia` (Pemilik Usaha) dan `budi` (Karyawan). Keduanya memakai kata sandi demo `demo123`. Mode demo menyimpan data di browser.
+`npm install` memasang dependensi. Jalankan `npm run dev` untuk demo atau `npm run build` untuk menghasilkan folder `dist/`. Akun awal adalah `yulia` (Pemilik Usaha) dan `budi` (Karyawan). Keduanya memakai kata sandi demo `demo1234`. Mode demo menyimpan data di browser.
 
 Nama endpoint berikut merupakan usulan untuk dibahas. `src/services/api.js` membaca `VITE_API_BASE_URL` saat adapter backend diintegrasikan. Komponen saat ini menggunakan operasi mock pada `demoService.js`, `inventoryService.js`, dan `orderService.js`. Untuk integrasi, ubah operasi konteks agar menunggu respons async sebelum memperbarui data dan memunculkan toast. Sediakan loading dan retry pada operasi jaringan.
+
+Untuk integrasi, gunakan `backend/docs/openapi.yaml` sebagai sumber endpoint. Daftar di bawah merupakan usulan awal yang perlu dicocokkan. Koreksi riwayat stok dan pembatalan transaksi kasir yang tersimpan ditunda sampai versi berikutnya. Masa simpan bahan baru dicatat sebagai `shelf_life_days` dalam hari. Perhitungan batas simpan otomatis sesuai backend masih perlu diintegrasikan.
 
 ## Format umum
 
 - Gunakan ID string stabil dan satuan eksplisit. Nominal IDR berupa bilangan bulat. Kuantitas berupa angka desimal positif sesuai presisi satuan.
-- Gunakan `YYYY-MM-DD` untuk tanggal kerja Asia/Jakarta dan ISO 8601 berzona waktu untuk timestamp.
+- Gunakan `YYYY-MM-DD` untuk tanggal kerja Asia/Makassar dan ISO 8601 berzona waktu untuk timestamp.
 - Respons daftar yang diusulkan adalah `{ "data": [], "page": 1, "pageSize": 20, "total": 0 }`. Respons objek adalah `{ "data": {} }`.
 - Respons kesalahan yang diusulkan adalah `{ "code": "VALIDATION_ERROR", "message": "Periksa isian", "fields": { "quantity": "Jumlah harus positif" } }`. Sepakati 400/422 untuk validasi, 401/403 untuk autentikasi/otorisasi, 404 untuk data yang hilang, dan 409 untuk konflik.
 

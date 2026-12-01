@@ -26,8 +26,8 @@ Jika terminal sudah berada di folder `lapak steak`, lewati perintah `cd`. Buka U
 
 | Peran | Nama pengguna | Kata sandi |
 | --- | --- | --- |
-| Pemilik usaha | `yulia` | `demo123` |
-| Karyawan | `budi` | `demo123` |
+| Pemilik usaha | `yulia` | `demo1234` |
+| Karyawan | `budi` | `demo1234` |
 
 ## Daftar Script
 

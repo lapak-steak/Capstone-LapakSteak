@@ -21,8 +21,8 @@ export default function Login() {
   function submit(event) {
     event.preventDefault()
     const fields = new FormData(event.currentTarget)
-    if (!fields.get('username').trim() || fields.get('password').length < 6) {
-      setError('Isi nama pengguna dan kata sandi minimal 6 karakter.')
+    if (!fields.get('username').trim() || fields.get('password').length < 8) {
+      setError('Isi nama pengguna dan kata sandi minimal 8 karakter.')
       return
     }
     setError('')
