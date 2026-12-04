@@ -1,0 +1,11 @@
+bahan,pola,total_beli_kg,total_pakai_kg,terbuang_kg,persen_terbuang,nilai_terbuang_rp,biaya_belanja_rp,hari_stok_kurang,total_kurang_kg,frekuensi_belanja
+Ayam Fillet,Pola saat ini (belanja mingguan),743.0,732.2,0.0,0.0,0,35664000,0,0.0,14
+Ayam Fillet,Rekomendasi harian (rumus DS),685.5,732.2,0.0,0.0,0,32904000,0,0.0,29
+Kentang,Pola saat ini (belanja mingguan),495.0,480.3,12.3,2.3,221000,8910000,0,0.0,14
+Kentang,Rekomendasi harian (rumus DS),449.5,478.8,0.0,0.0,0,8091000,2,1.6,28
+Buncis,Pola saat ini (belanja mingguan),203.0,142.0,59.8,28.0,957300,3248000,0,0.0,26
+Buncis,Rekomendasi harian (rumus DS),133.0,141.3,1.6,1.1,25300,2128000,4,0.7,83
+Wortel,Pola saat ini (belanja mingguan),130.0,122.2,7.2,5.2,101100,1820000,0,0.0,14
+Wortel,Rekomendasi harian (rumus DS),113.0,122.2,0.0,0.0,0,1582000,0,0.0,42
+Tomat,Pola saat ini (belanja mingguan),137.5,99.1,39.1,26.7,585800,2062500,0,0.0,26
+Tomat,Rekomendasi harian (rumus DS),93.0,98.8,2.5,2.4,37100,1395000,2,0.3,79

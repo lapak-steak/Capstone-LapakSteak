@@ -1,0 +1,1366 @@
+tanggal,bahan,jenis_mutasi,jumlah_kg,nilai_rp,keterangan,catatan_pembersihan
+2026-06-01,Ayam Fillet,Masuk,48.0,2304000.0,Belanja mingguan,-
+2026-06-01,Ayam Fillet,Terpakai,5.4,259200.0,Pemakaian harian,-
+2026-06-01,Buncis,Masuk,10.5,168000.0,Belanja mingguan,-
+2026-06-01,Buncis,Terpakai,1.08,17300.0,Pemakaian harian,-
+2026-06-01,Kentang,Masuk,32.0,576000.0,Belanja mingguan,-
+2026-06-01,Kentang,Terpakai,3.6,64800.0,Pemakaian harian,-
+2026-06-01,Tomat,Masuk,7.5,112500.0,Belanja mingguan,-
+2026-06-01,Tomat,Terpakai,0.79,11800.0,Pemakaian harian,-
+2026-06-01,Wortel,Masuk,8.0,112000.0,Belanja mingguan,-
+2026-06-01,Wortel,Terpakai,0.91,12700.0,Pemakaian harian,imputasi dari resep
+2026-06-02,Ayam Fillet,Terpakai,4.2,201600.0,Pemakaian harian,-
+2026-06-02,Buncis,Terpakai,0.86,13800.0,Pemakaian harian,-
+2026-06-02,Kentang,Terpakai,2.78,50000.0,Pemakaian harian,-
+2026-06-02,Tomat,Terpakai,0.56,8400.0,Pemakaian harian,-
+2026-06-02,Wortel,Terpakai,0.67,9400.0,Pemakaian harian,-
+2026-06-03,Ayam Fillet,Terpakai,13.94,669100.0,Pemakaian harian,-
+2026-06-03,Buncis,Terpakai,2.68,42900.0,Pemakaian harian,-
+2026-06-03,Kentang,Terpakai,8.9,160200.0,Pemakaian harian,-
+2026-06-03,Tomat,Terpakai,1.71,25600.0,Pemakaian harian,-
+2026-06-03,Wortel,Terpakai,2.23,31200.0,Pemakaian harian,-
+2026-06-04,Ayam Fillet,Terpakai,5.99,287500.0,Pemakaian harian,-
+2026-06-04,Buncis,Terpakai,1.16,18600.0,Pemakaian harian,-
+2026-06-04,Kentang,Terpakai,3.97,71500.0,Pemakaian harian,-
+2026-06-04,Tomat,Terpakai,0.84,12600.0,Pemakaian harian,-
+2026-06-04,Wortel,Terpakai,1.02,14300.0,Pemakaian harian,-
+2026-06-05,Ayam Fillet,Terpakai,5.68,272600.0,Pemakaian harian,-
+2026-06-05,Buncis,Rusak,0.15,2400.0,Busuk/lewat umur simpan,-
+2026-06-05,Buncis,Terpakai,1.07,17100.0,Pemakaian harian,-
+2026-06-05,Kentang,Terpakai,3.63,65300.0,Pemakaian harian,-
+2026-06-05,Tomat,Rusak,0.24,3600.0,Busuk/lewat umur simpan,-
+2026-06-05,Tomat,Terpakai,0.82,12300.0,Pemakaian harian,-
+2026-06-05,Wortel,Terpakai,0.94,13200.0,Pemakaian harian,-
+2026-06-06,Ayam Fillet,Terpakai,5.82,279400.0,Pemakaian harian,-
+2026-06-06,Buncis,Rusak,0.15,2400.0,Busuk/lewat umur simpan,-
+2026-06-06,Buncis,Terpakai,1.21,19400.0,Pemakaian harian,konversi gram->kg
+2026-06-06,Kentang,Terpakai,4.0,72000.0,Pemakaian harian,-
+2026-06-06,Tomat,Rusak,0.07,1000.0,Busuk/lewat umur simpan,-
+2026-06-06,Tomat,Terpakai,0.79,11800.0,Pemakaian harian,-
+2026-06-06,Wortel,Terpakai,0.94,13200.0,Pemakaian harian,-
+2026-06-07,Ayam Fillet,Terpakai,8.17,392200.0,Pemakaian harian,-
+2026-06-07,Buncis,Masuk,3.0,50400.0,Belanja tambahan (stok habis),-
+2026-06-07,Buncis,Rusak,6.14,98200.0,Busuk/lewat umur simpan,-
+2026-06-07,Buncis,Terpakai,1.62,25900.0,Pemakaian harian,-
+2026-06-07,Kentang,Terpakai,5.35,96300.0,Pemakaian harian,-
+2026-06-07,Tomat,Masuk,2.5,39400.0,Belanja tambahan (stok habis),-
+2026-06-07,Tomat,Rusak,4.68,70200.0,Busuk/lewat umur simpan,-
+2026-06-07,Tomat,Terpakai,1.12,16800.0,Pemakaian harian,konversi gram->kg
+2026-06-07,Wortel,Terpakai,1.39,19500.0,Pemakaian harian,-
+2026-06-08,Ayam Fillet,Masuk,52.0,2496000.0,Belanja mingguan,-
+2026-06-08,Ayam Fillet,Terpakai,9.07,435400.0,Pemakaian harian,-
+2026-06-08,Buncis,Masuk,11.5,184000.0,Belanja mingguan,-
+2026-06-08,Buncis,Terpakai,1.82,29100.0,Pemakaian harian,-
+2026-06-08,Kentang,Masuk,35.0,630000.0,Belanja mingguan,-
+2026-06-08,Kentang,Terpakai,6.12,110200.0,Pemakaian harian,-
+2026-06-08,Tomat,Masuk,7.5,112500.0,Belanja mingguan,-
+2026-06-08,Tomat,Terpakai,1.26,18900.0,Pemakaian harian,-
+2026-06-08,Wortel,Masuk,9.0,126000.0,Belanja mingguan,-
+2026-06-08,Wortel,Rusak,0.15,2100.0,Busuk/lewat umur simpan,-
+2026-06-08,Wortel,Terpakai,1.5,21000.0,Pemakaian harian,-
+2026-06-09,Ayam Fillet,Terpakai,4.65,223200.0,Pemakaian harian,-
+2026-06-09,Buncis,Terpakai,0.92,14700.0,Pemakaian harian,-
+2026-06-09,Kentang,Rusak,0.22,4000.0,Busuk/lewat umur simpan,-
+2026-06-09,Kentang,Terpakai,3.08,55400.0,Pemakaian harian,-
+2026-06-09,Tomat,Terpakai,0.6,9000.0,Pemakaian harian,konversi gram->kg
+2026-06-09,Wortel,Rusak,0.09,1300.0,Busuk/lewat umur simpan,-
+2026-06-09,Wortel,Terpakai,0.78,10900.0,Pemakaian harian,-
+2026-06-10,Ayam Fillet,Terpakai,5.76,276500.0,Pemakaian harian,-
+2026-06-10,Buncis,Terpakai,1.09,17400.0,Pemakaian harian,-
+2026-06-10,Kentang,Rusak,0.21,3800.0,Busuk/lewat umur simpan,-
+2026-06-10,Kentang,Terpakai,3.71,66800.0,Pemakaian harian,-
+2026-06-10,Tomat,Terpakai,0.8,12000.0,Pemakaian harian,-
+2026-06-10,Wortel,Rusak,2.4,33600.0,Busuk/lewat umur simpan,-
+2026-06-10,Wortel,Terpakai,0.94,13200.0,Pemakaian harian,-
+2026-06-11,Ayam Fillet,Terpakai,11.4,547200.0,Pemakaian harian,-
+2026-06-11,Buncis,Terpakai,2.29,36600.0,Pemakaian harian,-
+2026-06-11,Kentang,Rusak,1.42,25600.0,Busuk/lewat umur simpan,-
+2026-06-11,Kentang,Terpakai,7.5,135000.0,Pemakaian harian,-
+2026-06-11,Tomat,Terpakai,1.52,22800.0,Pemakaian harian,-
+2026-06-11,Wortel,Terpakai,1.95,27300.0,Pemakaian harian,-
+2026-06-12,Ayam Fillet,Terpakai,4.8,230400.0,Pemakaian harian,imputasi dari resep
+2026-06-12,Buncis,Rusak,0.18,2900.0,Busuk/lewat umur simpan,-
+2026-06-12,Buncis,Terpakai,0.91,14600.0,Pemakaian harian,-
+2026-06-12,Kentang,Terpakai,3.08,55400.0,Pemakaian harian,-
+2026-06-12,Tomat,Rusak,0.05,800.0,Busuk/lewat umur simpan,-
+2026-06-12,Tomat,Terpakai,0.66,9900.0,Pemakaian harian,-
+2026-06-12,Wortel,Terpakai,0.76,10600.0,Pemakaian harian,-
+2026-06-13,Ayam Fillet,Terpakai,13.98,671000.0,Pemakaian harian,-
+2026-06-13,Buncis,Rusak,0.21,3400.0,Busuk/lewat umur simpan,-
+2026-06-13,Buncis,Terpakai,2.65,42400.0,Pemakaian harian,-
+2026-06-13,Kentang,Terpakai,8.95,161100.0,Pemakaian harian,-
+2026-06-13,Tomat,Rusak,0.12,1800.0,Busuk/lewat umur simpan,-
+2026-06-13,Tomat,Terpakai,1.91,28600.0,Pemakaian harian,-
+2026-06-13,Wortel,Terpakai,2.32,32500.0,Pemakaian harian,-
+2026-06-14,Ayam Fillet,Terpakai,9.56,458900.0,Pemakaian harian,-
+2026-06-14,Buncis,Masuk,3.5,58800.0,Belanja tambahan (stok habis),-
+2026-06-14,Buncis,Rusak,2.81,45000.0,Busuk/lewat umur simpan,-
+2026-06-14,Buncis,Terpakai,1.87,29900.0,Pemakaian harian,-
+2026-06-14,Kentang,Terpakai,6.35,114300.0,Pemakaian harian,-
+2026-06-14,Tomat,Masuk,2.5,39400.0,Belanja tambahan (stok habis),-
+2026-06-14,Tomat,Rusak,1.95,29200.0,Busuk/lewat umur simpan,-
+2026-06-14,Tomat,Terpakai,1.32,19800.0,Pemakaian harian,-
+2026-06-14,Wortel,Terpakai,1.63,22800.0,Pemakaian harian,-
+2026-06-15,Ayam Fillet,Masuk,55.0,2640000.0,Belanja mingguan,-
+2026-06-15,Ayam Fillet,Terpakai,5.17,248200.0,Pemakaian harian,-
+2026-06-15,Buncis,Masuk,10.5,168000.0,Belanja mingguan,-
+2026-06-15,Buncis,Terpakai,1.01,16200.0,Pemakaian harian,-
+2026-06-15,Kentang,Masuk,37.0,666000.0,Belanja mingguan,-
+2026-06-15,Kentang,Terpakai,3.43,61700.0,Pemakaian harian,-
+2026-06-15,Tomat,Masuk,8.0,120000.0,Belanja mingguan,-
+2026-06-15,Tomat,Terpakai,0.71,10600.0,Pemakaian harian,-
+2026-06-15,Wortel,Masuk,10.0,140000.0,Belanja mingguan,-
+2026-06-15,Wortel,Rusak,0.02,300.0,Busuk/lewat umur simpan,-
+2026-06-15,Wortel,Terpakai,0.89,12500.0,Pemakaian harian,imputasi dari resep
+2026-06-16,Ayam Fillet,Terpakai,7.74,371500.0,Pemakaian harian,-
+2026-06-16,Buncis,Terpakai,1.56,25000.0,Pemakaian harian,-
+2026-06-16,Kentang,Rusak,0.21,3800.0,Busuk/lewat umur simpan,-
+2026-06-16,Kentang,Terpakai,5.25,94500.0,Pemakaian harian,-
+2026-06-16,Tomat,Terpakai,1.07,16100.0,Pemakaian harian,-
+2026-06-16,Wortel,Rusak,0.01,100.0,Busuk/lewat umur simpan,-
+2026-06-16,Wortel,Terpakai,1.31,18300.0,Pemakaian harian,-
+2026-06-17,Ayam Fillet,Terpakai,5.09,244300.0,Pemakaian harian,-
+2026-06-17,Buncis,Terpakai,1.0,16000.0,Pemakaian harian,-
+2026-06-17,Kentang,Rusak,0.01,200.0,Busuk/lewat umur simpan,-
+2026-06-17,Kentang,Terpakai,3.4,61200.0,Pemakaian harian,-
+2026-06-17,Tomat,Terpakai,0.71,10600.0,Pemakaian harian,-
+2026-06-17,Wortel,Terpakai,0.87,12200.0,Pemakaian harian,-
+2026-06-18,Ayam Fillet,Terpakai,9.13,438200.0,Pemakaian harian,-
+2026-06-18,Buncis,Terpakai,1.82,29100.0,Pemakaian harian,-
+2026-06-18,Kentang,Terpakai,6.29,113200.0,Pemakaian harian,-
+2026-06-18,Tomat,Terpakai,1.23,18400.0,Pemakaian harian,-
+2026-06-18,Wortel,Terpakai,1.57,22000.0,Pemakaian harian,-
+2026-06-19,Ayam Fillet,Terpakai,5.21,250100.0,Pemakaian harian,-
+2026-06-19,Buncis,Rusak,0.08,1300.0,Busuk/lewat umur simpan,-
+2026-06-19,Buncis,Terpakai,1.05,16800.0,Pemakaian harian,-
+2026-06-19,Kentang,Terpakai,3.4,61200.0,Pemakaian harian,-
+2026-06-19,Tomat,Rusak,0.14,2100.0,Busuk/lewat umur simpan,-
+2026-06-19,Tomat,Terpakai,0.69,10400.0,Pemakaian harian,-
+2026-06-19,Wortel,Terpakai,0.88,12300.0,Pemakaian harian,tanda minus dihapus
+2026-06-20,Ayam Fillet,Terpakai,10.27,493000.0,Pemakaian harian,-
+2026-06-20,Buncis,Rusak,0.19,3000.0,Busuk/lewat umur simpan,-
+2026-06-20,Buncis,Terpakai,1.98,31700.0,Pemakaian harian,-
+2026-06-20,Kentang,Terpakai,6.56,118100.0,Pemakaian harian,-
+2026-06-20,Tomat,Rusak,0.19,2800.0,Busuk/lewat umur simpan,-
+2026-06-20,Tomat,Terpakai,1.41,21200.0,Pemakaian harian,-
+2026-06-20,Wortel,Terpakai,1.66,23200.0,Pemakaian harian,-
+2026-06-21,Ayam Fillet,Terpakai,9.95,477600.0,Pemakaian harian,-
+2026-06-21,Buncis,Masuk,3.5,58800.0,Belanja tambahan (stok habis),-
+2026-06-21,Buncis,Rusak,3.44,55000.0,Busuk/lewat umur simpan,-
+2026-06-21,Buncis,Terpakai,2.0,32000.0,Pemakaian harian,-
+2026-06-21,Kentang,Terpakai,6.68,120200.0,Pemakaian harian,-
+2026-06-21,Tomat,Masuk,2.5,39400.0,Belanja tambahan (stok habis),-
+2026-06-21,Tomat,Rusak,3.04,45600.0,Busuk/lewat umur simpan,-
+2026-06-21,Tomat,Terpakai,1.36,20400.0,Pemakaian harian,-
+2026-06-21,Wortel,Terpakai,1.67,23400.0,Pemakaian harian,konversi gram->kg
+2026-06-22,Ayam Fillet,Masuk,55.0,2640000.0,Belanja mingguan,-
+2026-06-22,Ayam Fillet,Terpakai,4.79,229900.0,Pemakaian harian,-
+2026-06-22,Buncis,Masuk,12.0,192000.0,Belanja mingguan,-
+2026-06-22,Buncis,Terpakai,0.94,15000.0,Pemakaian harian,-
+2026-06-22,Kentang,Masuk,39.0,702000.0,Belanja mingguan,-
+2026-06-22,Kentang,Terpakai,3.17,57100.0,Pemakaian harian,-
+2026-06-22,Tomat,Masuk,8.0,120000.0,Belanja mingguan,-
+2026-06-22,Tomat,Terpakai,0.61,9200.0,Pemakaian harian,konversi gram->kg
+2026-06-22,Wortel,Masuk,9.0,126000.0,Belanja mingguan,-
+2026-06-22,Wortel,Rusak,0.04,600.0,Busuk/lewat umur simpan,-
+2026-06-22,Wortel,Terpakai,0.78,10900.0,Pemakaian harian,-
+2026-06-23,Ayam Fillet,Terpakai,9.81,470900.0,Pemakaian harian,-
+2026-06-23,Buncis,Terpakai,1.86,29800.0,Pemakaian harian,-
+2026-06-23,Kentang,Rusak,0.17,3100.0,Busuk/lewat umur simpan,-
+2026-06-23,Kentang,Terpakai,6.1,109800.0,Pemakaian harian,-
+2026-06-23,Tomat,Terpakai,1.36,20400.0,Pemakaian harian,-
+2026-06-23,Wortel,Rusak,0.06,800.0,Busuk/lewat umur simpan,-
+2026-06-23,Wortel,Terpakai,1.57,22000.0,Pemakaian harian,-
+2026-06-24,Ayam Fillet,Terpakai,7.13,342200.0,Pemakaian harian,-
+2026-06-24,Buncis,Terpakai,1.43,22900.0,Pemakaian harian,-
+2026-06-24,Kentang,Rusak,0.05,900.0,Busuk/lewat umur simpan,-
+2026-06-24,Kentang,Terpakai,4.6,82800.0,Pemakaian harian,konversi gram->kg
+2026-06-24,Tomat,Terpakai,0.93,14000.0,Pemakaian harian,-
+2026-06-24,Wortel,Rusak,0.07,1000.0,Busuk/lewat umur simpan,-
+2026-06-24,Wortel,Terpakai,1.16,16200.0,Pemakaian harian,-
+2026-06-25,Ayam Fillet,Terpakai,11.14,534700.0,Pemakaian harian,-
+2026-06-25,Buncis,Terpakai,2.15,34400.0,Pemakaian harian,-
+2026-06-25,Kentang,Terpakai,7.17,129100.0,Pemakaian harian,-
+2026-06-25,Tomat,Terpakai,1.49,22400.0,Pemakaian harian,-
+2026-06-25,Wortel,Terpakai,1.75,24500.0,Pemakaian harian,-
+2026-06-26,Ayam Fillet,Terpakai,8.44,405100.0,Pemakaian harian,-
+2026-06-26,Buncis,Rusak,0.28,4500.0,Busuk/lewat umur simpan,-
+2026-06-26,Buncis,Terpakai,1.63,26100.0,Pemakaian harian,-
+2026-06-26,Kentang,Terpakai,5.48,98600.0,Pemakaian harian,-
+2026-06-26,Tomat,Rusak,0.14,2100.0,Busuk/lewat umur simpan,-
+2026-06-26,Tomat,Terpakai,1.11,16600.0,Pemakaian harian,-
+2026-06-26,Wortel,Terpakai,1.41,19700.0,Pemakaian harian,-
+2026-06-27,Ayam Fillet,Terpakai,15.4,739200.0,Pemakaian harian,-
+2026-06-27,Buncis,Rusak,0.2,3200.0,Busuk/lewat umur simpan,-
+2026-06-27,Buncis,Terpakai,2.91,46600.0,Pemakaian harian,konversi gram->kg
+2026-06-27,Kentang,Terpakai,9.49,170800.0,Pemakaian harian,imputasi dari resep
+2026-06-27,Tomat,Rusak,0.12,1800.0,Busuk/lewat umur simpan,-
+2026-06-27,Tomat,Terpakai,1.99,29800.0,Pemakaian harian,-
+2026-06-27,Wortel,Terpakai,2.52,35300.0,Pemakaian harian,-
+2026-06-28,Ayam Fillet,Terpakai,10.74,515500.0,Pemakaian harian,-
+2026-06-28,Buncis,Masuk,3.5,58800.0,Belanja tambahan (stok habis),-
+2026-06-28,Buncis,Rusak,2.11,33800.0,Busuk/lewat umur simpan,-
+2026-06-28,Buncis,Terpakai,2.08,33300.0,Pemakaian harian,-
+2026-06-28,Kentang,Terpakai,7.06,127100.0,Pemakaian harian,-
+2026-06-28,Tomat,Masuk,3.0,47200.0,Belanja tambahan (stok habis),-
+2026-06-28,Tomat,Rusak,1.39,20800.0,Busuk/lewat umur simpan,-
+2026-06-28,Tomat,Terpakai,1.56,23400.0,Pemakaian harian,-
+2026-06-28,Wortel,Terpakai,1.8,25200.0,Pemakaian harian,-
+2026-06-29,Ayam Fillet,Masuk,54.0,2592000.0,Belanja mingguan,-
+2026-06-29,Ayam Fillet,Terpakai,6.05,290400.0,Pemakaian harian,-
+2026-06-29,Buncis,Masuk,11.5,184000.0,Belanja mingguan,-
+2026-06-29,Buncis,Terpakai,1.18,18900.0,Pemakaian harian,-
+2026-06-29,Kentang,Masuk,39.0,702000.0,Belanja mingguan,-
+2026-06-29,Kentang,Terpakai,4.06,73100.0,Pemakaian harian,-
+2026-06-29,Tomat,Masuk,7.5,112500.0,Belanja mingguan,-
+2026-06-29,Tomat,Terpakai,0.81,12200.0,Pemakaian harian,-
+2026-06-29,Wortel,Masuk,11.0,154000.0,Belanja mingguan,-
+2026-06-29,Wortel,Rusak,0.01,100.0,Busuk/lewat umur simpan,-
+2026-06-29,Wortel,Terpakai,0.98,13700.0,Pemakaian harian,-
+2026-06-30,Ayam Fillet,Terpakai,9.76,468500.0,Pemakaian harian,-
+2026-06-30,Buncis,Terpakai,1.94,31000.0,Pemakaian harian,-
+2026-06-30,Kentang,Rusak,0.06,1100.0,Busuk/lewat umur simpan,-
+2026-06-30,Kentang,Terpakai,6.3,113400.0,Pemakaian harian,-
+2026-06-30,Tomat,Terpakai,1.35,20200.0,Pemakaian harian,-
+2026-06-30,Wortel,Terpakai,1.63,22800.0,Pemakaian harian,-
+2026-07-01,Ayam Fillet,Terpakai,8.5,408000.0,Pemakaian harian,-
+2026-07-01,Buncis,Terpakai,1.75,28000.0,Pemakaian harian,-
+2026-07-01,Kentang,Terpakai,5.87,105700.0,Pemakaian harian,-
+2026-07-01,Tomat,Terpakai,1.16,17400.0,Pemakaian harian,-
+2026-07-01,Wortel,Terpakai,1.4,19600.0,Pemakaian harian,-
+2026-07-02,Ayam Fillet,Terpakai,7.35,352800.0,Pemakaian harian,-
+2026-07-02,Buncis,Terpakai,1.46,23400.0,Pemakaian harian,-
+2026-07-02,Kentang,Terpakai,4.74,85300.0,Pemakaian harian,-
+2026-07-02,Tomat,Terpakai,0.97,14600.0,Pemakaian harian,-
+2026-07-02,Wortel,Terpakai,1.17,16400.0,Pemakaian harian,-
+2026-07-03,Ayam Fillet,Terpakai,11.74,563500.0,Pemakaian harian,-
+2026-07-03,Buncis,Rusak,0.24,3800.0,Busuk/lewat umur simpan,-
+2026-07-03,Buncis,Terpakai,2.3,36800.0,Pemakaian harian,-
+2026-07-03,Kentang,Terpakai,7.71,138800.0,Pemakaian harian,-
+2026-07-03,Tomat,Rusak,0.16,2400.0,Busuk/lewat umur simpan,-
+2026-07-03,Tomat,Terpakai,1.54,23100.0,Pemakaian harian,-
+2026-07-03,Wortel,Terpakai,1.94,27200.0,Pemakaian harian,-
+2026-07-04,Ayam Fillet,Terpakai,6.46,310100.0,Pemakaian harian,-
+2026-07-04,Buncis,Rusak,0.14,2200.0,Busuk/lewat umur simpan,-
+2026-07-04,Buncis,Terpakai,1.25,20000.0,Pemakaian harian,-
+2026-07-04,Kentang,Terpakai,4.22,76000.0,Pemakaian harian,-
+2026-07-04,Tomat,Rusak,0.04,600.0,Busuk/lewat umur simpan,-
+2026-07-04,Tomat,Terpakai,0.9,13500.0,Pemakaian harian,-
+2026-07-04,Wortel,Terpakai,1.06,14800.0,Pemakaian harian,-
+2026-07-05,Ayam Fillet,Terpakai,10.87,521800.0,Pemakaian harian,-
+2026-07-05,Buncis,Masuk,3.5,58800.0,Belanja tambahan (stok habis),-
+2026-07-05,Buncis,Rusak,2.66,42600.0,Busuk/lewat umur simpan,-
+2026-07-05,Buncis,Terpakai,2.13,34100.0,Pemakaian harian,-
+2026-07-05,Kentang,Terpakai,6.91,124400.0,Pemakaian harian,-
+2026-07-05,Tomat,Masuk,2.5,39400.0,Belanja tambahan (stok habis),-
+2026-07-05,Tomat,Rusak,2.01,30100.0,Busuk/lewat umur simpan,-
+2026-07-05,Tomat,Terpakai,1.47,22000.0,Pemakaian harian,-
+2026-07-05,Wortel,Terpakai,1.73,24200.0,Pemakaian harian,-
+2026-07-06,Ayam Fillet,Masuk,64.0,3072000.0,Belanja mingguan,-
+2026-07-06,Ayam Fillet,Terpakai,5.54,265900.0,Pemakaian harian,-
+2026-07-06,Buncis,Masuk,11.5,184000.0,Belanja mingguan,-
+2026-07-06,Buncis,Terpakai,1.12,17900.0,Pemakaian harian,-
+2026-07-06,Kentang,Masuk,41.0,738000.0,Belanja mingguan,-
+2026-07-06,Kentang,Terpakai,3.75,67500.0,Pemakaian harian,-
+2026-07-06,Tomat,Masuk,9.0,135000.0,Belanja mingguan,-
+2026-07-06,Tomat,Terpakai,0.7,10500.0,Pemakaian harian,-
+2026-07-06,Wortel,Masuk,10.0,140000.0,Belanja mingguan,-
+2026-07-06,Wortel,Rusak,0.02,300.0,Busuk/lewat umur simpan,-
+2026-07-06,Wortel,Terpakai,0.9,12600.0,Pemakaian harian,-
+2026-07-07,Ayam Fillet,Terpakai,8.29,397900.0,Pemakaian harian,-
+2026-07-07,Buncis,Terpakai,1.63,26100.0,Pemakaian harian,-
+2026-07-07,Kentang,Rusak,0.06,1100.0,Busuk/lewat umur simpan,-
+2026-07-07,Kentang,Terpakai,5.54,99700.0,Pemakaian harian,-
+2026-07-07,Tomat,Terpakai,1.17,17600.0,Pemakaian harian,-
+2026-07-07,Wortel,Rusak,0.01,100.0,Busuk/lewat umur simpan,-
+2026-07-07,Wortel,Terpakai,1.39,19500.0,Pemakaian harian,-
+2026-07-08,Ayam Fillet,Terpakai,5.15,247200.0,Pemakaian harian,-
+2026-07-08,Buncis,Terpakai,0.94,15000.0,Pemakaian harian,-
+2026-07-08,Kentang,Terpakai,3.35,60300.0,Pemakaian harian,-
+2026-07-08,Tomat,Terpakai,0.68,10200.0,Pemakaian harian,-
+2026-07-08,Wortel,Terpakai,0.87,12200.0,Pemakaian harian,-
+2026-07-09,Ayam Fillet,Terpakai,7.28,349400.0,Pemakaian harian,-
+2026-07-09,Buncis,Terpakai,1.46,23400.0,Pemakaian harian,konversi gram->kg
+2026-07-09,Kentang,Terpakai,4.8,86400.0,Pemakaian harian,-
+2026-07-09,Tomat,Terpakai,0.97,14600.0,Pemakaian harian,-
+2026-07-09,Wortel,Terpakai,1.2,16800.0,Pemakaian harian,-
+2026-07-10,Ayam Fillet,Terpakai,10.23,491000.0,Pemakaian harian,-
+2026-07-10,Buncis,Rusak,0.13,2100.0,Busuk/lewat umur simpan,-
+2026-07-10,Buncis,Terpakai,1.94,31000.0,Pemakaian harian,-
+2026-07-10,Kentang,Terpakai,6.6,118800.0,Pemakaian harian,-
+2026-07-10,Tomat,Rusak,0.11,1600.0,Busuk/lewat umur simpan,konversi gram->kg
+2026-07-10,Tomat,Terpakai,1.47,22000.0,Pemakaian harian,-
+2026-07-10,Wortel,Terpakai,1.81,25300.0,Pemakaian harian,-
+2026-07-11,Ayam Fillet,Terpakai,8.68,416600.0,Pemakaian harian,-
+2026-07-11,Buncis,Rusak,0.07,1100.0,Busuk/lewat umur simpan,-
+2026-07-11,Buncis,Terpakai,1.65,26400.0,Pemakaian harian,-
+2026-07-11,Kentang,Terpakai,5.57,100300.0,Pemakaian harian,-
+2026-07-11,Tomat,Rusak,0.06,900.0,Busuk/lewat umur simpan,-
+2026-07-11,Tomat,Terpakai,1.13,17000.0,Pemakaian harian,-
+2026-07-11,Wortel,Terpakai,1.4,19600.0,Pemakaian harian,-
+2026-07-12,Ayam Fillet,Terpakai,9.19,441100.0,Pemakaian harian,-
+2026-07-12,Buncis,Masuk,3.5,58800.0,Belanja tambahan (stok habis),konversi gram->kg
+2026-07-12,Buncis,Rusak,3.93,62900.0,Busuk/lewat umur simpan,-
+2026-07-12,Buncis,Terpakai,1.75,28000.0,Pemakaian harian,-
+2026-07-12,Kentang,Terpakai,5.94,106900.0,Pemakaian harian,-
+2026-07-12,Tomat,Masuk,2.5,39400.0,Belanja tambahan (stok habis),-
+2026-07-12,Tomat,Rusak,3.75,56200.0,Busuk/lewat umur simpan,-
+2026-07-12,Tomat,Terpakai,1.22,18300.0,Pemakaian harian,-
+2026-07-12,Wortel,Terpakai,1.56,21800.0,Pemakaian harian,-
+2026-07-13,Ayam Fillet,Masuk,53.0,2544000.0,Belanja mingguan,-
+2026-07-13,Ayam Fillet,Terpakai,4.45,213600.0,Pemakaian harian,-
+2026-07-13,Buncis,Masuk,10.5,168000.0,Belanja mingguan,-
+2026-07-13,Buncis,Terpakai,0.84,13400.0,Pemakaian harian,-
+2026-07-13,Kentang,Masuk,39.0,702000.0,Belanja mingguan,-
+2026-07-13,Kentang,Terpakai,2.86,51500.0,Pemakaian harian,-
+2026-07-13,Tomat,Masuk,8.5,127500.0,Belanja mingguan,-
+2026-07-13,Tomat,Terpakai,0.61,9200.0,Pemakaian harian,-
+2026-07-13,Wortel,Masuk,9.5,133000.0,Belanja mingguan,-
+2026-07-13,Wortel,Rusak,0.07,1000.0,Busuk/lewat umur simpan,-
+2026-07-13,Wortel,Terpakai,0.72,10100.0,Pemakaian harian,-
+2026-07-14,Ayam Fillet,Terpakai,8.38,402200.0,Pemakaian harian,-
+2026-07-14,Buncis,Terpakai,1.62,25900.0,Pemakaian harian,-
+2026-07-14,Kentang,Rusak,0.3,5400.0,Busuk/lewat umur simpan,-
+2026-07-14,Kentang,Terpakai,5.64,101500.0,Pemakaian harian,-
+2026-07-14,Tomat,Terpakai,1.16,17400.0,Pemakaian harian,-
+2026-07-14,Wortel,Rusak,0.05,700.0,Busuk/lewat umur simpan,konversi gram->kg
+2026-07-14,Wortel,Terpakai,1.41,19700.0,Pemakaian harian,-
+2026-07-15,Ayam Fillet,Terpakai,5.9,283200.0,Pemakaian harian,-
+2026-07-15,Buncis,Terpakai,1.19,19000.0,Pemakaian harian,-
+2026-07-15,Kentang,Rusak,0.06,1100.0,Busuk/lewat umur simpan,-
+2026-07-15,Kentang,Terpakai,3.91,70400.0,Pemakaian harian,-
+2026-07-15,Tomat,Terpakai,0.85,12800.0,Pemakaian harian,-
+2026-07-15,Wortel,Rusak,0.04,600.0,Busuk/lewat umur simpan,-
+2026-07-15,Wortel,Terpakai,1.0,14000.0,Pemakaian harian,-
+2026-07-16,Ayam Fillet,Terpakai,7.35,352800.0,Pemakaian harian,-
+2026-07-16,Buncis,Terpakai,1.4,22400.0,Pemakaian harian,-
+2026-07-16,Kentang,Terpakai,4.7,84600.0,Pemakaian harian,-
+2026-07-16,Tomat,Terpakai,1.05,15800.0,Pemakaian harian,-
+2026-07-16,Wortel,Terpakai,1.22,17100.0,Pemakaian harian,-
+2026-07-17,Ayam Fillet,Terpakai,6.77,325000.0,Pemakaian harian,-
+2026-07-17,Buncis,Rusak,0.28,4500.0,Busuk/lewat umur simpan,-
+2026-07-17,Buncis,Terpakai,1.31,21000.0,Pemakaian harian,-
+2026-07-17,Kentang,Terpakai,4.45,80100.0,Pemakaian harian,-
+2026-07-17,Tomat,Rusak,0.19,2800.0,Busuk/lewat umur simpan,-
+2026-07-17,Tomat,Terpakai,0.94,14100.0,Pemakaian harian,-
+2026-07-17,Wortel,Terpakai,1.16,16200.0,Pemakaian harian,-
+2026-07-18,Ayam Fillet,Terpakai,3.98,191000.0,Pemakaian harian,-
+2026-07-18,Buncis,Rusak,0.22,3500.0,Busuk/lewat umur simpan,-
+2026-07-18,Buncis,Terpakai,0.76,12200.0,Pemakaian harian,-
+2026-07-18,Kentang,Terpakai,2.5,45000.0,Pemakaian harian,-
+2026-07-18,Tomat,Rusak,0.11,1600.0,Busuk/lewat umur simpan,-
+2026-07-18,Tomat,Terpakai,0.5,7500.0,Pemakaian harian,-
+2026-07-18,Wortel,Terpakai,0.63,8800.0,Pemakaian harian,-
+2026-07-19,Ayam Fillet,Terpakai,8.81,422900.0,Pemakaian harian,-
+2026-07-19,Buncis,Masuk,3.5,58800.0,Belanja tambahan (stok habis),-
+2026-07-19,Buncis,Rusak,4.63,74100.0,Busuk/lewat umur simpan,-
+2026-07-19,Buncis,Terpakai,1.72,27500.0,Pemakaian harian,-
+2026-07-19,Kentang,Terpakai,5.87,105700.0,Pemakaian harian,-
+2026-07-19,Tomat,Masuk,2.5,39400.0,Belanja tambahan (stok habis),-
+2026-07-19,Tomat,Rusak,4.38,65700.0,Busuk/lewat umur simpan,-
+2026-07-19,Tomat,Terpakai,1.25,18800.0,Pemakaian harian,konversi gram->kg
+2026-07-19,Wortel,Terpakai,1.5,21000.0,Pemakaian harian,-
+2026-07-20,Ayam Fillet,Masuk,52.0,2496000.0,Belanja mingguan,-
+2026-07-20,Ayam Fillet,Terpakai,6.97,334600.0,Pemakaian harian,-
+2026-07-20,Buncis,Masuk,12.0,192000.0,Belanja mingguan,imputasi harga (median/kg)
+2026-07-20,Buncis,Terpakai,1.38,22100.0,Pemakaian harian,-
+2026-07-20,Kentang,Masuk,28.0,504000.0,Belanja mingguan,-
+2026-07-20,Kentang,Terpakai,4.6,82800.0,Pemakaian harian,-
+2026-07-20,Tomat,Masuk,8.5,127500.0,Belanja mingguan,-
+2026-07-20,Tomat,Terpakai,0.91,13600.0,Pemakaian harian,-
+2026-07-20,Wortel,Masuk,9.5,133000.0,Belanja mingguan,-
+2026-07-20,Wortel,Rusak,0.1,1400.0,Busuk/lewat umur simpan,-
+2026-07-20,Wortel,Terpakai,1.13,15800.0,Pemakaian harian,-
+2026-07-21,Ayam Fillet,Terpakai,4.1,196800.0,Pemakaian harian,-
+2026-07-21,Buncis,Terpakai,0.8,12800.0,Pemakaian harian,-
+2026-07-21,Kentang,Rusak,0.31,5600.0,Busuk/lewat umur simpan,-
+2026-07-21,Kentang,Terpakai,2.66,47900.0,Pemakaian harian,-
+2026-07-21,Tomat,Terpakai,0.56,8400.0,Pemakaian harian,-
+2026-07-21,Wortel,Rusak,0.05,700.0,Busuk/lewat umur simpan,-
+2026-07-21,Wortel,Terpakai,0.66,9200.0,Pemakaian harian,-
+2026-07-22,Ayam Fillet,Terpakai,10.84,520300.0,Pemakaian harian,-
+2026-07-22,Buncis,Terpakai,2.13,34100.0,Pemakaian harian,-
+2026-07-22,Kentang,Rusak,0.42,7600.0,Busuk/lewat umur simpan,-
+2026-07-22,Kentang,Terpakai,7.06,127100.0,Pemakaian harian,-
+2026-07-22,Tomat,Terpakai,1.44,21600.0,Pemakaian harian,salah ketik desimal (/10)
+2026-07-22,Wortel,Rusak,2.05,28700.0,Busuk/lewat umur simpan,-
+2026-07-22,Wortel,Terpakai,1.74,24400.0,Pemakaian harian,-
+2026-07-23,Ayam Fillet,Terpakai,5.88,282200.0,Pemakaian harian,-
+2026-07-23,Buncis,Terpakai,1.12,17900.0,Pemakaian harian,-
+2026-07-23,Kentang,Rusak,4.47,80500.0,Busuk/lewat umur simpan,konversi gram->kg
+2026-07-23,Kentang,Terpakai,3.77,67900.0,Pemakaian harian,-
+2026-07-23,Tomat,Terpakai,0.8,12000.0,Pemakaian harian,-
+2026-07-23,Wortel,Terpakai,0.96,13400.0,Pemakaian harian,-
+2026-07-24,Ayam Fillet,Terpakai,14.77,709000.0,Pemakaian harian,-
+2026-07-24,Buncis,Rusak,0.26,4200.0,Busuk/lewat umur simpan,-
+2026-07-24,Buncis,Terpakai,2.91,46600.0,Pemakaian harian,konversi gram->kg
+2026-07-24,Kentang,Terpakai,9.81,176600.0,Pemakaian harian,-
+2026-07-24,Tomat,Rusak,0.14,2100.0,Busuk/lewat umur simpan,-
+2026-07-24,Tomat,Terpakai,1.91,28600.0,Pemakaian harian,-
+2026-07-24,Wortel,Terpakai,2.4,33600.0,Pemakaian harian,-
+2026-07-25,Ayam Fillet,Terpakai,12.79,613900.0,Pemakaian harian,-
+2026-07-25,Buncis,Rusak,0.1,1600.0,Busuk/lewat umur simpan,-
+2026-07-25,Buncis,Terpakai,2.47,39500.0,Pemakaian harian,-
+2026-07-25,Kentang,Terpakai,8.38,150800.0,Pemakaian harian,-
+2026-07-25,Tomat,Rusak,0.08,1200.0,Busuk/lewat umur simpan,-
+2026-07-25,Tomat,Terpakai,1.65,24800.0,Pemakaian harian,-
+2026-07-25,Wortel,Terpakai,2.15,30100.0,Pemakaian harian,-
+2026-07-26,Ayam Fillet,Masuk,9.0,453600.0,Belanja tambahan (stok habis),imputasi harga (median/kg)
+2026-07-26,Ayam Fillet,Terpakai,15.6,748800.0,Pemakaian harian,-
+2026-07-26,Buncis,Masuk,4.5,75600.0,Belanja tambahan (stok habis),-
+2026-07-26,Buncis,Rusak,2.61,41800.0,Busuk/lewat umur simpan,-
+2026-07-26,Buncis,Terpakai,3.08,49300.0,Pemakaian harian,-
+2026-07-26,Kentang,Masuk,9.0,170100.0,Belanja tambahan (stok habis),-
+2026-07-26,Kentang,Terpakai,10.32,185800.0,Pemakaian harian,-
+2026-07-26,Tomat,Masuk,3.5,55100.0,Belanja tambahan (stok habis),-
+2026-07-26,Tomat,Rusak,2.26,33900.0,Busuk/lewat umur simpan,-
+2026-07-26,Tomat,Terpakai,2.07,31000.0,Pemakaian harian,-
+2026-07-26,Wortel,Masuk,1.5,22000.0,Belanja tambahan (stok habis),-
+2026-07-26,Wortel,Terpakai,2.57,36000.0,Pemakaian harian,-
+2026-07-27,Ayam Fillet,Masuk,56.0,2688000.0,Belanja mingguan,-
+2026-07-27,Ayam Fillet,Terpakai,4.99,239500.0,Pemakaian harian,-
+2026-07-27,Buncis,Masuk,12.5,200000.0,Belanja mingguan,-
+2026-07-27,Buncis,Terpakai,0.92,14700.0,Pemakaian harian,-
+2026-07-27,Kentang,Masuk,36.0,648000.0,Belanja mingguan,-
+2026-07-27,Kentang,Terpakai,3.24,58300.0,Pemakaian harian,-
+2026-07-27,Tomat,Masuk,8.5,127500.0,Belanja mingguan,-
+2026-07-27,Tomat,Terpakai,0.67,10000.0,Pemakaian harian,imputasi dari resep
+2026-07-27,Wortel,Masuk,10.0,140000.0,Belanja mingguan,-
+2026-07-27,Wortel,Terpakai,0.88,12300.0,Pemakaian harian,konversi gram->kg
+2026-07-28,Ayam Fillet,Terpakai,5.58,267800.0,Pemakaian harian,-
+2026-07-28,Buncis,Terpakai,1.08,17300.0,Pemakaian harian,-
+2026-07-28,Kentang,Terpakai,3.64,65500.0,Pemakaian harian,-
+2026-07-28,Tomat,Terpakai,0.74,11100.0,Pemakaian harian,-
+2026-07-28,Wortel,Terpakai,0.94,13200.0,Pemakaian harian,-
+2026-07-29,Ayam Fillet,Terpakai,5.91,283700.0,Pemakaian harian,-
+2026-07-29,Buncis,Terpakai,1.21,19400.0,Pemakaian harian,-
+2026-07-29,Kentang,Terpakai,3.95,71100.0,Pemakaian harian,-
+2026-07-29,Tomat,Terpakai,0.83,12400.0,Pemakaian harian,-
+2026-07-29,Wortel,Terpakai,0.99,13900.0,Pemakaian harian,-
+2026-07-30,Ayam Fillet,Terpakai,5.39,258700.0,Pemakaian harian,-
+2026-07-30,Buncis,Terpakai,1.03,16500.0,Pemakaian harian,-
+2026-07-30,Kentang,Terpakai,3.61,65000.0,Pemakaian harian,-
+2026-07-30,Tomat,Terpakai,0.74,11100.0,Pemakaian harian,-
+2026-07-30,Wortel,Terpakai,0.91,12700.0,Pemakaian harian,-
+2026-07-31,Ayam Fillet,Terpakai,7.45,357600.0,Pemakaian harian,-
+2026-07-31,Buncis,Rusak,0.23,3700.0,Busuk/lewat umur simpan,-
+2026-07-31,Buncis,Terpakai,1.45,23200.0,Pemakaian harian,-
+2026-07-31,Kentang,Terpakai,4.9,88200.0,Pemakaian harian,imputasi dari resep
+2026-07-31,Tomat,Rusak,0.12,1800.0,Busuk/lewat umur simpan,-
+2026-07-31,Tomat,Terpakai,1.0,15000.0,Pemakaian harian,-
+2026-07-31,Wortel,Terpakai,1.27,17800.0,Pemakaian harian,-
+2026-08-01,Ayam Fillet,Terpakai,11.37,545800.0,Pemakaian harian,-
+2026-08-01,Buncis,Rusak,0.15,2400.0,Busuk/lewat umur simpan,-
+2026-08-01,Buncis,Terpakai,2.21,35400.0,Pemakaian harian,-
+2026-08-01,Kentang,Terpakai,7.33,131900.0,Pemakaian harian,-
+2026-08-01,Tomat,Rusak,0.22,3300.0,Busuk/lewat umur simpan,-
+2026-08-01,Tomat,Terpakai,1.54,23100.0,Pemakaian harian,-
+2026-08-01,Wortel,Terpakai,1.9,26600.0,Pemakaian harian,-
+2026-08-02,Ayam Fillet,Terpakai,9.34,448300.0,Pemakaian harian,-
+2026-08-02,Buncis,Masuk,3.5,58800.0,Belanja tambahan (stok habis),imputasi harga (median/kg)
+2026-08-02,Buncis,Rusak,5.64,90200.0,Busuk/lewat umur simpan,-
+2026-08-02,Buncis,Terpakai,1.84,29400.0,Pemakaian harian,-
+2026-08-02,Kentang,Terpakai,6.0,108000.0,Pemakaian harian,-
+2026-08-02,Tomat,Masuk,2.5,39400.0,Belanja tambahan (stok habis),-
+2026-08-02,Tomat,Rusak,4.06,60900.0,Busuk/lewat umur simpan,-
+2026-08-02,Tomat,Terpakai,1.2,18000.0,Pemakaian harian,-
+2026-08-02,Wortel,Terpakai,1.54,21600.0,Pemakaian harian,-
+2026-08-03,Ayam Fillet,Masuk,51.0,2448000.0,Belanja mingguan,-
+2026-08-03,Ayam Fillet,Terpakai,5.49,263500.0,Pemakaian harian,-
+2026-08-03,Buncis,Masuk,13.0,208000.0,Belanja mingguan,-
+2026-08-03,Buncis,Terpakai,1.01,16200.0,Pemakaian harian,-
+2026-08-03,Kentang,Masuk,38.0,684000.0,Belanja mingguan,-
+2026-08-03,Kentang,Terpakai,3.42,61600.0,Pemakaian harian,-
+2026-08-03,Tomat,Masuk,7.5,112500.0,Belanja mingguan,-
+2026-08-03,Tomat,Terpakai,0.73,11000.0,Pemakaian harian,-
+2026-08-03,Wortel,Masuk,10.0,140000.0,Belanja mingguan,-
+2026-08-03,Wortel,Rusak,0.05,700.0,Busuk/lewat umur simpan,-
+2026-08-03,Wortel,Terpakai,0.88,12300.0,Pemakaian harian,-
+2026-08-04,Ayam Fillet,Terpakai,4.13,198200.0,Pemakaian harian,konversi gram->kg
+2026-08-04,Buncis,Terpakai,0.8,12800.0,Pemakaian harian,-
+2026-08-04,Kentang,Rusak,0.18,3200.0,Busuk/lewat umur simpan,-
+2026-08-04,Kentang,Terpakai,2.77,49900.0,Pemakaian harian,-
+2026-08-04,Tomat,Terpakai,0.5,7500.0,Pemakaian harian,-
+2026-08-04,Wortel,Rusak,0.05,700.0,Busuk/lewat umur simpan,-
+2026-08-04,Wortel,Terpakai,0.69,9700.0,Pemakaian harian,konversi gram->kg
+2026-08-05,Ayam Fillet,Terpakai,6.35,304800.0,Pemakaian harian,-
+2026-08-05,Buncis,Terpakai,1.19,19000.0,Pemakaian harian,-
+2026-08-05,Kentang,Rusak,0.06,1100.0,Busuk/lewat umur simpan,-
+2026-08-05,Kentang,Terpakai,4.16,74900.0,Pemakaian harian,-
+2026-08-05,Tomat,Terpakai,0.91,13600.0,Pemakaian harian,-
+2026-08-05,Wortel,Rusak,1.08,15100.0,Busuk/lewat umur simpan,-
+2026-08-05,Wortel,Terpakai,1.11,15500.0,Pemakaian harian,-
+2026-08-06,Ayam Fillet,Terpakai,5.4,259200.0,Pemakaian harian,-
+2026-08-06,Buncis,Terpakai,1.06,17000.0,Pemakaian harian,-
+2026-08-06,Kentang,Terpakai,3.51,63200.0,Pemakaian harian,-
+2026-08-06,Tomat,Terpakai,0.72,10800.0,Pemakaian harian,-
+2026-08-06,Wortel,Terpakai,0.92,12900.0,Pemakaian harian,-
+2026-08-07,Ayam Fillet,Terpakai,6.47,310600.0,Pemakaian harian,-
+2026-08-07,Buncis,Rusak,0.15,2400.0,Busuk/lewat umur simpan,-
+2026-08-07,Buncis,Terpakai,1.28,20500.0,Pemakaian harian,-
+2026-08-07,Kentang,Terpakai,4.3,77400.0,Pemakaian harian,-
+2026-08-07,Tomat,Rusak,0.19,2800.0,Busuk/lewat umur simpan,-
+2026-08-07,Tomat,Terpakai,0.9,13500.0,Pemakaian harian,-
+2026-08-07,Wortel,Terpakai,1.08,15100.0,Pemakaian harian,imputasi dari resep
+2026-08-08,Ayam Fillet,Terpakai,8.94,429100.0,Pemakaian harian,-
+2026-08-08,Buncis,Rusak,0.21,3400.0,Busuk/lewat umur simpan,-
+2026-08-08,Buncis,Terpakai,1.81,29000.0,Pemakaian harian,-
+2026-08-08,Kentang,Terpakai,6.11,110000.0,Pemakaian harian,-
+2026-08-08,Tomat,Rusak,0.07,1000.0,Busuk/lewat umur simpan,konversi gram->kg
+2026-08-08,Tomat,Terpakai,1.27,19000.0,Pemakaian harian,-
+2026-08-08,Wortel,Terpakai,1.48,20700.0,Pemakaian harian,-
+2026-08-09,Ayam Fillet,Terpakai,8.77,421000.0,Pemakaian harian,imputasi dari resep
+2026-08-09,Buncis,Masuk,3.0,50400.0,Belanja tambahan (stok habis),-
+2026-08-09,Buncis,Rusak,7.15,114400.0,Busuk/lewat umur simpan,-
+2026-08-09,Buncis,Terpakai,1.63,26100.0,Pemakaian harian,-
+2026-08-09,Kentang,Terpakai,5.6,100800.0,Pemakaian harian,-
+2026-08-09,Tomat,Masuk,2.5,39400.0,Belanja tambahan (stok habis),konversi gram->kg
+2026-08-09,Tomat,Rusak,3.5,52500.0,Busuk/lewat umur simpan,-
+2026-08-09,Tomat,Terpakai,1.15,17200.0,Pemakaian harian,-
+2026-08-09,Wortel,Terpakai,1.48,20700.0,Pemakaian harian,-
+2026-08-10,Ayam Fillet,Masuk,60.0,2880000.0,Belanja mingguan,imputasi harga (median/kg)
+2026-08-10,Ayam Fillet,Terpakai,6.05,290400.0,Pemakaian harian,-
+2026-08-10,Buncis,Masuk,11.5,184000.0,Belanja mingguan,imputasi harga (median/kg)
+2026-08-10,Buncis,Terpakai,1.16,18600.0,Pemakaian harian,-
+2026-08-10,Kentang,Masuk,37.0,666000.0,Belanja mingguan,-
+2026-08-10,Kentang,Terpakai,3.97,71500.0,Pemakaian harian,-
+2026-08-10,Tomat,Masuk,8.0,120000.0,Belanja mingguan,-
+2026-08-10,Tomat,Terpakai,0.81,12200.0,Pemakaian harian,-
+2026-08-10,Wortel,Masuk,8.5,119000.0,Belanja mingguan,-
+2026-08-10,Wortel,Rusak,0.15,2100.0,Busuk/lewat umur simpan,-
+2026-08-10,Wortel,Terpakai,1.01,14100.0,Pemakaian harian,-
+2026-08-11,Ayam Fillet,Terpakai,8.89,426700.0,Pemakaian harian,-
+2026-08-11,Buncis,Terpakai,1.77,28300.0,Pemakaian harian,-
+2026-08-11,Kentang,Rusak,0.3,5400.0,Busuk/lewat umur simpan,-
+2026-08-11,Kentang,Terpakai,5.8,104400.0,Pemakaian harian,-
+2026-08-11,Tomat,Terpakai,1.21,18200.0,Pemakaian harian,-
+2026-08-11,Wortel,Rusak,0.07,1000.0,Busuk/lewat umur simpan,-
+2026-08-11,Wortel,Terpakai,1.5,21000.0,Pemakaian harian,-
+2026-08-12,Ayam Fillet,Terpakai,4.02,193000.0,Pemakaian harian,-
+2026-08-12,Buncis,Terpakai,0.8,12800.0,Pemakaian harian,-
+2026-08-12,Kentang,Rusak,0.2,3600.0,Busuk/lewat umur simpan,-
+2026-08-12,Kentang,Terpakai,2.6,46800.0,Pemakaian harian,-
+2026-08-12,Tomat,Terpakai,0.55,8200.0,Pemakaian harian,-
+2026-08-12,Wortel,Rusak,1.19,16700.0,Busuk/lewat umur simpan,-
+2026-08-12,Wortel,Terpakai,0.66,9200.0,Pemakaian harian,-
+2026-08-13,Ayam Fillet,Terpakai,8.81,422900.0,Pemakaian harian,-
+2026-08-13,Buncis,Terpakai,1.77,28300.0,Pemakaian harian,-
+2026-08-13,Kentang,Rusak,3.05,54900.0,Busuk/lewat umur simpan,-
+2026-08-13,Kentang,Terpakai,5.94,106900.0,Pemakaian harian,tanda minus dihapus
+2026-08-13,Tomat,Terpakai,1.33,20000.0,Pemakaian harian,-
+2026-08-13,Wortel,Terpakai,1.47,20600.0,Pemakaian harian,-
+2026-08-14,Ayam Fillet,Terpakai,7.02,337000.0,Pemakaian harian,-
+2026-08-14,Buncis,Rusak,0.2,3200.0,Busuk/lewat umur simpan,-
+2026-08-14,Buncis,Terpakai,1.41,22600.0,Pemakaian harian,-
+2026-08-14,Kentang,Terpakai,4.68,84200.0,Pemakaian harian,-
+2026-08-14,Tomat,Rusak,0.12,1800.0,Busuk/lewat umur simpan,-
+2026-08-14,Tomat,Terpakai,0.95,14200.0,Pemakaian harian,-
+2026-08-14,Wortel,Terpakai,1.16,16200.0,Pemakaian harian,-
+2026-08-15,Ayam Fillet,Terpakai,5.21,250100.0,Pemakaian harian,-
+2026-08-15,Buncis,Rusak,0.16,2600.0,Busuk/lewat umur simpan,-
+2026-08-15,Buncis,Terpakai,1.01,16200.0,Pemakaian harian,-
+2026-08-15,Kentang,Terpakai,3.57,64300.0,Pemakaian harian,-
+2026-08-15,Tomat,Rusak,0.1,1500.0,Busuk/lewat umur simpan,-
+2026-08-15,Tomat,Terpakai,0.7,10500.0,Pemakaian harian,-
+2026-08-15,Wortel,Terpakai,0.9,12600.0,Pemakaian harian,-
+2026-08-16,Ayam Fillet,Terpakai,7.57,363400.0,Pemakaian harian,-
+2026-08-16,Buncis,Masuk,3.0,50400.0,Belanja tambahan (stok habis),-
+2026-08-16,Buncis,Rusak,4.59,73400.0,Busuk/lewat umur simpan,-
+2026-08-16,Buncis,Terpakai,1.43,22900.0,Pemakaian harian,-
+2026-08-16,Kentang,Terpakai,4.98,89600.0,Pemakaian harian,-
+2026-08-16,Tomat,Masuk,2.0,31500.0,Belanja tambahan (stok habis),-
+2026-08-16,Tomat,Rusak,3.58,53700.0,Busuk/lewat umur simpan,-
+2026-08-16,Tomat,Terpakai,1.05,15800.0,Pemakaian harian,-
+2026-08-16,Wortel,Terpakai,1.23,17200.0,Pemakaian harian,-
+2026-08-17,Ayam Fillet,Masuk,50.0,2400000.0,Belanja mingguan,imputasi harga (median/kg)
+2026-08-17,Ayam Fillet,Terpakai,8.09,388300.0,Pemakaian harian,-
+2026-08-17,Buncis,Masuk,13.0,208000.0,Belanja mingguan,imputasi harga (median/kg)
+2026-08-17,Buncis,Terpakai,1.59,25400.0,Pemakaian harian,-
+2026-08-17,Kentang,Masuk,30.0,540000.0,Belanja mingguan,-
+2026-08-17,Kentang,Terpakai,5.38,96800.0,Pemakaian harian,-
+2026-08-17,Tomat,Masuk,8.0,120000.0,Belanja mingguan,-
+2026-08-17,Tomat,Terpakai,1.08,16200.0,Pemakaian harian,-
+2026-08-17,Wortel,Masuk,8.5,119000.0,Belanja mingguan,-
+2026-08-17,Wortel,Rusak,0.05,700.0,Busuk/lewat umur simpan,-
+2026-08-17,Wortel,Terpakai,1.41,19700.0,Pemakaian harian,-
+2026-08-18,Ayam Fillet,Terpakai,7.18,344600.0,Pemakaian harian,-
+2026-08-18,Buncis,Terpakai,1.41,22600.0,Pemakaian harian,-
+2026-08-18,Kentang,Rusak,0.43,7700.0,Busuk/lewat umur simpan,-
+2026-08-18,Kentang,Terpakai,4.81,86600.0,Pemakaian harian,-
+2026-08-18,Tomat,Terpakai,1.01,15200.0,Pemakaian harian,-
+2026-08-18,Wortel,Rusak,0.02,300.0,Busuk/lewat umur simpan,-
+2026-08-18,Wortel,Terpakai,1.21,16900.0,Pemakaian harian,-
+2026-08-19,Ayam Fillet,Terpakai,6.46,310100.0,Pemakaian harian,-
+2026-08-19,Buncis,Terpakai,1.26,20200.0,Pemakaian harian,-
+2026-08-19,Kentang,Rusak,0.11,2000.0,Busuk/lewat umur simpan,-
+2026-08-19,Kentang,Terpakai,4.31,77600.0,Pemakaian harian,-
+2026-08-19,Tomat,Terpakai,0.82,12300.0,Pemakaian harian,-
+2026-08-19,Wortel,Rusak,0.39,5500.0,Busuk/lewat umur simpan,-
+2026-08-19,Wortel,Terpakai,1.07,15000.0,Pemakaian harian,-
+2026-08-20,Ayam Fillet,Terpakai,3.41,163700.0,Pemakaian harian,-
+2026-08-20,Buncis,Terpakai,0.68,10900.0,Pemakaian harian,-
+2026-08-20,Kentang,Rusak,2.79,50200.0,Busuk/lewat umur simpan,-
+2026-08-20,Kentang,Terpakai,2.24,40300.0,Pemakaian harian,-
+2026-08-20,Tomat,Terpakai,0.46,6900.0,Pemakaian harian,-
+2026-08-20,Wortel,Terpakai,0.55,7700.0,Pemakaian harian,-
+2026-08-21,Ayam Fillet,Terpakai,10.44,501100.0,Pemakaian harian,-
+2026-08-21,Buncis,Rusak,0.14,2200.0,Busuk/lewat umur simpan,-
+2026-08-21,Buncis,Terpakai,2.03,32500.0,Pemakaian harian,konversi gram->kg
+2026-08-21,Kentang,Terpakai,6.79,122200.0,Pemakaian harian,-
+2026-08-21,Tomat,Rusak,0.15,2200.0,Busuk/lewat umur simpan,-
+2026-08-21,Tomat,Terpakai,1.38,20700.0,Pemakaian harian,konversi gram->kg
+2026-08-21,Wortel,Terpakai,1.76,24600.0,Pemakaian harian,-
+2026-08-22,Ayam Fillet,Terpakai,15.23,731000.0,Pemakaian harian,-
+2026-08-22,Buncis,Rusak,0.17,2700.0,Busuk/lewat umur simpan,-
+2026-08-22,Buncis,Terpakai,2.88,46100.0,Pemakaian harian,-
+2026-08-22,Kentang,Terpakai,9.99,179800.0,Pemakaian harian,-
+2026-08-22,Tomat,Rusak,0.12,1800.0,Busuk/lewat umur simpan,-
+2026-08-22,Tomat,Terpakai,2.04,30600.0,Pemakaian harian,-
+2026-08-22,Wortel,Terpakai,2.53,35400.0,Pemakaian harian,-
+2026-08-23,Ayam Fillet,Terpakai,12.2,585600.0,Pemakaian harian,-
+2026-08-23,Buncis,Masuk,4.0,67200.0,Belanja tambahan (stok habis),-
+2026-08-23,Buncis,Rusak,4.42,70700.0,Busuk/lewat umur simpan,-
+2026-08-23,Buncis,Terpakai,2.51,40200.0,Pemakaian harian,-
+2026-08-23,Kentang,Terpakai,8.26,148700.0,Pemakaian harian,-
+2026-08-23,Tomat,Masuk,3.0,47200.0,Belanja tambahan (stok habis),-
+2026-08-23,Tomat,Rusak,1.89,28400.0,Busuk/lewat umur simpan,konversi gram->kg
+2026-08-23,Tomat,Terpakai,1.61,24200.0,Pemakaian harian,-
+2026-08-23,Wortel,Terpakai,1.99,27900.0,Pemakaian harian,salah ketik desimal (/10)
+2026-08-24,Ayam Fillet,Masuk,51.0,2448000.0,Belanja mingguan,-
+2026-08-24,Ayam Fillet,Terpakai,4.52,217000.0,Pemakaian harian,-
+2026-08-24,Buncis,Masuk,11.5,184000.0,Belanja mingguan,-
+2026-08-24,Buncis,Terpakai,0.89,14200.0,Pemakaian harian,-
+2026-08-24,Kentang,Masuk,39.0,702000.0,Belanja mingguan,-
+2026-08-24,Kentang,Terpakai,2.97,53500.0,Pemakaian harian,-
+2026-08-24,Tomat,Masuk,9.0,135000.0,Belanja mingguan,-
+2026-08-24,Tomat,Terpakai,0.58,8700.0,Pemakaian harian,-
+2026-08-24,Wortel,Masuk,9.5,133000.0,Belanja mingguan,-
+2026-08-24,Wortel,Rusak,0.02,300.0,Busuk/lewat umur simpan,-
+2026-08-24,Wortel,Terpakai,0.76,10600.0,Pemakaian harian,-
+2026-08-25,Ayam Fillet,Terpakai,8.28,397400.0,Pemakaian harian,-
+2026-08-25,Buncis,Terpakai,1.6,25600.0,Pemakaian harian,-
+2026-08-25,Kentang,Terpakai,5.6,100800.0,Pemakaian harian,-
+2026-08-25,Tomat,Terpakai,1.12,16800.0,Pemakaian harian,-
+2026-08-25,Wortel,Terpakai,1.45,20300.0,Pemakaian harian,-
+2026-08-26,Ayam Fillet,Terpakai,6.28,301400.0,Pemakaian harian,-
+2026-08-26,Buncis,Terpakai,1.26,20200.0,Pemakaian harian,-
+2026-08-26,Kentang,Terpakai,4.13,74300.0,Pemakaian harian,-
+2026-08-26,Tomat,Terpakai,0.9,13500.0,Pemakaian harian,-
+2026-08-26,Wortel,Terpakai,1.04,14600.0,Pemakaian harian,-
+2026-08-27,Ayam Fillet,Terpakai,7.9,379200.0,Pemakaian harian,-
+2026-08-27,Buncis,Terpakai,1.58,25300.0,Pemakaian harian,salah ketik desimal (/10)
+2026-08-27,Kentang,Terpakai,5.21,93800.0,Pemakaian harian,imputasi dari resep
+2026-08-27,Tomat,Terpakai,0.99,14800.0,Pemakaian harian,-
+2026-08-27,Wortel,Terpakai,1.33,18600.0,Pemakaian harian,-
+2026-08-28,Ayam Fillet,Terpakai,3.28,157400.0,Pemakaian harian,-
+2026-08-28,Buncis,Rusak,0.22,3500.0,Busuk/lewat umur simpan,-
+2026-08-28,Buncis,Terpakai,0.64,10200.0,Pemakaian harian,-
+2026-08-28,Kentang,Terpakai,2.15,38700.0,Pemakaian harian,-
+2026-08-28,Tomat,Rusak,0.16,2400.0,Busuk/lewat umur simpan,-
+2026-08-28,Tomat,Terpakai,0.39,5800.0,Pemakaian harian,-
+2026-08-28,Wortel,Terpakai,0.53,7400.0,Pemakaian harian,-
+2026-08-29,Ayam Fillet,Terpakai,12.54,601900.0,Pemakaian harian,-
+2026-08-29,Buncis,Rusak,0.18,2900.0,Busuk/lewat umur simpan,-
+2026-08-29,Buncis,Terpakai,2.4,38400.0,Pemakaian harian,-
+2026-08-29,Kentang,Terpakai,8.15,146700.0,Pemakaian harian,-
+2026-08-29,Tomat,Rusak,0.23,3400.0,Busuk/lewat umur simpan,-
+2026-08-29,Tomat,Terpakai,1.57,23600.0,Pemakaian harian,-
+2026-08-29,Wortel,Terpakai,2.0,28000.0,Pemakaian harian,-
+2026-08-30,Ayam Fillet,Terpakai,10.47,502600.0,Pemakaian harian,-
+2026-08-30,Buncis,Masuk,3.5,58800.0,Belanja tambahan (stok habis),imputasi harga (median/kg)
+2026-08-30,Buncis,Rusak,4.22,67500.0,Busuk/lewat umur simpan,-
+2026-08-30,Buncis,Terpakai,2.05,32800.0,Pemakaian harian,-
+2026-08-30,Kentang,Terpakai,7.04,126700.0,Pemakaian harian,-
+2026-08-30,Tomat,Masuk,2.5,39400.0,Belanja tambahan (stok habis),-
+2026-08-30,Tomat,Rusak,4.45,66800.0,Busuk/lewat umur simpan,konversi gram->kg
+2026-08-30,Tomat,Terpakai,1.5,22500.0,Pemakaian harian,-
+2026-08-30,Wortel,Terpakai,1.8,25200.0,Pemakaian harian,-
+2026-08-31,Ayam Fillet,Masuk,50.0,2400000.0,Belanja mingguan,-
+2026-08-31,Ayam Fillet,Terpakai,6.89,330700.0,Pemakaian harian,-
+2026-08-31,Buncis,Masuk,10.5,168000.0,Belanja mingguan,-
+2026-08-31,Buncis,Terpakai,1.37,21900.0,Pemakaian harian,-
+2026-08-31,Kentang,Masuk,35.0,630000.0,Belanja mingguan,-
+2026-08-31,Kentang,Terpakai,4.55,81900.0,Pemakaian harian,-
+2026-08-31,Tomat,Masuk,8.5,127500.0,Belanja mingguan,-
+2026-08-31,Tomat,Terpakai,0.93,14000.0,Pemakaian harian,konversi gram->kg
+2026-08-31,Wortel,Masuk,10.0,140000.0,Belanja mingguan,-
+2026-08-31,Wortel,Rusak,0.02,300.0,Busuk/lewat umur simpan,-
+2026-08-31,Wortel,Terpakai,1.15,16100.0,Pemakaian harian,-
+2026-09-01,Ayam Fillet,Terpakai,9.91,475700.0,Pemakaian harian,-
+2026-09-01,Buncis,Terpakai,2.0,32000.0,Pemakaian harian,-
+2026-09-01,Kentang,Rusak,0.07,1300.0,Busuk/lewat umur simpan,-
+2026-09-01,Kentang,Terpakai,6.52,117400.0,Pemakaian harian,-
+2026-09-01,Tomat,Terpakai,1.29,19400.0,Pemakaian harian,-
+2026-09-01,Wortel,Terpakai,1.67,23400.0,Pemakaian harian,-
+2026-09-02,Ayam Fillet,Terpakai,11.0,528000.0,Pemakaian harian,-
+2026-09-02,Buncis,Terpakai,2.17,34700.0,Pemakaian harian,-
+2026-09-02,Kentang,Terpakai,7.17,129100.0,Pemakaian harian,-
+2026-09-02,Tomat,Terpakai,1.56,23400.0,Pemakaian harian,-
+2026-09-02,Wortel,Terpakai,1.87,26200.0,Pemakaian harian,-
+2026-09-03,Ayam Fillet,Terpakai,5.05,242400.0,Pemakaian harian,-
+2026-09-03,Buncis,Terpakai,1.01,16200.0,Pemakaian harian,-
+2026-09-03,Kentang,Terpakai,3.42,61600.0,Pemakaian harian,-
+2026-09-03,Tomat,Terpakai,0.71,10600.0,Pemakaian harian,konversi gram->kg
+2026-09-03,Wortel,Terpakai,0.88,12300.0,Pemakaian harian,-
+2026-09-04,Ayam Fillet,Terpakai,6.45,309600.0,Pemakaian harian,-
+2026-09-04,Buncis,Rusak,0.17,2700.0,Busuk/lewat umur simpan,-
+2026-09-04,Buncis,Terpakai,1.27,20300.0,Pemakaian harian,-
+2026-09-04,Kentang,Terpakai,4.11,74000.0,Pemakaian harian,-
+2026-09-04,Tomat,Rusak,0.09,1400.0,Busuk/lewat umur simpan,-
+2026-09-04,Tomat,Terpakai,0.81,12200.0,Pemakaian harian,-
+2026-09-04,Wortel,Terpakai,1.07,15000.0,Pemakaian harian,-
+2026-09-05,Ayam Fillet,Terpakai,13.09,628300.0,Pemakaian harian,-
+2026-09-05,Buncis,Rusak,0.1,1600.0,Busuk/lewat umur simpan,-
+2026-09-05,Buncis,Terpakai,2.53,40500.0,Pemakaian harian,-
+2026-09-05,Kentang,Terpakai,8.51,153200.0,Pemakaian harian,-
+2026-09-05,Tomat,Rusak,0.15,2200.0,Busuk/lewat umur simpan,-
+2026-09-05,Tomat,Terpakai,1.73,26000.0,Pemakaian harian,-
+2026-09-05,Wortel,Terpakai,2.23,31200.0,Pemakaian harian,-
+2026-09-06,Ayam Fillet,Terpakai,8.27,397000.0,Pemakaian harian,-
+2026-09-06,Buncis,Masuk,3.0,50400.0,Belanja tambahan (stok habis),konversi gram->kg
+2026-09-06,Buncis,Rusak,1.33,21300.0,Busuk/lewat umur simpan,-
+2026-09-06,Buncis,Terpakai,1.58,25300.0,Pemakaian harian,-
+2026-09-06,Kentang,Terpakai,5.46,98300.0,Pemakaian harian,-
+2026-09-06,Tomat,Masuk,2.5,39400.0,Belanja tambahan (stok habis),-
+2026-09-06,Tomat,Rusak,2.23,33400.0,Busuk/lewat umur simpan,-
+2026-09-06,Tomat,Terpakai,1.15,17200.0,Pemakaian harian,-
+2026-09-06,Wortel,Terpakai,1.43,20000.0,Pemakaian harian,-
+2026-09-07,Ayam Fillet,Masuk,60.0,2880000.0,Belanja mingguan,-
+2026-09-07,Ayam Fillet,Terpakai,7.05,338400.0,Pemakaian harian,-
+2026-09-07,Buncis,Masuk,11.5,184000.0,Belanja mingguan,-
+2026-09-07,Buncis,Terpakai,1.37,21900.0,Pemakaian harian,-
+2026-09-07,Kentang,Masuk,42.0,756000.0,Belanja mingguan,-
+2026-09-07,Kentang,Terpakai,4.73,85100.0,Pemakaian harian,-
+2026-09-07,Tomat,Masuk,7.5,112500.0,Belanja mingguan,-
+2026-09-07,Tomat,Terpakai,0.97,14600.0,Pemakaian harian,-
+2026-09-07,Wortel,Masuk,9.5,133000.0,Belanja mingguan,-
+2026-09-07,Wortel,Rusak,0.03,400.0,Busuk/lewat umur simpan,-
+2026-09-07,Wortel,Terpakai,1.22,17100.0,Pemakaian harian,-
+2026-09-08,Ayam Fillet,Terpakai,11.71,562100.0,Pemakaian harian,-
+2026-09-08,Buncis,Terpakai,2.17,34700.0,Pemakaian harian,-
+2026-09-08,Kentang,Terpakai,7.45,134100.0,Pemakaian harian,-
+2026-09-08,Tomat,Terpakai,1.55,23200.0,Pemakaian harian,-
+2026-09-08,Wortel,Terpakai,1.94,27200.0,Pemakaian harian,-
+2026-09-09,Ayam Fillet,Terpakai,7.4,355200.0,Pemakaian harian,-
+2026-09-09,Buncis,Terpakai,1.47,23500.0,Pemakaian harian,-
+2026-09-09,Kentang,Terpakai,4.87,87700.0,Pemakaian harian,-
+2026-09-09,Tomat,Terpakai,1.02,15300.0,Pemakaian harian,-
+2026-09-09,Wortel,Terpakai,1.21,16900.0,Pemakaian harian,-
+2026-09-10,Ayam Fillet,Terpakai,9.77,469000.0,Pemakaian harian,-
+2026-09-10,Buncis,Terpakai,1.96,31400.0,Pemakaian harian,-
+2026-09-10,Kentang,Terpakai,6.46,116300.0,Pemakaian harian,-
+2026-09-10,Tomat,Terpakai,1.3,19500.0,Pemakaian harian,-
+2026-09-10,Wortel,Terpakai,1.63,22800.0,Pemakaian harian,-
+2026-09-11,Ayam Fillet,Terpakai,12.9,619200.0,Pemakaian harian,-
+2026-09-11,Buncis,Rusak,0.09,1400.0,Busuk/lewat umur simpan,-
+2026-09-11,Buncis,Terpakai,2.44,39000.0,Pemakaian harian,-
+2026-09-11,Kentang,Terpakai,8.39,151000.0,Pemakaian harian,-
+2026-09-11,Tomat,Rusak,0.12,1800.0,Busuk/lewat umur simpan,-
+2026-09-11,Tomat,Terpakai,1.71,25600.0,Pemakaian harian,-
+2026-09-11,Wortel,Terpakai,2.17,30400.0,Pemakaian harian,-
+2026-09-12,Ayam Fillet,Terpakai,13.8,662400.0,Pemakaian harian,-
+2026-09-12,Buncis,Rusak,0.08,1300.0,Busuk/lewat umur simpan,-
+2026-09-12,Buncis,Terpakai,2.61,41800.0,Pemakaian harian,-
+2026-09-12,Kentang,Terpakai,8.93,160700.0,Pemakaian harian,-
+2026-09-12,Tomat,Rusak,0.05,800.0,Busuk/lewat umur simpan,-
+2026-09-12,Tomat,Terpakai,1.88,28200.0,Pemakaian harian,-
+2026-09-12,Wortel,Masuk,1.5,22000.0,Belanja tambahan (stok habis),imputasi harga (median/kg)
+2026-09-12,Wortel,Terpakai,2.29,32100.0,Pemakaian harian,-
+2026-09-13,Ayam Fillet,Masuk,13.0,655200.0,Belanja tambahan (stok habis),-
+2026-09-13,Ayam Fillet,Terpakai,8.1,388800.0,Pemakaian harian,-
+2026-09-13,Buncis,Masuk,3.0,50400.0,Belanja tambahan (stok habis),-
+2026-09-13,Buncis,Rusak,0.73,11700.0,Busuk/lewat umur simpan,-
+2026-09-13,Buncis,Terpakai,1.51,24200.0,Pemakaian harian,-
+2026-09-13,Kentang,Masuk,7.0,132300.0,Belanja tambahan (stok habis),-
+2026-09-13,Kentang,Terpakai,5.3,95400.0,Pemakaian harian,-
+2026-09-13,Tomat,Masuk,2.5,39400.0,Belanja tambahan (stok habis),-
+2026-09-13,Tomat,Rusak,0.25,3800.0,Busuk/lewat umur simpan,-
+2026-09-13,Tomat,Terpakai,1.11,16600.0,Pemakaian harian,-
+2026-09-13,Wortel,Terpakai,1.31,18300.0,Pemakaian harian,-
+2026-09-14,Ayam Fillet,Masuk,57.0,2736000.0,Belanja mingguan,-
+2026-09-14,Ayam Fillet,Terpakai,4.18,200600.0,Pemakaian harian,-
+2026-09-14,Buncis,Masuk,11.5,184000.0,Belanja mingguan,-
+2026-09-14,Buncis,Terpakai,0.82,13100.0,Pemakaian harian,-
+2026-09-14,Kentang,Masuk,40.0,720000.0,Belanja mingguan,-
+2026-09-14,Kentang,Terpakai,2.77,49900.0,Pemakaian harian,-
+2026-09-14,Tomat,Masuk,7.5,112500.0,Belanja mingguan,-
+2026-09-14,Tomat,Terpakai,0.57,8600.0,Pemakaian harian,-
+2026-09-14,Wortel,Masuk,11.0,154000.0,Belanja mingguan,-
+2026-09-14,Wortel,Terpakai,0.68,9500.0,Pemakaian harian,-
+2026-09-15,Ayam Fillet,Terpakai,4.24,203500.0,Pemakaian harian,-
+2026-09-15,Buncis,Terpakai,0.84,13400.0,Pemakaian harian,-
+2026-09-15,Kentang,Terpakai,2.8,50400.0,Pemakaian harian,-
+2026-09-15,Tomat,Terpakai,0.6,9000.0,Pemakaian harian,-
+2026-09-15,Wortel,Terpakai,0.72,10100.0,Pemakaian harian,-
+2026-09-16,Ayam Fillet,Terpakai,4.33,207800.0,Pemakaian harian,-
+2026-09-16,Buncis,Terpakai,0.84,13400.0,Pemakaian harian,-
+2026-09-16,Kentang,Terpakai,2.92,52600.0,Pemakaian harian,konversi gram->kg
+2026-09-16,Tomat,Terpakai,0.57,8600.0,Pemakaian harian,-
+2026-09-16,Wortel,Terpakai,0.73,10200.0,Pemakaian harian,-
+2026-09-17,Ayam Fillet,Terpakai,6.53,313400.0,Pemakaian harian,-
+2026-09-17,Buncis,Terpakai,1.22,19500.0,Pemakaian harian,-
+2026-09-17,Kentang,Terpakai,4.22,76000.0,Pemakaian harian,konversi gram->kg
+2026-09-17,Tomat,Terpakai,0.93,14000.0,Pemakaian harian,-
+2026-09-17,Wortel,Terpakai,1.09,15300.0,Pemakaian harian,-
+2026-09-18,Ayam Fillet,Terpakai,10.43,500600.0,Pemakaian harian,imputasi dari resep
+2026-09-18,Buncis,Rusak,0.22,3500.0,Busuk/lewat umur simpan,-
+2026-09-18,Buncis,Terpakai,2.0,32000.0,Pemakaian harian,-
+2026-09-18,Kentang,Terpakai,6.78,122000.0,Pemakaian harian,-
+2026-09-18,Tomat,Rusak,0.08,1200.0,Busuk/lewat umur simpan,-
+2026-09-18,Tomat,Terpakai,1.37,20600.0,Pemakaian harian,-
+2026-09-18,Wortel,Terpakai,1.72,24100.0,Pemakaian harian,-
+2026-09-19,Ayam Fillet,Terpakai,9.75,468000.0,Pemakaian harian,-
+2026-09-19,Buncis,Rusak,0.14,2200.0,Busuk/lewat umur simpan,-
+2026-09-19,Buncis,Terpakai,1.87,29900.0,Pemakaian harian,-
+2026-09-19,Kentang,Terpakai,6.27,112900.0,Pemakaian harian,-
+2026-09-19,Tomat,Rusak,0.09,1400.0,Busuk/lewat umur simpan,-
+2026-09-19,Tomat,Terpakai,1.35,20200.0,Pemakaian harian,-
+2026-09-19,Wortel,Terpakai,1.62,22700.0,Pemakaian harian,-
+2026-09-20,Ayam Fillet,Terpakai,6.71,322100.0,Pemakaian harian,-
+2026-09-20,Buncis,Masuk,3.0,50400.0,Belanja tambahan (stok habis),-
+2026-09-20,Buncis,Rusak,5.04,80600.0,Busuk/lewat umur simpan,-
+2026-09-20,Buncis,Terpakai,1.33,21300.0,Pemakaian harian,-
+2026-09-20,Kentang,Terpakai,4.34,78100.0,Pemakaian harian,-
+2026-09-20,Tomat,Masuk,2.0,31500.0,Belanja tambahan (stok habis),-
+2026-09-20,Tomat,Rusak,3.33,50000.0,Busuk/lewat umur simpan,-
+2026-09-20,Tomat,Terpakai,0.92,13800.0,Pemakaian harian,-
+2026-09-20,Wortel,Terpakai,1.09,15300.0,Pemakaian harian,-
+2026-09-21,Ayam Fillet,Masuk,53.0,2544000.0,Belanja mingguan,-
+2026-09-21,Ayam Fillet,Terpakai,4.87,233800.0,Pemakaian harian,-
+2026-09-21,Buncis,Masuk,11.0,176000.0,Belanja mingguan,-
+2026-09-21,Buncis,Terpakai,0.91,14600.0,Pemakaian harian,-
+2026-09-21,Kentang,Masuk,35.0,630000.0,Belanja mingguan,-
+2026-09-21,Kentang,Terpakai,3.19,57400.0,Pemakaian harian,-
+2026-09-21,Tomat,Masuk,8.0,120000.0,Belanja mingguan,imputasi harga (median/kg)
+2026-09-21,Tomat,Terpakai,0.68,10200.0,Pemakaian harian,konversi gram->kg
+2026-09-21,Wortel,Masuk,9.5,133000.0,Belanja mingguan,-
+2026-09-21,Wortel,Rusak,0.05,700.0,Busuk/lewat umur simpan,konversi gram->kg
+2026-09-21,Wortel,Terpakai,0.81,11300.0,Pemakaian harian,-
+2026-09-22,Ayam Fillet,Terpakai,5.1,244800.0,Pemakaian harian,-
+2026-09-22,Buncis,Terpakai,0.99,15800.0,Pemakaian harian,-
+2026-09-22,Kentang,Rusak,0.26,4700.0,Busuk/lewat umur simpan,konversi gram->kg
+2026-09-22,Kentang,Terpakai,3.3,59400.0,Pemakaian harian,-
+2026-09-22,Tomat,Terpakai,0.8,12000.0,Pemakaian harian,-
+2026-09-22,Wortel,Rusak,0.05,700.0,Busuk/lewat umur simpan,-
+2026-09-22,Wortel,Terpakai,0.89,12500.0,Pemakaian harian,-
+2026-09-23,Ayam Fillet,Terpakai,8.93,428600.0,Pemakaian harian,-
+2026-09-23,Buncis,Terpakai,1.77,28300.0,Pemakaian harian,-
+2026-09-23,Kentang,Rusak,0.12,2200.0,Busuk/lewat umur simpan,-
+2026-09-23,Kentang,Terpakai,5.84,105100.0,Pemakaian harian,-
+2026-09-23,Tomat,Terpakai,1.17,17600.0,Pemakaian harian,-
+2026-09-23,Wortel,Rusak,1.61,22500.0,Busuk/lewat umur simpan,konversi gram->kg
+2026-09-23,Wortel,Terpakai,1.49,20900.0,Pemakaian harian,-
+2026-09-24,Ayam Fillet,Terpakai,4.03,193400.0,Pemakaian harian,-
+2026-09-24,Buncis,Terpakai,0.76,12200.0,Pemakaian harian,-
+2026-09-24,Kentang,Rusak,1.83,32900.0,Busuk/lewat umur simpan,-
+2026-09-24,Kentang,Terpakai,2.71,48800.0,Pemakaian harian,-
+2026-09-24,Tomat,Terpakai,0.56,8400.0,Pemakaian harian,-
+2026-09-24,Wortel,Terpakai,0.7,9800.0,Pemakaian harian,-
+2026-09-25,Ayam Fillet,Terpakai,5.15,247200.0,Pemakaian harian,-
+2026-09-25,Buncis,Rusak,0.16,2600.0,Busuk/lewat umur simpan,konversi gram->kg
+2026-09-25,Buncis,Terpakai,0.99,15800.0,Pemakaian harian,-
+2026-09-25,Kentang,Terpakai,3.42,61600.0,Pemakaian harian,-
+2026-09-25,Tomat,Rusak,0.18,2700.0,Busuk/lewat umur simpan,-
+2026-09-25,Tomat,Terpakai,0.66,9900.0,Pemakaian harian,konversi gram->kg
+2026-09-25,Wortel,Terpakai,0.82,11500.0,Pemakaian harian,-
+2026-09-26,Ayam Fillet,Terpakai,14.56,698900.0,Pemakaian harian,-
+2026-09-26,Buncis,Rusak,0.17,2700.0,Busuk/lewat umur simpan,-
+2026-09-26,Buncis,Terpakai,2.89,46200.0,Pemakaian harian,-
+2026-09-26,Kentang,Terpakai,9.41,169400.0,Pemakaian harian,-
+2026-09-26,Tomat,Rusak,0.15,2200.0,Busuk/lewat umur simpan,-
+2026-09-26,Tomat,Terpakai,1.85,27800.0,Pemakaian harian,-
+2026-09-26,Wortel,Terpakai,2.41,33700.0,Pemakaian harian,-
+2026-09-27,Ayam Fillet,Terpakai,11.57,555400.0,Pemakaian harian,-
+2026-09-27,Buncis,Masuk,4.0,67200.0,Belanja tambahan (stok habis),-
+2026-09-27,Buncis,Rusak,4.03,64500.0,Busuk/lewat umur simpan,-
+2026-09-27,Buncis,Terpakai,2.22,35500.0,Pemakaian harian,-
+2026-09-27,Kentang,Terpakai,7.75,139500.0,Pemakaian harian,-
+2026-09-27,Tomat,Masuk,3.0,47200.0,Belanja tambahan (stok habis),-
+2026-09-27,Tomat,Rusak,3.03,45400.0,Busuk/lewat umur simpan,-
+2026-09-27,Tomat,Terpakai,1.59,23800.0,Pemakaian harian,konversi gram->kg
+2026-09-27,Wortel,Terpakai,1.92,26900.0,Pemakaian harian,-
+2026-09-28,Ayam Fillet,Masuk,58.0,2784000.0,Belanja mingguan,-
+2026-09-28,Ayam Fillet,Terpakai,4.58,219800.0,Pemakaian harian,-
+2026-09-28,Buncis,Masuk,11.5,184000.0,Belanja mingguan,-
+2026-09-28,Buncis,Terpakai,0.91,14600.0,Pemakaian harian,-
+2026-09-28,Kentang,Masuk,36.0,648000.0,Belanja mingguan,imputasi harga (median/kg)
+2026-09-28,Kentang,Terpakai,3.06,55100.0,Pemakaian harian,-
+2026-09-28,Tomat,Masuk,7.5,112500.0,Belanja mingguan,-
+2026-09-28,Tomat,Terpakai,0.69,10400.0,Pemakaian harian,-
+2026-09-28,Wortel,Masuk,9.5,133000.0,Belanja mingguan,-
+2026-09-28,Wortel,Rusak,0.04,600.0,Busuk/lewat umur simpan,-
+2026-09-28,Wortel,Terpakai,0.77,10800.0,Pemakaian harian,-
+2026-09-29,Ayam Fillet,Terpakai,10.98,527000.0,Pemakaian harian,-
+2026-09-29,Buncis,Terpakai,2.18,34900.0,Pemakaian harian,-
+2026-09-29,Kentang,Rusak,0.24,4300.0,Busuk/lewat umur simpan,-
+2026-09-29,Kentang,Terpakai,7.39,133000.0,Pemakaian harian,-
+2026-09-29,Tomat,Terpakai,1.5,22500.0,Pemakaian harian,-
+2026-09-29,Wortel,Rusak,0.05,700.0,Busuk/lewat umur simpan,-
+2026-09-29,Wortel,Terpakai,1.81,25300.0,Pemakaian harian,imputasi dari resep
+2026-09-30,Ayam Fillet,Terpakai,5.6,268800.0,Pemakaian harian,-
+2026-09-30,Buncis,Terpakai,1.11,17800.0,Pemakaian harian,-
+2026-09-30,Kentang,Rusak,0.02,400.0,Busuk/lewat umur simpan,-
+2026-09-30,Kentang,Terpakai,3.77,67900.0,Pemakaian harian,-
+2026-09-30,Tomat,Terpakai,0.79,11800.0,Pemakaian harian,-
+2026-09-30,Wortel,Terpakai,0.94,13200.0,Pemakaian harian,-
+2026-10-01,Ayam Fillet,Terpakai,5.43,260600.0,Pemakaian harian,-
+2026-10-01,Buncis,Terpakai,1.04,16600.0,Pemakaian harian,-
+2026-10-01,Kentang,Terpakai,3.51,63200.0,Pemakaian harian,-
+2026-10-01,Tomat,Terpakai,0.74,11100.0,Pemakaian harian,-
+2026-10-01,Wortel,Terpakai,0.89,12500.0,Pemakaian harian,-
+2026-10-02,Ayam Fillet,Terpakai,7.2,345600.0,Pemakaian harian,-
+2026-10-02,Buncis,Rusak,0.27,4300.0,Busuk/lewat umur simpan,-
+2026-10-02,Buncis,Terpakai,1.36,21800.0,Pemakaian harian,-
+2026-10-02,Kentang,Terpakai,4.69,84400.0,Pemakaian harian,-
+2026-10-02,Tomat,Rusak,0.2,3000.0,Busuk/lewat umur simpan,-
+2026-10-02,Tomat,Terpakai,0.98,14700.0,Pemakaian harian,-
+2026-10-02,Wortel,Terpakai,1.22,17100.0,Pemakaian harian,konversi gram->kg
+2026-10-03,Ayam Fillet,Terpakai,9.79,469900.0,Pemakaian harian,-
+2026-10-03,Buncis,Rusak,0.15,2400.0,Busuk/lewat umur simpan,konversi gram->kg
+2026-10-03,Buncis,Terpakai,1.9,30400.0,Pemakaian harian,-
+2026-10-03,Kentang,Terpakai,6.55,117900.0,Pemakaian harian,-
+2026-10-03,Tomat,Rusak,0.15,2200.0,Busuk/lewat umur simpan,-
+2026-10-03,Tomat,Terpakai,1.34,20100.0,Pemakaian harian,-
+2026-10-03,Wortel,Terpakai,1.62,22700.0,Pemakaian harian,-
+2026-10-04,Ayam Fillet,Terpakai,6.05,290400.0,Pemakaian harian,-
+2026-10-04,Buncis,Masuk,3.0,50400.0,Belanja tambahan (stok habis),-
+2026-10-04,Buncis,Rusak,4.37,69900.0,Busuk/lewat umur simpan,-
+2026-10-04,Buncis,Terpakai,1.18,18900.0,Pemakaian harian,-
+2026-10-04,Kentang,Terpakai,4.05,72900.0,Pemakaian harian,-
+2026-10-04,Tomat,Masuk,2.0,31500.0,Belanja tambahan (stok habis),-
+2026-10-04,Tomat,Rusak,2.52,37800.0,Busuk/lewat umur simpan,-
+2026-10-04,Tomat,Terpakai,0.83,12400.0,Pemakaian harian,-
+2026-10-04,Wortel,Terpakai,1.01,14100.0,Pemakaian harian,-
+2026-10-05,Ayam Fillet,Masuk,47.0,2256000.0,Belanja mingguan,-
+2026-10-05,Ayam Fillet,Terpakai,4.37,209800.0,Pemakaian harian,-
+2026-10-05,Buncis,Masuk,12.0,192000.0,Belanja mingguan,-
+2026-10-05,Buncis,Terpakai,0.83,13300.0,Pemakaian harian,-
+2026-10-05,Kentang,Masuk,31.0,558000.0,Belanja mingguan,-
+2026-10-05,Kentang,Terpakai,2.9,52200.0,Pemakaian harian,-
+2026-10-05,Tomat,Masuk,8.0,120000.0,Belanja mingguan,-
+2026-10-05,Tomat,Terpakai,0.6,9000.0,Pemakaian harian,-
+2026-10-05,Wortel,Masuk,10.0,140000.0,Belanja mingguan,-
+2026-10-05,Wortel,Rusak,0.04,600.0,Busuk/lewat umur simpan,-
+2026-10-05,Wortel,Terpakai,0.74,10400.0,Pemakaian harian,-
+2026-10-06,Ayam Fillet,Terpakai,7.65,367200.0,Pemakaian harian,-
+2026-10-06,Buncis,Terpakai,1.46,23400.0,Pemakaian harian,-
+2026-10-06,Kentang,Rusak,0.27,4900.0,Busuk/lewat umur simpan,-
+2026-10-06,Kentang,Terpakai,5.0,90000.0,Pemakaian harian,-
+2026-10-06,Tomat,Terpakai,1.02,15300.0,Pemakaian harian,salah ketik desimal (/10)
+2026-10-06,Wortel,Rusak,0.08,1100.0,Busuk/lewat umur simpan,-
+2026-10-06,Wortel,Terpakai,1.29,18100.0,Pemakaian harian,-
+2026-10-07,Ayam Fillet,Terpakai,7.18,344600.0,Pemakaian harian,-
+2026-10-07,Buncis,Terpakai,1.39,22200.0,Pemakaian harian,-
+2026-10-07,Kentang,Rusak,0.19,3400.0,Busuk/lewat umur simpan,-
+2026-10-07,Kentang,Terpakai,4.7,84600.0,Pemakaian harian,imputasi dari resep
+2026-10-07,Tomat,Terpakai,0.91,13600.0,Pemakaian harian,-
+2026-10-07,Wortel,Rusak,1.18,16500.0,Busuk/lewat umur simpan,-
+2026-10-07,Wortel,Terpakai,1.17,16400.0,Pemakaian harian,-
+2026-10-08,Ayam Fillet,Terpakai,5.89,282700.0,Pemakaian harian,-
+2026-10-08,Buncis,Terpakai,1.14,18200.0,Pemakaian harian,-
+2026-10-08,Kentang,Rusak,1.47,26500.0,Busuk/lewat umur simpan,-
+2026-10-08,Kentang,Terpakai,3.98,71600.0,Pemakaian harian,-
+2026-10-08,Tomat,Terpakai,0.79,11800.0,Pemakaian harian,-
+2026-10-08,Wortel,Terpakai,0.99,13900.0,Pemakaian harian,-
+2026-10-09,Ayam Fillet,Terpakai,6.79,325900.0,Pemakaian harian,-
+2026-10-09,Buncis,Rusak,0.24,3800.0,Busuk/lewat umur simpan,-
+2026-10-09,Buncis,Terpakai,1.37,21900.0,Pemakaian harian,-
+2026-10-09,Kentang,Terpakai,4.4,79200.0,Pemakaian harian,-
+2026-10-09,Tomat,Rusak,0.15,2200.0,Busuk/lewat umur simpan,-
+2026-10-09,Tomat,Terpakai,0.89,13400.0,Pemakaian harian,-
+2026-10-09,Wortel,Terpakai,1.14,16000.0,Pemakaian harian,-
+2026-10-10,Ayam Fillet,Terpakai,7.59,364300.0,Pemakaian harian,-
+2026-10-10,Buncis,Rusak,0.26,4200.0,Busuk/lewat umur simpan,-
+2026-10-10,Buncis,Terpakai,1.5,24000.0,Pemakaian harian,-
+2026-10-10,Kentang,Terpakai,4.99,89800.0,Pemakaian harian,-
+2026-10-10,Tomat,Rusak,0.12,1800.0,Busuk/lewat umur simpan,-
+2026-10-10,Tomat,Terpakai,1.01,15200.0,Pemakaian harian,-
+2026-10-10,Wortel,Terpakai,1.28,17900.0,Pemakaian harian,-
+2026-10-11,Ayam Fillet,Terpakai,10.74,515500.0,Pemakaian harian,-
+2026-10-11,Buncis,Masuk,3.5,58800.0,Belanja tambahan (stok habis),-
+2026-10-11,Buncis,Rusak,5.64,90200.0,Busuk/lewat umur simpan,-
+2026-10-11,Buncis,Terpakai,2.12,33900.0,Pemakaian harian,-
+2026-10-11,Kentang,Terpakai,6.94,124900.0,Pemakaian harian,-
+2026-10-11,Tomat,Masuk,2.5,39400.0,Belanja tambahan (stok habis),-
+2026-10-11,Tomat,Rusak,3.68,55200.0,Busuk/lewat umur simpan,-
+2026-10-11,Tomat,Terpakai,1.49,22400.0,Pemakaian harian,-
+2026-10-11,Wortel,Terpakai,1.81,25300.0,Pemakaian harian,-
+2026-10-12,Ayam Fillet,Masuk,47.0,2256000.0,Belanja mingguan,-
+2026-10-12,Ayam Fillet,Terpakai,6.73,323000.0,Pemakaian harian,-
+2026-10-12,Buncis,Masuk,13.0,208000.0,Belanja mingguan,-
+2026-10-12,Buncis,Terpakai,1.33,21300.0,Pemakaian harian,-
+2026-10-12,Kentang,Masuk,39.0,702000.0,Belanja mingguan,imputasi harga (median/kg)
+2026-10-12,Kentang,Terpakai,4.48,80600.0,Pemakaian harian,-
+2026-10-12,Tomat,Masuk,8.0,120000.0,Belanja mingguan,-
+2026-10-12,Tomat,Terpakai,0.95,14200.0,Pemakaian harian,-
+2026-10-12,Wortel,Masuk,9.0,126000.0,Belanja mingguan,-
+2026-10-12,Wortel,Rusak,0.14,2000.0,Busuk/lewat umur simpan,-
+2026-10-12,Wortel,Terpakai,1.15,16100.0,Pemakaian harian,-
+2026-10-13,Ayam Fillet,Terpakai,6.11,293300.0,Pemakaian harian,-
+2026-10-13,Buncis,Terpakai,1.14,18200.0,Pemakaian harian,-
+2026-10-13,Kentang,Rusak,0.24,4300.0,Busuk/lewat umur simpan,-
+2026-10-13,Kentang,Terpakai,4.0,72000.0,Pemakaian harian,-
+2026-10-13,Tomat,Terpakai,0.84,12600.0,Pemakaian harian,-
+2026-10-13,Wortel,Rusak,0.08,1100.0,Busuk/lewat umur simpan,-
+2026-10-13,Wortel,Terpakai,1.04,14600.0,Pemakaian harian,-
+2026-10-14,Ayam Fillet,Terpakai,5.74,275500.0,Pemakaian harian,-
+2026-10-14,Buncis,Terpakai,1.1,17600.0,Pemakaian harian,imputasi dari resep
+2026-10-14,Kentang,Rusak,0.08,1400.0,Busuk/lewat umur simpan,-
+2026-10-14,Kentang,Terpakai,3.77,67900.0,Pemakaian harian,-
+2026-10-14,Tomat,Terpakai,0.8,12000.0,Pemakaian harian,-
+2026-10-14,Wortel,Rusak,1.2,16800.0,Busuk/lewat umur simpan,-
+2026-10-14,Wortel,Terpakai,0.96,13400.0,Pemakaian harian,-
+2026-10-15,Ayam Fillet,Terpakai,3.48,167000.0,Pemakaian harian,-
+2026-10-15,Buncis,Terpakai,0.64,10200.0,Pemakaian harian,-
+2026-10-15,Kentang,Terpakai,2.23,40100.0,Pemakaian harian,-
+2026-10-15,Tomat,Terpakai,0.48,7200.0,Pemakaian harian,-
+2026-10-15,Wortel,Terpakai,0.6,8400.0,Pemakaian harian,konversi gram->kg
+2026-10-16,Ayam Fillet,Terpakai,5.92,284200.0,Pemakaian harian,-
+2026-10-16,Buncis,Rusak,0.14,2200.0,Busuk/lewat umur simpan,-
+2026-10-16,Buncis,Terpakai,1.17,18700.0,Pemakaian harian,-
+2026-10-16,Kentang,Terpakai,3.93,70700.0,Pemakaian harian,-
+2026-10-16,Tomat,Rusak,0.08,1200.0,Busuk/lewat umur simpan,-
+2026-10-16,Tomat,Terpakai,0.83,12400.0,Pemakaian harian,-
+2026-10-16,Wortel,Terpakai,1.02,14300.0,Pemakaian harian,-
+2026-10-17,Ayam Fillet,Terpakai,8.2,393600.0,Pemakaian harian,-
+2026-10-17,Buncis,Rusak,0.24,3800.0,Busuk/lewat umur simpan,-
+2026-10-17,Buncis,Terpakai,1.57,25100.0,Pemakaian harian,-
+2026-10-17,Kentang,Terpakai,5.35,96300.0,Pemakaian harian,-
+2026-10-17,Tomat,Rusak,0.13,2000.0,Busuk/lewat umur simpan,konversi gram->kg
+2026-10-17,Tomat,Terpakai,1.13,17000.0,Pemakaian harian,-
+2026-10-17,Wortel,Terpakai,1.39,19500.0,Pemakaian harian,-
+2026-10-18,Ayam Fillet,Terpakai,14.23,683000.0,Pemakaian harian,-
+2026-10-18,Buncis,Masuk,4.5,75600.0,Belanja tambahan (stok habis),-
+2026-10-18,Buncis,Rusak,7.04,112600.0,Busuk/lewat umur simpan,-
+2026-10-18,Buncis,Terpakai,2.7,43200.0,Pemakaian harian,-
+2026-10-18,Kentang,Terpakai,9.29,167200.0,Pemakaian harian,-
+2026-10-18,Tomat,Masuk,3.0,47200.0,Belanja tambahan (stok habis),-
+2026-10-18,Tomat,Rusak,3.76,56400.0,Busuk/lewat umur simpan,-
+2026-10-18,Tomat,Terpakai,1.91,28600.0,Pemakaian harian,-
+2026-10-18,Wortel,Terpakai,2.46,34400.0,Pemakaian harian,-
+2026-10-19,Ayam Fillet,Masuk,54.0,2592000.0,Belanja mingguan,-
+2026-10-19,Ayam Fillet,Terpakai,4.89,234700.0,Pemakaian harian,-
+2026-10-19,Buncis,Masuk,12.5,200000.0,Belanja mingguan,-
+2026-10-19,Buncis,Terpakai,0.92,14700.0,Pemakaian harian,-
+2026-10-19,Kentang,Masuk,37.0,666000.0,Belanja mingguan,-
+2026-10-19,Kentang,Terpakai,3.13,56300.0,Pemakaian harian,-
+2026-10-19,Tomat,Masuk,9.0,135000.0,Belanja mingguan,-
+2026-10-19,Tomat,Terpakai,0.69,10400.0,Pemakaian harian,-
+2026-10-19,Wortel,Masuk,9.5,133000.0,Belanja mingguan,-
+2026-10-19,Wortel,Rusak,0.09,1300.0,Busuk/lewat umur simpan,-
+2026-10-19,Wortel,Terpakai,0.82,11500.0,Pemakaian harian,-
+2026-10-20,Ayam Fillet,Terpakai,8.02,385000.0,Pemakaian harian,-
+2026-10-20,Buncis,Terpakai,1.52,24300.0,Pemakaian harian,-
+2026-10-20,Kentang,Rusak,0.16,2900.0,Busuk/lewat umur simpan,konversi gram->kg
+2026-10-20,Kentang,Terpakai,5.23,94100.0,Pemakaian harian,-
+2026-10-20,Tomat,Terpakai,1.13,17000.0,Pemakaian harian,konversi gram->kg
+2026-10-20,Wortel,Rusak,0.02,300.0,Busuk/lewat umur simpan,-
+2026-10-20,Wortel,Terpakai,1.33,18600.0,Pemakaian harian,-
+2026-10-21,Ayam Fillet,Terpakai,6.08,291800.0,Pemakaian harian,-
+2026-10-21,Buncis,Terpakai,1.23,19700.0,Pemakaian harian,-
+2026-10-21,Kentang,Rusak,0.14,2500.0,Busuk/lewat umur simpan,-
+2026-10-21,Kentang,Terpakai,4.07,73300.0,Pemakaian harian,-
+2026-10-21,Tomat,Terpakai,0.89,13400.0,Pemakaian harian,-
+2026-10-21,Wortel,Rusak,0.31,4300.0,Busuk/lewat umur simpan,-
+2026-10-21,Wortel,Terpakai,1.03,14400.0,Pemakaian harian,-
+2026-10-22,Ayam Fillet,Terpakai,8.13,390200.0,Pemakaian harian,-
+2026-10-22,Buncis,Terpakai,1.57,25100.0,Pemakaian harian,-
+2026-10-22,Kentang,Rusak,3.6,64800.0,Busuk/lewat umur simpan,-
+2026-10-22,Kentang,Terpakai,5.32,95800.0,Pemakaian harian,-
+2026-10-22,Tomat,Terpakai,1.06,15900.0,Pemakaian harian,-
+2026-10-22,Wortel,Terpakai,1.34,18800.0,Pemakaian harian,-
+2026-10-23,Ayam Fillet,Terpakai,6.57,315400.0,Pemakaian harian,-
+2026-10-23,Buncis,Rusak,0.11,1800.0,Busuk/lewat umur simpan,-
+2026-10-23,Buncis,Terpakai,1.25,20000.0,Pemakaian harian,-
+2026-10-23,Kentang,Terpakai,4.23,76100.0,Pemakaian harian,-
+2026-10-23,Tomat,Rusak,0.13,2000.0,Busuk/lewat umur simpan,-
+2026-10-23,Tomat,Terpakai,0.89,13400.0,Pemakaian harian,-
+2026-10-23,Wortel,Terpakai,1.05,14700.0,Pemakaian harian,-
+2026-10-24,Ayam Fillet,Terpakai,6.1,292800.0,Pemakaian harian,imputasi dari resep
+2026-10-24,Buncis,Rusak,0.14,2200.0,Busuk/lewat umur simpan,-
+2026-10-24,Buncis,Terpakai,0.98,15700.0,Pemakaian harian,-
+2026-10-24,Kentang,Terpakai,3.2,57600.0,Pemakaian harian,-
+2026-10-24,Tomat,Rusak,0.05,800.0,Busuk/lewat umur simpan,-
+2026-10-24,Tomat,Terpakai,0.66,9900.0,Pemakaian harian,konversi gram->kg
+2026-10-24,Wortel,Terpakai,0.8,11200.0,Pemakaian harian,-
+2026-10-25,Ayam Fillet,Terpakai,15.06,722900.0,Pemakaian harian,-
+2026-10-25,Buncis,Masuk,4.5,75600.0,Belanja tambahan (stok habis),-
+2026-10-25,Buncis,Rusak,6.59,105400.0,Busuk/lewat umur simpan,-
+2026-10-25,Buncis,Terpakai,2.91,46600.0,Pemakaian harian,-
+2026-10-25,Kentang,Terpakai,9.74,175300.0,Pemakaian harian,-
+2026-10-25,Tomat,Masuk,3.0,47200.0,Belanja tambahan (stok habis),-
+2026-10-25,Tomat,Rusak,4.59,68800.0,Busuk/lewat umur simpan,konversi gram->kg
+2026-10-25,Tomat,Terpakai,2.04,30600.0,Pemakaian harian,konversi gram->kg
+2026-10-25,Wortel,Terpakai,2.41,33700.0,Pemakaian harian,-
+2026-10-26,Ayam Fillet,Masuk,54.0,2592000.0,Belanja mingguan,-
+2026-10-26,Ayam Fillet,Terpakai,5.84,280300.0,Pemakaian harian,-
+2026-10-26,Buncis,Masuk,12.0,192000.0,Belanja mingguan,-
+2026-10-26,Buncis,Terpakai,1.13,18100.0,Pemakaian harian,-
+2026-10-26,Kentang,Masuk,36.0,648000.0,Belanja mingguan,-
+2026-10-26,Kentang,Terpakai,3.92,70600.0,Pemakaian harian,-
+2026-10-26,Tomat,Masuk,8.5,127500.0,Belanja mingguan,-
+2026-10-26,Tomat,Terpakai,0.79,11800.0,Pemakaian harian,-
+2026-10-26,Wortel,Masuk,9.5,133000.0,Belanja mingguan,-
+2026-10-26,Wortel,Rusak,0.11,1500.0,Busuk/lewat umur simpan,-
+2026-10-26,Wortel,Terpakai,0.96,13400.0,Pemakaian harian,-
+2026-10-27,Ayam Fillet,Terpakai,7.89,378700.0,Pemakaian harian,-
+2026-10-27,Buncis,Terpakai,1.5,24000.0,Pemakaian harian,konversi gram->kg
+2026-10-27,Kentang,Rusak,0.4,7200.0,Busuk/lewat umur simpan,-
+2026-10-27,Kentang,Terpakai,5.0,90000.0,Pemakaian harian,-
+2026-10-27,Tomat,Terpakai,1.04,15600.0,Pemakaian harian,-
+2026-10-27,Wortel,Rusak,0.05,700.0,Busuk/lewat umur simpan,-
+2026-10-27,Wortel,Terpakai,1.34,18800.0,Pemakaian harian,-
+2026-10-28,Ayam Fillet,Terpakai,7.15,343200.0,Pemakaian harian,-
+2026-10-28,Buncis,Terpakai,1.43,22900.0,Pemakaian harian,-
+2026-10-28,Kentang,Rusak,0.19,3400.0,Busuk/lewat umur simpan,-
+2026-10-28,Kentang,Terpakai,4.66,83900.0,Pemakaian harian,-
+2026-10-28,Tomat,Terpakai,0.9,13500.0,Pemakaian harian,-
+2026-10-28,Wortel,Rusak,0.41,5700.0,Busuk/lewat umur simpan,-
+2026-10-28,Wortel,Terpakai,1.19,16700.0,Pemakaian harian,-
+2026-10-29,Ayam Fillet,Terpakai,8.33,399800.0,Pemakaian harian,-
+2026-10-29,Buncis,Terpakai,1.57,25100.0,Pemakaian harian,-
+2026-10-29,Kentang,Rusak,0.34,6100.0,Busuk/lewat umur simpan,-
+2026-10-29,Kentang,Terpakai,5.38,96800.0,Pemakaian harian,-
+2026-10-29,Tomat,Terpakai,1.11,16600.0,Pemakaian harian,imputasi dari resep
+2026-10-29,Wortel,Terpakai,1.4,19600.0,Pemakaian harian,-
+2026-10-30,Ayam Fillet,Terpakai,9.9,475200.0,Pemakaian harian,-
+2026-10-30,Buncis,Rusak,0.21,3400.0,Busuk/lewat umur simpan,-
+2026-10-30,Buncis,Terpakai,1.94,31000.0,Pemakaian harian,-
+2026-10-30,Kentang,Terpakai,6.43,115700.0,Pemakaian harian,-
+2026-10-30,Tomat,Rusak,0.15,2200.0,Busuk/lewat umur simpan,-
+2026-10-30,Tomat,Terpakai,1.31,19600.0,Pemakaian harian,-
+2026-10-30,Wortel,Terpakai,1.63,22800.0,Pemakaian harian,-
+2026-10-31,Ayam Fillet,Terpakai,14.54,697900.0,Pemakaian harian,-
+2026-10-31,Buncis,Rusak,0.11,1800.0,Busuk/lewat umur simpan,-
+2026-10-31,Buncis,Terpakai,2.89,46200.0,Pemakaian harian,-
+2026-10-31,Kentang,Terpakai,9.67,174100.0,Pemakaian harian,-
+2026-10-31,Tomat,Rusak,0.12,1800.0,Busuk/lewat umur simpan,-
+2026-10-31,Tomat,Terpakai,1.89,28400.0,Pemakaian harian,-
+2026-10-31,Wortel,Terpakai,2.42,33900.0,Pemakaian harian,-
+2026-11-01,Ayam Fillet,Terpakai,16.25,780000.0,Pemakaian harian,-
+2026-11-01,Buncis,Masuk,5.0,84000.0,Belanja tambahan (stok habis),-
+2026-11-01,Buncis,Rusak,2.81,45000.0,Busuk/lewat umur simpan,-
+2026-11-01,Buncis,Terpakai,3.22,51500.0,Pemakaian harian,-
+2026-11-01,Kentang,Terpakai,10.55,189900.0,Pemakaian harian,-
+2026-11-01,Tomat,Masuk,3.5,55100.0,Belanja tambahan (stok habis),-
+2026-11-01,Tomat,Rusak,2.14,32100.0,Busuk/lewat umur simpan,-
+2026-11-01,Tomat,Terpakai,2.21,33200.0,Pemakaian harian,-
+2026-11-01,Wortel,Terpakai,2.68,37500.0,Pemakaian harian,-
+2026-11-02,Ayam Fillet,Masuk,64.0,3072000.0,Belanja mingguan,-
+2026-11-02,Ayam Fillet,Terpakai,9.91,475700.0,Pemakaian harian,-
+2026-11-02,Buncis,Masuk,12.5,200000.0,Belanja mingguan,-
+2026-11-02,Buncis,Terpakai,1.91,30600.0,Pemakaian harian,-
+2026-11-02,Kentang,Masuk,42.0,756000.0,Belanja mingguan,-
+2026-11-02,Kentang,Terpakai,6.46,116300.0,Pemakaian harian,-
+2026-11-02,Tomat,Masuk,7.5,112500.0,Belanja mingguan,-
+2026-11-02,Tomat,Terpakai,1.33,20000.0,Pemakaian harian,-
+2026-11-02,Wortel,Masuk,11.5,161000.0,Belanja mingguan,-
+2026-11-02,Wortel,Rusak,0.01,100.0,Busuk/lewat umur simpan,-
+2026-11-02,Wortel,Terpakai,1.68,23500.0,Pemakaian harian,-
+2026-11-03,Ayam Fillet,Terpakai,5.95,285600.0,Pemakaian harian,-
+2026-11-03,Buncis,Terpakai,1.14,18200.0,Pemakaian harian,-
+2026-11-03,Kentang,Terpakai,3.87,69700.0,Pemakaian harian,-
+2026-11-03,Tomat,Terpakai,0.76,11400.0,Pemakaian harian,-
+2026-11-03,Wortel,Terpakai,0.96,13400.0,Pemakaian harian,-
+2026-11-04,Ayam Fillet,Terpakai,5.52,265000.0,Pemakaian harian,-
+2026-11-04,Buncis,Terpakai,1.1,17600.0,Pemakaian harian,-
+2026-11-04,Kentang,Terpakai,3.65,65700.0,Pemakaian harian,-
+2026-11-04,Tomat,Terpakai,0.78,11700.0,Pemakaian harian,-
+2026-11-04,Wortel,Terpakai,0.95,13300.0,Pemakaian harian,-
+2026-11-05,Ayam Fillet,Terpakai,7.29,349900.0,Pemakaian harian,-
+2026-11-05,Buncis,Terpakai,1.39,22200.0,Pemakaian harian,-
+2026-11-05,Kentang,Terpakai,4.85,87300.0,Pemakaian harian,-
+2026-11-05,Tomat,Terpakai,0.99,14800.0,Pemakaian harian,-
+2026-11-05,Wortel,Terpakai,1.21,16900.0,Pemakaian harian,-
+2026-11-06,Ayam Fillet,Terpakai,8.05,386400.0,Pemakaian harian,-
+2026-11-06,Buncis,Rusak,0.12,1900.0,Busuk/lewat umur simpan,konversi gram->kg
+2026-11-06,Buncis,Terpakai,1.56,25000.0,Pemakaian harian,-
+2026-11-06,Kentang,Terpakai,5.21,93800.0,Pemakaian harian,-
+2026-11-06,Tomat,Rusak,0.14,2100.0,Busuk/lewat umur simpan,-
+2026-11-06,Tomat,Terpakai,1.1,16500.0,Pemakaian harian,-
+2026-11-06,Wortel,Terpakai,1.32,18500.0,Pemakaian harian,-
+2026-11-07,Ayam Fillet,Terpakai,10.27,493000.0,Pemakaian harian,-
+2026-11-07,Buncis,Rusak,0.21,3400.0,Busuk/lewat umur simpan,-
+2026-11-07,Buncis,Terpakai,2.03,32500.0,Pemakaian harian,-
+2026-11-07,Kentang,Terpakai,6.6,118800.0,Pemakaian harian,-
+2026-11-07,Tomat,Rusak,0.1,1500.0,Busuk/lewat umur simpan,-
+2026-11-07,Tomat,Terpakai,1.46,21900.0,Pemakaian harian,-
+2026-11-07,Wortel,Terpakai,1.67,23400.0,Pemakaian harian,-
+2026-11-08,Ayam Fillet,Terpakai,16.74,803500.0,Pemakaian harian,-
+2026-11-08,Buncis,Masuk,5.0,84000.0,Belanja tambahan (stok habis),-
+2026-11-08,Buncis,Rusak,4.82,77100.0,Busuk/lewat umur simpan,-
+2026-11-08,Buncis,Terpakai,3.34,53400.0,Pemakaian harian,-
+2026-11-08,Kentang,Terpakai,11.23,202100.0,Pemakaian harian,-
+2026-11-08,Tomat,Masuk,3.5,55100.0,Belanja tambahan (stok habis),-
+2026-11-08,Tomat,Rusak,2.13,32000.0,Busuk/lewat umur simpan,-
+2026-11-08,Tomat,Terpakai,2.39,35800.0,Pemakaian harian,-
+2026-11-08,Wortel,Terpakai,2.87,40200.0,Pemakaian harian,imputasi dari resep
+2026-11-09,Ayam Fillet,Masuk,65.0,3120000.0,Belanja mingguan,-
+2026-11-09,Ayam Fillet,Terpakai,3.59,172300.0,Pemakaian harian,-
+2026-11-09,Buncis,Masuk,12.5,200000.0,Belanja mingguan,-
+2026-11-09,Buncis,Terpakai,0.7,11200.0,Pemakaian harian,-
+2026-11-09,Kentang,Masuk,39.0,702000.0,Belanja mingguan,-
+2026-11-09,Kentang,Terpakai,2.4,43200.0,Pemakaian harian,-
+2026-11-09,Tomat,Masuk,8.5,127500.0,Belanja mingguan,-
+2026-11-09,Tomat,Terpakai,0.48,7200.0,Pemakaian harian,-
+2026-11-09,Wortel,Masuk,9.5,133000.0,Belanja mingguan,-
+2026-11-09,Wortel,Rusak,0.02,300.0,Busuk/lewat umur simpan,-
+2026-11-09,Wortel,Terpakai,0.59,8300.0,Pemakaian harian,-
+2026-11-10,Ayam Fillet,Terpakai,4.87,233800.0,Pemakaian harian,-
+2026-11-10,Buncis,Terpakai,0.99,15800.0,Pemakaian harian,-
+2026-11-10,Kentang,Rusak,0.02,400.0,Busuk/lewat umur simpan,-
+2026-11-10,Kentang,Terpakai,3.3,59400.0,Pemakaian harian,-
+2026-11-10,Tomat,Terpakai,0.64,9600.0,Pemakaian harian,-
+2026-11-10,Wortel,Rusak,0.01,100.0,Busuk/lewat umur simpan,-
+2026-11-10,Wortel,Terpakai,0.8,11200.0,Pemakaian harian,-
+2026-11-11,Ayam Fillet,Terpakai,6.23,299000.0,Pemakaian harian,-
+2026-11-11,Buncis,Terpakai,1.25,20000.0,Pemakaian harian,-
+2026-11-11,Kentang,Terpakai,4.15,74700.0,Pemakaian harian,-
+2026-11-11,Tomat,Terpakai,0.86,12900.0,Pemakaian harian,-
+2026-11-11,Wortel,Terpakai,1.06,14800.0,Pemakaian harian,-
+2026-11-12,Ayam Fillet,Terpakai,9.85,472800.0,Pemakaian harian,-
+2026-11-12,Buncis,Terpakai,1.94,31000.0,Pemakaian harian,-
+2026-11-12,Kentang,Terpakai,6.55,117900.0,Pemakaian harian,-
+2026-11-12,Tomat,Terpakai,1.36,20400.0,Pemakaian harian,-
+2026-11-12,Wortel,Terpakai,1.72,24100.0,Pemakaian harian,konversi gram->kg
+2026-11-13,Ayam Fillet,Terpakai,5.34,256300.0,Pemakaian harian,-
+2026-11-13,Buncis,Rusak,0.2,3200.0,Busuk/lewat umur simpan,-
+2026-11-13,Buncis,Terpakai,1.07,17100.0,Pemakaian harian,-
+2026-11-13,Kentang,Terpakai,3.58,64400.0,Pemakaian harian,-
+2026-11-13,Tomat,Rusak,0.12,1800.0,Busuk/lewat umur simpan,-
+2026-11-13,Tomat,Terpakai,0.74,11100.0,Pemakaian harian,imputasi dari resep
+2026-11-13,Wortel,Terpakai,0.9,12600.0,Pemakaian harian,-
+2026-11-14,Ayam Fillet,Terpakai,10.99,527500.0,Pemakaian harian,-
+2026-11-14,Buncis,Rusak,0.13,2100.0,Busuk/lewat umur simpan,-
+2026-11-14,Buncis,Terpakai,2.11,33800.0,Pemakaian harian,-
+2026-11-14,Kentang,Terpakai,7.55,135900.0,Pemakaian harian,-
+2026-11-14,Tomat,Rusak,0.06,900.0,Busuk/lewat umur simpan,-
+2026-11-14,Tomat,Terpakai,1.46,21900.0,Pemakaian harian,-
+2026-11-14,Wortel,Terpakai,1.83,25600.0,Pemakaian harian,-
+2026-11-15,Ayam Fillet,Terpakai,10.62,509800.0,Pemakaian harian,-
+2026-11-15,Buncis,Masuk,3.5,58800.0,Belanja tambahan (stok habis),-
+2026-11-15,Buncis,Rusak,5.77,92300.0,Busuk/lewat umur simpan,-
+2026-11-15,Buncis,Terpakai,2.1,33600.0,Pemakaian harian,-
+2026-11-15,Kentang,Terpakai,7.22,130000.0,Pemakaian harian,-
+2026-11-15,Tomat,Masuk,2.5,39400.0,Belanja tambahan (stok habis),-
+2026-11-15,Tomat,Rusak,3.88,58200.0,Busuk/lewat umur simpan,-
+2026-11-15,Tomat,Terpakai,1.43,21400.0,Pemakaian harian,-
+2026-11-15,Wortel,Terpakai,1.78,24900.0,Pemakaian harian,-
+2026-11-16,Ayam Fillet,Masuk,59.0,2832000.0,Belanja mingguan,-
+2026-11-16,Ayam Fillet,Terpakai,4.38,210200.0,Pemakaian harian,-
+2026-11-16,Buncis,Masuk,11.5,184000.0,Belanja mingguan,-
+2026-11-16,Buncis,Terpakai,0.81,13000.0,Pemakaian harian,konversi gram->kg
+2026-11-16,Kentang,Masuk,41.0,738000.0,Belanja mingguan,-
+2026-11-16,Kentang,Terpakai,2.89,52000.0,Pemakaian harian,-
+2026-11-16,Tomat,Masuk,7.5,112500.0,Belanja mingguan,-
+2026-11-16,Tomat,Terpakai,0.6,9000.0,Pemakaian harian,-
+2026-11-16,Wortel,Masuk,11.0,154000.0,Belanja mingguan,-
+2026-11-16,Wortel,Rusak,0.02,300.0,Busuk/lewat umur simpan,-
+2026-11-16,Wortel,Terpakai,0.74,10400.0,Pemakaian harian,-
+2026-11-17,Ayam Fillet,Terpakai,5.0,240000.0,Pemakaian harian,-
+2026-11-17,Buncis,Terpakai,0.99,15800.0,Pemakaian harian,imputasi dari resep
+2026-11-17,Kentang,Rusak,0.13,2300.0,Busuk/lewat umur simpan,-
+2026-11-17,Kentang,Terpakai,3.45,62100.0,Pemakaian harian,-
+2026-11-17,Tomat,Terpakai,0.73,11000.0,Pemakaian harian,-
+2026-11-17,Wortel,Rusak,0.02,300.0,Busuk/lewat umur simpan,-
+2026-11-17,Wortel,Terpakai,0.86,12000.0,Pemakaian harian,-
+2026-11-18,Ayam Fillet,Terpakai,6.01,288500.0,Pemakaian harian,-
+2026-11-18,Buncis,Terpakai,1.14,18200.0,Pemakaian harian,-
+2026-11-18,Kentang,Rusak,0.06,1100.0,Busuk/lewat umur simpan,-
+2026-11-18,Kentang,Terpakai,4.01,72200.0,Pemakaian harian,-
+2026-11-18,Tomat,Terpakai,0.83,12400.0,Pemakaian harian,-
+2026-11-18,Wortel,Rusak,0.14,2000.0,Busuk/lewat umur simpan,-
+2026-11-18,Wortel,Terpakai,1.03,14400.0,Pemakaian harian,-
+2026-11-19,Ayam Fillet,Terpakai,7.45,357600.0,Pemakaian harian,-
+2026-11-19,Buncis,Terpakai,1.47,23500.0,Pemakaian harian,-
+2026-11-19,Kentang,Terpakai,4.98,89600.0,Pemakaian harian,-
+2026-11-19,Tomat,Terpakai,1.0,15000.0,Pemakaian harian,-
+2026-11-19,Wortel,Terpakai,1.28,17900.0,Pemakaian harian,-
+2026-11-20,Ayam Fillet,Terpakai,9.03,433400.0,Pemakaian harian,-
+2026-11-20,Buncis,Rusak,0.33,5300.0,Busuk/lewat umur simpan,-
+2026-11-20,Buncis,Terpakai,1.74,27800.0,Pemakaian harian,-
+2026-11-20,Kentang,Terpakai,5.9,106200.0,Pemakaian harian,-
+2026-11-20,Tomat,Rusak,0.08,1200.0,Busuk/lewat umur simpan,-
+2026-11-20,Tomat,Terpakai,1.31,19600.0,Pemakaian harian,-
+2026-11-20,Wortel,Terpakai,1.53,21400.0,Pemakaian harian,-
+2026-11-21,Ayam Fillet,Terpakai,11.81,566900.0,Pemakaian harian,-
+2026-11-21,Buncis,Rusak,0.07,1100.0,Busuk/lewat umur simpan,-
+2026-11-21,Buncis,Terpakai,2.26,36200.0,Pemakaian harian,-
+2026-11-21,Kentang,Terpakai,7.82,140800.0,Pemakaian harian,-
+2026-11-21,Tomat,Rusak,0.07,1000.0,Busuk/lewat umur simpan,-
+2026-11-21,Tomat,Terpakai,1.69,25400.0,Pemakaian harian,-
+2026-11-21,Wortel,Terpakai,2.01,28100.0,Pemakaian harian,-
+2026-11-22,Ayam Fillet,Terpakai,7.83,375800.0,Pemakaian harian,-
+2026-11-22,Buncis,Masuk,3.0,50400.0,Belanja tambahan (stok habis),-
+2026-11-22,Buncis,Rusak,4.06,65000.0,Busuk/lewat umur simpan,-
+2026-11-22,Buncis,Terpakai,1.54,24600.0,Pemakaian harian,-
+2026-11-22,Kentang,Terpakai,5.21,93800.0,Pemakaian harian,-
+2026-11-22,Tomat,Masuk,2.0,31500.0,Belanja tambahan (stok habis),-
+2026-11-22,Tomat,Rusak,2.26,33900.0,Busuk/lewat umur simpan,-
+2026-11-22,Tomat,Terpakai,0.99,14800.0,Pemakaian harian,-
+2026-11-22,Wortel,Terpakai,1.25,17500.0,Pemakaian harian,-
+2026-11-23,Ayam Fillet,Masuk,56.0,2688000.0,Belanja mingguan,-
+2026-11-23,Ayam Fillet,Terpakai,4.87,233800.0,Pemakaian harian,-
+2026-11-23,Buncis,Masuk,11.0,176000.0,Belanja mingguan,-
+2026-11-23,Buncis,Terpakai,0.89,14200.0,Pemakaian harian,-
+2026-11-23,Kentang,Masuk,35.0,630000.0,Belanja mingguan,-
+2026-11-23,Kentang,Terpakai,3.2,57600.0,Pemakaian harian,-
+2026-11-23,Tomat,Masuk,7.5,112500.0,Belanja mingguan,-
+2026-11-23,Tomat,Terpakai,0.63,9400.0,Pemakaian harian,-
+2026-11-23,Wortel,Masuk,8.0,112000.0,Belanja mingguan,-
+2026-11-23,Wortel,Rusak,0.11,1500.0,Busuk/lewat umur simpan,-
+2026-11-23,Wortel,Terpakai,0.84,11800.0,Pemakaian harian,-
+2026-11-24,Ayam Fillet,Terpakai,9.69,465100.0,Pemakaian harian,-
+2026-11-24,Buncis,Terpakai,1.9,30400.0,Pemakaian harian,-
+2026-11-24,Kentang,Rusak,0.44,7900.0,Busuk/lewat umur simpan,-
+2026-11-24,Kentang,Terpakai,6.41,115400.0,Pemakaian harian,-
+2026-11-24,Tomat,Terpakai,1.22,18300.0,Pemakaian harian,-
+2026-11-24,Wortel,Rusak,0.07,1000.0,Busuk/lewat umur simpan,konversi gram->kg
+2026-11-24,Wortel,Terpakai,1.57,22000.0,Pemakaian harian,-
+2026-11-25,Ayam Fillet,Terpakai,4.56,218900.0,Pemakaian harian,-
+2026-11-25,Buncis,Terpakai,0.88,14100.0,Pemakaian harian,-
+2026-11-25,Kentang,Rusak,0.17,3100.0,Busuk/lewat umur simpan,-
+2026-11-25,Kentang,Terpakai,2.94,52900.0,Pemakaian harian,-
+2026-11-25,Tomat,Terpakai,0.56,8400.0,Pemakaian harian,-
+2026-11-25,Wortel,Rusak,1.31,18300.0,Busuk/lewat umur simpan,-
+2026-11-25,Wortel,Terpakai,0.75,10500.0,Pemakaian harian,-
+2026-11-26,Ayam Fillet,Terpakai,9.22,442600.0,Pemakaian harian,-
+2026-11-26,Buncis,Terpakai,1.76,28200.0,Pemakaian harian,-
+2026-11-26,Kentang,Rusak,1.72,31000.0,Busuk/lewat umur simpan,-
+2026-11-26,Kentang,Terpakai,5.9,106200.0,Pemakaian harian,-
+2026-11-26,Tomat,Terpakai,1.24,18600.0,Pemakaian harian,-
+2026-11-26,Wortel,Terpakai,1.52,21300.0,Pemakaian harian,-
+2026-11-27,Ayam Fillet,Terpakai,8.01,384500.0,Pemakaian harian,-
+2026-11-27,Buncis,Rusak,0.16,2600.0,Busuk/lewat umur simpan,-
+2026-11-27,Buncis,Terpakai,1.56,25000.0,Pemakaian harian,-
+2026-11-27,Kentang,Terpakai,5.29,95200.0,Pemakaian harian,-
+2026-11-27,Tomat,Rusak,0.15,2200.0,Busuk/lewat umur simpan,-
+2026-11-27,Tomat,Terpakai,1.11,16600.0,Pemakaian harian,-
+2026-11-27,Wortel,Terpakai,1.32,18500.0,Pemakaian harian,-
+2026-11-28,Ayam Fillet,Terpakai,9.75,468000.0,Pemakaian harian,-
+2026-11-28,Buncis,Rusak,0.09,1400.0,Busuk/lewat umur simpan,-
+2026-11-28,Buncis,Terpakai,1.92,30700.0,Pemakaian harian,-
+2026-11-28,Kentang,Terpakai,6.34,114100.0,Pemakaian harian,-
+2026-11-28,Tomat,Rusak,0.13,2000.0,Busuk/lewat umur simpan,-
+2026-11-28,Tomat,Terpakai,1.29,19400.0,Pemakaian harian,-
+2026-11-28,Wortel,Terpakai,1.6,22400.0,Pemakaian harian,-
+2026-11-29,Ayam Fillet,Terpakai,12.69,609100.0,Pemakaian harian,-
+2026-11-29,Buncis,Masuk,4.0,67200.0,Belanja tambahan (stok habis),-
+2026-11-29,Buncis,Rusak,3.3,52800.0,Busuk/lewat umur simpan,-
+2026-11-29,Buncis,Terpakai,2.41,38600.0,Pemakaian harian,-
+2026-11-29,Kentang,Terpakai,8.4,151200.0,Pemakaian harian,-
+2026-11-29,Tomat,Masuk,3.0,47200.0,Belanja tambahan (stok habis),-
+2026-11-29,Tomat,Rusak,2.18,32700.0,Busuk/lewat umur simpan,-
+2026-11-29,Tomat,Terpakai,1.74,26100.0,Pemakaian harian,-
+2026-11-29,Wortel,Terpakai,2.11,29500.0,Pemakaian harian,-
+2026-11-30,Ayam Fillet,Masuk,56.0,2688000.0,Belanja mingguan,-
+2026-11-30,Ayam Fillet,Terpakai,6.78,325400.0,Pemakaian harian,-
+2026-11-30,Buncis,Masuk,11.5,184000.0,Belanja mingguan,-
+2026-11-30,Buncis,Terpakai,1.32,21100.0,Pemakaian harian,-
+2026-11-30,Kentang,Masuk,35.0,630000.0,Belanja mingguan,-
+2026-11-30,Kentang,Terpakai,4.43,79700.0,Pemakaian harian,-
+2026-11-30,Tomat,Masuk,7.5,112500.0,Belanja mingguan,-
+2026-11-30,Tomat,Terpakai,0.88,13200.0,Pemakaian harian,-
+2026-11-30,Wortel,Masuk,11.0,154000.0,Belanja mingguan,-
+2026-11-30,Wortel,Rusak,0.02,300.0,Busuk/lewat umur simpan,-
+2026-11-30,Wortel,Terpakai,1.11,15500.0,Pemakaian harian,-
