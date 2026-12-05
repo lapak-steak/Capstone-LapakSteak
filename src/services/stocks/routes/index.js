@@ -1,0 +1,50 @@
+const express = require('express');
+const { authenticate, authorize } = require('../../../middlewares/auth');
+const { requireIdempotencyKey } = require('../../../middlewares/idempotency');
+const { validate } = require('../../../middlewares/validate');
+const {
+  listBatchesQuerySchema,
+  listMutationsQuerySchema,
+  createMutationSchema,
+} = require('../validator/schema');
+const { createStockController } = require('../controller/stockController');
+
+function createStockRouter({
+  repository,
+  authenticateMiddleware = authenticate,
+  idempotencyMiddleware = requireIdempotencyKey,
+} = {}) {
+  const router = express.Router();
+  const controller = createStockController({ repository });
+
+  router.get(
+    '/stocks/batches',
+    authenticateMiddleware,
+    authorize('owner'),
+    validate(listBatchesQuerySchema, 'query'),
+    controller.listBatches,
+  );
+
+  router.get(
+    '/stocks/mutations',
+    authenticateMiddleware,
+    authorize('owner'),
+    validate(listMutationsQuerySchema, 'query'),
+    controller.listMutations,
+  );
+
+  router.post(
+    '/stocks/mutations',
+    authenticateMiddleware,
+    authorize('owner'),
+    validate(createMutationSchema, 'body'),
+    idempotencyMiddleware,
+    controller.createMutation,
+  );
+
+  return router;
+}
+
+module.exports = {
+  createStockRouter,
+};
