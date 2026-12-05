@@ -32,7 +32,11 @@ function createApp({
   checkAi,
   authenticationRepository,
   userRepository,
+  ingredientRepository,
+  stockRepository,
+  dashboardRepository,
   authenticateMiddleware,
+  idempotencyMiddleware,
   loginRateLimiter,
 } = {}) {
   const app = express();
@@ -53,7 +57,11 @@ function createApp({
     createApiV1Router({
       authenticationRepository,
       userRepository,
+      ingredientRepository,
+      stockRepository,
+      dashboardRepository,
       authenticateMiddleware,
+      idempotencyMiddleware,
       loginRateLimiter,
     }),
   );
