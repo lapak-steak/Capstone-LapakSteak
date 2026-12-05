@@ -1,6 +1,45 @@
 tanggal_belanja,hari,bahan,siklus_belanja_hari,perkiraan_pakai_besok_kg,perkiraan_pakai_siklus_kg,stok_pengaman_kg,sisa_stok_layak_kg,titik_belanja_kg,target_stok_kg,rekomendasi_beli_kg,estimasi_biaya_rp,status,stok_tercatat_kg,perlu_disortir_kg
-2026-12-01,Selasa,Ayam Fillet,3,6.38,20.41,3.53,69.39,8.53,23.94,0.0,0,Stok cukup,69.39,0.0
-2026-12-01,Selasa,Kentang,3,4.26,13.52,2.28,39.76,5.61,15.8,0.0,0,Stok cukup,39.76,0.0
-2026-12-01,Selasa,Buncis,1,1.25,1.25,0.41,11.76,1.66,1.66,0.0,0,Stok cukup,11.76,0.0
-2026-12-01,Selasa,Wortel,2,1.05,2.0,0.39,10.54,1.4,2.39,0.0,0,Stok cukup,10.54,0.0
-2026-12-01,Selasa,Tomat,1,0.84,0.84,0.27,7.91,1.1,1.1,0.0,0,Stok cukup,7.91,0.0
+2026-12-01,Selasa,Ayam Fillet,3,6.38,20.41,3.53,99.49,8.53,23.94,0.0,0,Stok cukup,99.49,0.0
+2026-12-01,Selasa,Kentang,3,4.26,13.52,2.86,64.06,5.61,16.37,0.0,0,Stok cukup,64.06,0.0
+2026-12-01,Selasa,Buncis,1,1.01,1.01,0.72,0.0,1.73,1.73,2.0,32000,Perlu belanja,-0.37,0.0
+2026-12-01,Selasa,Wortel,2,1.05,2.0,0.39,0.19,1.4,2.39,2.5,35000,Perlu belanja,0.19,0.0
+2026-12-01,Selasa,Tomat,1,0.84,0.84,4.21,0.0,5.05,5.05,5.5,82500,Perlu belanja,-11.71,0.0
+2026-12-01,Selasa,Saus BPR,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,3.0,3.0
+2026-12-01,Selasa,Saus BBQ,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,11.5,11.5
+2026-12-01,Selasa,Bawang Putih,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,2.0,2.0
+2026-12-01,Selasa,Garam,1,0.0,0.0,0.0,1.0,0.0,0.0,0.0,0,Stok cukup,1.0,0.0
+2026-12-01,Selasa,Lada Bubuk,1,0.0,0.0,0.0,0.5,0.0,0.0,0.0,0,Stok cukup,0.5,0.0
+2026-12-01,Selasa,Kaldu Bubuk,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,1.0,1.0
+2026-12-01,Selasa,Kecap Manis,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,2.0,2.0
+2026-12-01,Selasa,Minyak Goreng,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,5.0,5.0
+2026-12-01,Selasa,Margarin,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,2.0,2.0
+2026-12-01,Selasa,Bawang Bombay,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,2.0,2.0
+2026-12-01,Selasa,Roti Burger,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,2.0,2.0
+2026-12-01,Selasa,Daging Sapi Patty,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,3.0,3.0
+2026-12-01,Selasa,Selada,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,1.0,1.0
+2026-12-01,Selasa,Timun,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,2.0,2.0
+2026-12-01,Selasa,Keju,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,1.0,1.0
+2026-12-01,Selasa,Saus Burger,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,1.0,1.0
+2026-12-01,Selasa,Mayones,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,1.0,1.0
+2026-12-01,Selasa,Macaroni,1,0.0,0.0,0.0,2.0,0.0,0.0,0.0,0,Stok cukup,2.0,0.0
+2026-12-01,Selasa,Keju Cheddar,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,1.0,1.0
+2026-12-01,Selasa,Susu Cair,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,3.0,3.0
+2026-12-01,Selasa,Tepung Terigu,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,2.0,2.0
+2026-12-01,Selasa,Tepung Roti,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,1.0,1.0
+2026-12-01,Selasa,Telur,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,2.0,2.0
+2026-12-01,Selasa,Saus Keju,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,1.0,1.0
+2026-12-01,Selasa,Bubuk Kopi,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,1.0,1.0
+2026-12-01,Selasa,Susu Kental Manis,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,2.0,2.0
+2026-12-01,Selasa,Gula Pasir,1,0.0,0.0,0.0,3.0,0.0,0.0,0.0,0,Stok cukup,3.0,0.0
+2026-12-01,Selasa,Air,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,20.0,20.0
+2026-12-01,Selasa,Es Batu,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,5.0,5.0
+2026-12-01,Selasa,Sirup,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,2.0,2.0
+2026-12-01,Selasa,Teh Celup,1,0.0,0.0,0.0,0.5,0.0,0.0,0.0,0,Stok cukup,0.5,0.0
+2026-12-01,Selasa,Fanta,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,5.0,5.0
+2026-12-01,Selasa,Frestea,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,5.0,5.0
+2026-12-01,Selasa,Kunyit,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,1.0,1.0
+2026-12-01,Selasa,Jahe,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,1.0,1.0
+2026-12-01,Selasa,Asam Jawa,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,0.5,0.5
+2026-12-01,Selasa,Gula Merah,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,1.0,1.0
+2026-12-01,Selasa,Madu,1,0.0,0.0,0.0,0.5,0.0,0.0,0.0,0,Stok cukup,0.5,0.0
+2026-12-01,Selasa,Jeruk Nipis,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,2.0,2.0

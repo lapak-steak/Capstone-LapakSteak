@@ -4,3 +4,42 @@ B02,Kentang,Sayur/Umbi,kg,10,18000,15.0,"Suhu ruang, kering"
 B03,Buncis,Sayur,kg,6,16000,4.0,Chiller
 B04,Wortel,Sayur/Umbi,kg,9,14000,5.0,Chiller
 B05,Tomat,Sayur,kg,6,15000,3.0,Suhu ruang
+B06,Saus BPR,Saus,kg,30,45000,3.0,Chiller
+B07,Saus BBQ,Saus,kg,30,40000,3.0,Chiller
+B08,Bawang Putih,Bumbu,kg,20,35000,2.0,"Suhu ruang, kering"
+B09,Garam,Bumbu,kg,365,10000,1.0,"Suhu ruang, kering"
+B10,Lada Bubuk,Bumbu,kg,365,120000,0.5,"Suhu ruang, kering"
+B11,Kaldu Bubuk,Bumbu,kg,180,60000,1.0,"Suhu ruang, kering"
+B12,Kecap Manis,Bumbu,kg,180,30000,2.0,Suhu ruang
+B13,Minyak Goreng,Minyak,kg,180,20000,5.0,Suhu ruang
+B14,Margarin,Lemak,kg,90,35000,2.0,Chiller
+B15,Bawang Bombay,Sayur/Bumbu,kg,15,30000,2.0,"Suhu ruang, kering"
+B16,Roti Burger,Bakery,kg,5,40000,2.0,Suhu ruang
+B17,Daging Sapi Patty,Protein,kg,30,100000,3.0,Freezer (beku)
+B18,Selada,Sayur,kg,4,25000,1.0,Chiller
+B19,Timun,Sayur,kg,7,12000,2.0,Chiller
+B20,Keju,Produk Susu,kg,30,100000,1.0,Chiller
+B21,Saus Burger,Saus,kg,90,35000,1.0,Chiller
+B22,Mayones,Saus,kg,90,45000,1.0,Chiller
+B23,Macaroni,Pasta,kg,365,25000,2.0,"Suhu ruang, kering"
+B24,Keju Cheddar,Produk Susu,kg,30,100000,1.0,Chiller
+B25,Susu Cair,Produk Susu,kg,7,20000,3.0,Chiller
+B26,Tepung Terigu,Tepung,kg,180,12000,2.0,"Suhu ruang, kering"
+B27,Tepung Roti,Tepung,kg,180,18000,1.0,"Suhu ruang, kering"
+B28,Telur,Protein,kg,21,28000,2.0,Chiller
+B29,Saus Keju,Saus,kg,30,50000,1.0,Chiller
+B30,Bubuk Kopi,Minuman,kg,180,120000,1.0,"Suhu ruang, kering"
+B31,Susu Kental Manis,Produk Susu,kg,180,35000,2.0,Suhu ruang
+B32,Gula Pasir,Pemanis,kg,365,18000,3.0,"Suhu ruang, kering"
+B33,Air,Bahan Minuman,kg,30,1000,20.0,Suhu ruang
+B34,Es Batu,Bahan Minuman,kg,2,3000,5.0,Freezer
+B35,Sirup,Minuman,kg,180,25000,2.0,Suhu ruang
+B36,Teh Celup,Minuman,kg,365,100000,0.5,"Suhu ruang, kering"
+B37,Fanta,Minuman,pcs,180,12000,5.0,Suhu ruang
+B38,Frestea,Minuman,pcs,180,12000,5.0,Suhu ruang
+B39,Kunyit,Rempah,kg,14,20000,1.0,Chiller
+B40,Jahe,Rempah,kg,14,30000,1.0,Chiller
+B41,Asam Jawa,Rempah,kg,180,30000,0.5,"Suhu ruang, kering"
+B42,Gula Merah,Pemanis,kg,180,25000,1.0,Suhu ruang
+B43,Madu,Pemanis,kg,365,100000,0.5,Suhu ruang
+B44,Jeruk Nipis,Buah,kg,10,18000,2.0,Chiller

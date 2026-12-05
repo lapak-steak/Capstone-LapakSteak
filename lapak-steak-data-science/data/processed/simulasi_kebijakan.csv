@@ -1,11 +1,89 @@
 bahan,pola,total_beli_kg,total_pakai_kg,terbuang_kg,persen_terbuang,nilai_terbuang_rp,biaya_belanja_rp,hari_stok_kurang,total_kurang_kg,frekuensi_belanja
-Ayam Fillet,Pola saat ini (belanja mingguan),743.0,732.2,0.0,0.0,0,35664000,0,0.0,14
-Ayam Fillet,Rekomendasi harian (rumus DS),685.5,732.2,0.0,0.0,0,32904000,0,0.0,29
-Kentang,Pola saat ini (belanja mingguan),495.0,480.3,12.3,2.3,221000,8910000,0,0.0,14
-Kentang,Rekomendasi harian (rumus DS),449.5,478.8,0.0,0.0,0,8091000,2,1.6,28
-Buncis,Pola saat ini (belanja mingguan),203.0,142.0,59.8,28.0,957300,3248000,0,0.0,26
-Buncis,Rekomendasi harian (rumus DS),133.0,141.3,1.6,1.1,25300,2128000,4,0.7,83
-Wortel,Pola saat ini (belanja mingguan),130.0,122.2,7.2,5.2,101100,1820000,0,0.0,14
-Wortel,Rekomendasi harian (rumus DS),113.0,122.2,0.0,0.0,0,1582000,0,0.0,42
-Tomat,Pola saat ini (belanja mingguan),137.5,99.1,39.1,26.7,585800,2062500,0,0.0,26
-Tomat,Rekomendasi harian (rumus DS),93.0,98.8,2.5,2.4,37100,1395000,2,0.3,79
+Ayam Fillet,Pola saat ini (belanja mingguan),743.0,715.7,0.0,0.0,0,35664000,0,0.0,14
+Ayam Fillet,Rekomendasi harian (rumus DS),655.0,715.2,0.0,0.0,0,31440000,1,0.5,28
+Kentang,Pola saat ini (belanja mingguan),495.0,475.6,36.6,6.6,658400,8910000,0,0.0,14
+Kentang,Rekomendasi harian (rumus DS),431.5,475.6,4.6,0.9,83200,7767000,0,0.0,27
+Buncis,Pola saat ini (belanja mingguan),203.0,127.2,60.3,30.3,965400,3248000,5,12.6,26
+Buncis,Rekomendasi harian (rumus DS),151.5,139.0,8.2,5.5,130600,2424000,3,0.9,54
+Wortel,Pola saat ini (belanja mingguan),130.0,102.5,11.8,9.5,165800,1820000,7,15.0,14
+Wortel,Rekomendasi harian (rumus DS),131.0,117.1,8.1,6.5,114100,1834000,1,0.4,29
+Tomat,Pola saat ini (belanja mingguan),137.5,91.4,34.5,25.8,517200,2062500,10,15.0,26
+Tomat,Rekomendasi harian (rumus DS),106.5,97.8,4.5,4.4,67900,1597500,2,8.7,47
+Saus BPR,Pola saat ini (belanja mingguan),0.0,0.0,3.0,100.0,135000,0,0,0.0,0
+Saus BPR,Rekomendasi harian (rumus DS),0.0,0.0,3.0,100.0,135000,0,0,0.0,0
+Saus BBQ,Pola saat ini (belanja mingguan),0.0,0.0,11.5,100.0,460000,0,0,0.0,0
+Saus BBQ,Rekomendasi harian (rumus DS),0.0,0.0,11.5,100.0,460000,0,0,0.0,0
+Bawang Putih,Pola saat ini (belanja mingguan),0.0,0.0,2.0,100.0,70000,0,0,0.0,0
+Bawang Putih,Rekomendasi harian (rumus DS),0.0,0.0,2.0,100.0,70000,0,0,0.0,0
+Garam,Pola saat ini (belanja mingguan),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Garam,Rekomendasi harian (rumus DS),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Lada Bubuk,Pola saat ini (belanja mingguan),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Lada Bubuk,Rekomendasi harian (rumus DS),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Kaldu Bubuk,Pola saat ini (belanja mingguan),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Kaldu Bubuk,Rekomendasi harian (rumus DS),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Kecap Manis,Pola saat ini (belanja mingguan),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Kecap Manis,Rekomendasi harian (rumus DS),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Minyak Goreng,Pola saat ini (belanja mingguan),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Minyak Goreng,Rekomendasi harian (rumus DS),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Margarin,Pola saat ini (belanja mingguan),0.0,0.0,2.0,100.0,70000,0,0,0.0,0
+Margarin,Rekomendasi harian (rumus DS),0.0,0.0,2.0,100.0,70000,0,0,0.0,0
+Bawang Bombay,Pola saat ini (belanja mingguan),0.0,0.0,2.0,100.0,60000,0,0,0.0,0
+Bawang Bombay,Rekomendasi harian (rumus DS),0.0,0.0,2.0,100.0,60000,0,0,0.0,0
+Roti Burger,Pola saat ini (belanja mingguan),0.0,0.0,2.0,100.0,80000,0,0,0.0,0
+Roti Burger,Rekomendasi harian (rumus DS),0.0,0.0,2.0,100.0,80000,0,0,0.0,0
+Daging Sapi Patty,Pola saat ini (belanja mingguan),0.0,0.0,3.0,100.0,300000,0,0,0.0,0
+Daging Sapi Patty,Rekomendasi harian (rumus DS),0.0,0.0,3.0,100.0,300000,0,0,0.0,0
+Selada,Pola saat ini (belanja mingguan),0.0,0.0,1.0,100.0,25000,0,0,0.0,0
+Selada,Rekomendasi harian (rumus DS),0.0,0.0,1.0,100.0,25000,0,0,0.0,0
+Timun,Pola saat ini (belanja mingguan),0.0,0.0,2.0,100.0,24000,0,0,0.0,0
+Timun,Rekomendasi harian (rumus DS),0.0,0.0,2.0,100.0,24000,0,0,0.0,0
+Keju,Pola saat ini (belanja mingguan),0.0,0.0,1.0,100.0,100000,0,0,0.0,0
+Keju,Rekomendasi harian (rumus DS),0.0,0.0,1.0,100.0,100000,0,0,0.0,0
+Saus Burger,Pola saat ini (belanja mingguan),0.0,0.0,1.0,100.0,35000,0,0,0.0,0
+Saus Burger,Rekomendasi harian (rumus DS),0.0,0.0,1.0,100.0,35000,0,0,0.0,0
+Mayones,Pola saat ini (belanja mingguan),0.0,0.0,1.0,100.0,45000,0,0,0.0,0
+Mayones,Rekomendasi harian (rumus DS),0.0,0.0,1.0,100.0,45000,0,0,0.0,0
+Macaroni,Pola saat ini (belanja mingguan),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Macaroni,Rekomendasi harian (rumus DS),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Keju Cheddar,Pola saat ini (belanja mingguan),0.0,0.0,1.0,100.0,100000,0,0,0.0,0
+Keju Cheddar,Rekomendasi harian (rumus DS),0.0,0.0,1.0,100.0,100000,0,0,0.0,0
+Susu Cair,Pola saat ini (belanja mingguan),0.0,0.0,3.0,100.0,60000,0,0,0.0,0
+Susu Cair,Rekomendasi harian (rumus DS),0.0,0.0,3.0,100.0,60000,0,0,0.0,0
+Tepung Terigu,Pola saat ini (belanja mingguan),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Tepung Terigu,Rekomendasi harian (rumus DS),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Tepung Roti,Pola saat ini (belanja mingguan),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Tepung Roti,Rekomendasi harian (rumus DS),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Telur,Pola saat ini (belanja mingguan),0.0,0.0,2.0,100.0,56000,0,0,0.0,0
+Telur,Rekomendasi harian (rumus DS),0.0,0.0,2.0,100.0,56000,0,0,0.0,0
+Saus Keju,Pola saat ini (belanja mingguan),0.0,0.0,1.0,100.0,50000,0,0,0.0,0
+Saus Keju,Rekomendasi harian (rumus DS),0.0,0.0,1.0,100.0,50000,0,0,0.0,0
+Bubuk Kopi,Pola saat ini (belanja mingguan),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Bubuk Kopi,Rekomendasi harian (rumus DS),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Susu Kental Manis,Pola saat ini (belanja mingguan),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Susu Kental Manis,Rekomendasi harian (rumus DS),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Gula Pasir,Pola saat ini (belanja mingguan),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Gula Pasir,Rekomendasi harian (rumus DS),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Air,Pola saat ini (belanja mingguan),0.0,0.0,20.0,100.0,20000,0,0,0.0,0
+Air,Rekomendasi harian (rumus DS),0.0,0.0,20.0,100.0,20000,0,0,0.0,0
+Es Batu,Pola saat ini (belanja mingguan),0.0,0.0,5.0,100.0,15000,0,0,0.0,0
+Es Batu,Rekomendasi harian (rumus DS),0.0,0.0,5.0,100.0,15000,0,0,0.0,0
+Sirup,Pola saat ini (belanja mingguan),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Sirup,Rekomendasi harian (rumus DS),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Teh Celup,Pola saat ini (belanja mingguan),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Teh Celup,Rekomendasi harian (rumus DS),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Fanta,Pola saat ini (belanja mingguan),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Fanta,Rekomendasi harian (rumus DS),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Frestea,Pola saat ini (belanja mingguan),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Frestea,Rekomendasi harian (rumus DS),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Kunyit,Pola saat ini (belanja mingguan),0.0,0.0,1.0,100.0,20000,0,0,0.0,0
+Kunyit,Rekomendasi harian (rumus DS),0.0,0.0,1.0,100.0,20000,0,0,0.0,0
+Jahe,Pola saat ini (belanja mingguan),0.0,0.0,1.0,100.0,30000,0,0,0.0,0
+Jahe,Rekomendasi harian (rumus DS),0.0,0.0,1.0,100.0,30000,0,0,0.0,0
+Asam Jawa,Pola saat ini (belanja mingguan),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Asam Jawa,Rekomendasi harian (rumus DS),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Gula Merah,Pola saat ini (belanja mingguan),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Gula Merah,Rekomendasi harian (rumus DS),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Madu,Pola saat ini (belanja mingguan),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Madu,Rekomendasi harian (rumus DS),0.0,0.0,0.0,0.0,0,0,0,0.0,0
+Jeruk Nipis,Pola saat ini (belanja mingguan),0.0,0.0,2.0,100.0,36000,0,0,0.0,0
+Jeruk Nipis,Rekomendasi harian (rumus DS),0.0,0.0,2.0,100.0,36000,0,0,0.0,0

@@ -5,10 +5,11 @@ tanggal,bahan,jenis_mutasi,jumlah_kg,nilai_rp,keterangan,catatan_pembersihan
 2026-06-01,Buncis,Terpakai,1.08,17300.0,Pemakaian harian,-
 2026-06-01,Kentang,Masuk,32.0,576000.0,Belanja mingguan,-
 2026-06-01,Kentang,Terpakai,3.6,64800.0,Pemakaian harian,-
+2026-06-01,Saus BBQ,Masuk,8.5,120000.0,Belanja mingguan,-
 2026-06-01,Tomat,Masuk,7.5,112500.0,Belanja mingguan,-
 2026-06-01,Tomat,Terpakai,0.79,11800.0,Pemakaian harian,-
 2026-06-01,Wortel,Masuk,8.0,112000.0,Belanja mingguan,-
-2026-06-01,Wortel,Terpakai,0.91,12700.0,Pemakaian harian,imputasi dari resep
+2026-06-01,Wortel,Terpakai,,,Pemakaian harian,imputasi dari resep
 2026-06-02,Ayam Fillet,Terpakai,4.2,201600.0,Pemakaian harian,-
 2026-06-02,Buncis,Terpakai,0.86,13800.0,Pemakaian harian,-
 2026-06-02,Kentang,Terpakai,2.78,50000.0,Pemakaian harian,-
@@ -78,7 +79,7 @@ tanggal,bahan,jenis_mutasi,jumlah_kg,nilai_rp,keterangan,catatan_pembersihan
 2026-06-11,Kentang,Terpakai,7.5,135000.0,Pemakaian harian,-
 2026-06-11,Tomat,Terpakai,1.52,22800.0,Pemakaian harian,-
 2026-06-11,Wortel,Terpakai,1.95,27300.0,Pemakaian harian,-
-2026-06-12,Ayam Fillet,Terpakai,4.8,230400.0,Pemakaian harian,imputasi dari resep
+2026-06-12,Ayam Fillet,Terpakai,,,Pemakaian harian,imputasi dari resep
 2026-06-12,Buncis,Rusak,0.18,2900.0,Busuk/lewat umur simpan,-
 2026-06-12,Buncis,Terpakai,0.91,14600.0,Pemakaian harian,-
 2026-06-12,Kentang,Terpakai,3.08,55400.0,Pemakaian harian,-
@@ -111,7 +112,7 @@ tanggal,bahan,jenis_mutasi,jumlah_kg,nilai_rp,keterangan,catatan_pembersihan
 2026-06-15,Tomat,Terpakai,0.71,10600.0,Pemakaian harian,-
 2026-06-15,Wortel,Masuk,10.0,140000.0,Belanja mingguan,-
 2026-06-15,Wortel,Rusak,0.02,300.0,Busuk/lewat umur simpan,-
-2026-06-15,Wortel,Terpakai,0.89,12500.0,Pemakaian harian,imputasi dari resep
+2026-06-15,Wortel,Terpakai,,,Pemakaian harian,imputasi dari resep
 2026-06-16,Ayam Fillet,Terpakai,7.74,371500.0,Pemakaian harian,-
 2026-06-16,Buncis,Terpakai,1.56,25000.0,Pemakaian harian,-
 2026-06-16,Kentang,Rusak,0.21,3800.0,Busuk/lewat umur simpan,-
@@ -193,7 +194,7 @@ tanggal,bahan,jenis_mutasi,jumlah_kg,nilai_rp,keterangan,catatan_pembersihan
 2026-06-27,Ayam Fillet,Terpakai,15.4,739200.0,Pemakaian harian,-
 2026-06-27,Buncis,Rusak,0.2,3200.0,Busuk/lewat umur simpan,-
 2026-06-27,Buncis,Terpakai,2.91,46600.0,Pemakaian harian,konversi gram->kg
-2026-06-27,Kentang,Terpakai,9.49,170800.0,Pemakaian harian,imputasi dari resep
+2026-06-27,Kentang,Terpakai,,,Pemakaian harian,imputasi dari resep
 2026-06-27,Tomat,Rusak,0.12,1800.0,Busuk/lewat umur simpan,-
 2026-06-27,Tomat,Terpakai,1.99,29800.0,Pemakaian harian,-
 2026-06-27,Wortel,Terpakai,2.52,35300.0,Pemakaian harian,-
@@ -382,7 +383,7 @@ tanggal,bahan,jenis_mutasi,jumlah_kg,nilai_rp,keterangan,catatan_pembersihan
 2026-07-22,Buncis,Terpakai,2.13,34100.0,Pemakaian harian,-
 2026-07-22,Kentang,Rusak,0.42,7600.0,Busuk/lewat umur simpan,-
 2026-07-22,Kentang,Terpakai,7.06,127100.0,Pemakaian harian,-
-2026-07-22,Tomat,Terpakai,1.44,21600.0,Pemakaian harian,salah ketik desimal (/10)
+2026-07-22,Tomat,Terpakai,14.4,216000.0,Pemakaian harian,-
 2026-07-22,Wortel,Rusak,2.05,28700.0,Busuk/lewat umur simpan,-
 2026-07-22,Wortel,Terpakai,1.74,24400.0,Pemakaian harian,-
 2026-07-23,Ayam Fillet,Terpakai,5.88,282200.0,Pemakaian harian,-
@@ -424,7 +425,7 @@ tanggal,bahan,jenis_mutasi,jumlah_kg,nilai_rp,keterangan,catatan_pembersihan
 2026-07-27,Kentang,Masuk,36.0,648000.0,Belanja mingguan,-
 2026-07-27,Kentang,Terpakai,3.24,58300.0,Pemakaian harian,-
 2026-07-27,Tomat,Masuk,8.5,127500.0,Belanja mingguan,-
-2026-07-27,Tomat,Terpakai,0.67,10000.0,Pemakaian harian,imputasi dari resep
+2026-07-27,Tomat,Terpakai,,,Pemakaian harian,imputasi dari resep
 2026-07-27,Wortel,Masuk,10.0,140000.0,Belanja mingguan,-
 2026-07-27,Wortel,Terpakai,0.88,12300.0,Pemakaian harian,konversi gram->kg
 2026-07-28,Ayam Fillet,Terpakai,5.58,267800.0,Pemakaian harian,-
@@ -445,7 +446,7 @@ tanggal,bahan,jenis_mutasi,jumlah_kg,nilai_rp,keterangan,catatan_pembersihan
 2026-07-31,Ayam Fillet,Terpakai,7.45,357600.0,Pemakaian harian,-
 2026-07-31,Buncis,Rusak,0.23,3700.0,Busuk/lewat umur simpan,-
 2026-07-31,Buncis,Terpakai,1.45,23200.0,Pemakaian harian,-
-2026-07-31,Kentang,Terpakai,4.9,88200.0,Pemakaian harian,imputasi dari resep
+2026-07-31,Kentang,Terpakai,,,Pemakaian harian,imputasi dari resep
 2026-07-31,Tomat,Rusak,0.12,1800.0,Busuk/lewat umur simpan,-
 2026-07-31,Tomat,Terpakai,1.0,15000.0,Pemakaian harian,-
 2026-07-31,Wortel,Terpakai,1.27,17800.0,Pemakaian harian,-
@@ -501,7 +502,7 @@ tanggal,bahan,jenis_mutasi,jumlah_kg,nilai_rp,keterangan,catatan_pembersihan
 2026-08-07,Kentang,Terpakai,4.3,77400.0,Pemakaian harian,-
 2026-08-07,Tomat,Rusak,0.19,2800.0,Busuk/lewat umur simpan,-
 2026-08-07,Tomat,Terpakai,0.9,13500.0,Pemakaian harian,-
-2026-08-07,Wortel,Terpakai,1.08,15100.0,Pemakaian harian,imputasi dari resep
+2026-08-07,Wortel,Terpakai,,,Pemakaian harian,imputasi dari resep
 2026-08-08,Ayam Fillet,Terpakai,8.94,429100.0,Pemakaian harian,-
 2026-08-08,Buncis,Rusak,0.21,3400.0,Busuk/lewat umur simpan,-
 2026-08-08,Buncis,Terpakai,1.81,29000.0,Pemakaian harian,-
@@ -509,7 +510,7 @@ tanggal,bahan,jenis_mutasi,jumlah_kg,nilai_rp,keterangan,catatan_pembersihan
 2026-08-08,Tomat,Rusak,0.07,1000.0,Busuk/lewat umur simpan,konversi gram->kg
 2026-08-08,Tomat,Terpakai,1.27,19000.0,Pemakaian harian,-
 2026-08-08,Wortel,Terpakai,1.48,20700.0,Pemakaian harian,-
-2026-08-09,Ayam Fillet,Terpakai,8.77,421000.0,Pemakaian harian,imputasi dari resep
+2026-08-09,Ayam Fillet,Terpakai,,,Pemakaian harian,imputasi dari resep
 2026-08-09,Buncis,Masuk,3.0,50400.0,Belanja tambahan (stok habis),-
 2026-08-09,Buncis,Rusak,7.15,114400.0,Busuk/lewat umur simpan,-
 2026-08-09,Buncis,Terpakai,1.63,26100.0,Pemakaian harian,-
@@ -625,7 +626,7 @@ tanggal,bahan,jenis_mutasi,jumlah_kg,nilai_rp,keterangan,catatan_pembersihan
 2026-08-23,Tomat,Masuk,3.0,47200.0,Belanja tambahan (stok habis),-
 2026-08-23,Tomat,Rusak,1.89,28400.0,Busuk/lewat umur simpan,konversi gram->kg
 2026-08-23,Tomat,Terpakai,1.61,24200.0,Pemakaian harian,-
-2026-08-23,Wortel,Terpakai,1.99,27900.0,Pemakaian harian,salah ketik desimal (/10)
+2026-08-23,Wortel,Terpakai,19.9,278600.0,Pemakaian harian,-
 2026-08-24,Ayam Fillet,Masuk,51.0,2448000.0,Belanja mingguan,-
 2026-08-24,Ayam Fillet,Terpakai,4.52,217000.0,Pemakaian harian,-
 2026-08-24,Buncis,Masuk,11.5,184000.0,Belanja mingguan,-
@@ -648,8 +649,8 @@ tanggal,bahan,jenis_mutasi,jumlah_kg,nilai_rp,keterangan,catatan_pembersihan
 2026-08-26,Tomat,Terpakai,0.9,13500.0,Pemakaian harian,-
 2026-08-26,Wortel,Terpakai,1.04,14600.0,Pemakaian harian,-
 2026-08-27,Ayam Fillet,Terpakai,7.9,379200.0,Pemakaian harian,-
-2026-08-27,Buncis,Terpakai,1.58,25300.0,Pemakaian harian,salah ketik desimal (/10)
-2026-08-27,Kentang,Terpakai,5.21,93800.0,Pemakaian harian,imputasi dari resep
+2026-08-27,Buncis,Terpakai,15.8,252800.0,Pemakaian harian,-
+2026-08-27,Kentang,Terpakai,,,Pemakaian harian,imputasi dari resep
 2026-08-27,Tomat,Terpakai,0.99,14800.0,Pemakaian harian,-
 2026-08-27,Wortel,Terpakai,1.33,18600.0,Pemakaian harian,-
 2026-08-28,Ayam Fillet,Terpakai,3.28,157400.0,Pemakaian harian,-
@@ -802,7 +803,7 @@ tanggal,bahan,jenis_mutasi,jumlah_kg,nilai_rp,keterangan,catatan_pembersihan
 2026-09-17,Kentang,Terpakai,4.22,76000.0,Pemakaian harian,konversi gram->kg
 2026-09-17,Tomat,Terpakai,0.93,14000.0,Pemakaian harian,-
 2026-09-17,Wortel,Terpakai,1.09,15300.0,Pemakaian harian,-
-2026-09-18,Ayam Fillet,Terpakai,10.43,500600.0,Pemakaian harian,imputasi dari resep
+2026-09-18,Ayam Fillet,Terpakai,,,Pemakaian harian,imputasi dari resep
 2026-09-18,Buncis,Rusak,0.22,3500.0,Busuk/lewat umur simpan,-
 2026-09-18,Buncis,Terpakai,2.0,32000.0,Pemakaian harian,-
 2026-09-18,Kentang,Terpakai,6.78,122000.0,Pemakaian harian,-
@@ -896,7 +897,7 @@ tanggal,bahan,jenis_mutasi,jumlah_kg,nilai_rp,keterangan,catatan_pembersihan
 2026-09-29,Kentang,Terpakai,7.39,133000.0,Pemakaian harian,-
 2026-09-29,Tomat,Terpakai,1.5,22500.0,Pemakaian harian,-
 2026-09-29,Wortel,Rusak,0.05,700.0,Busuk/lewat umur simpan,-
-2026-09-29,Wortel,Terpakai,1.81,25300.0,Pemakaian harian,imputasi dari resep
+2026-09-29,Wortel,Terpakai,,,Pemakaian harian,imputasi dari resep
 2026-09-30,Ayam Fillet,Terpakai,5.6,268800.0,Pemakaian harian,-
 2026-09-30,Buncis,Terpakai,1.11,17800.0,Pemakaian harian,-
 2026-09-30,Kentang,Rusak,0.02,400.0,Busuk/lewat umur simpan,-
@@ -946,13 +947,13 @@ tanggal,bahan,jenis_mutasi,jumlah_kg,nilai_rp,keterangan,catatan_pembersihan
 2026-10-06,Buncis,Terpakai,1.46,23400.0,Pemakaian harian,-
 2026-10-06,Kentang,Rusak,0.27,4900.0,Busuk/lewat umur simpan,-
 2026-10-06,Kentang,Terpakai,5.0,90000.0,Pemakaian harian,-
-2026-10-06,Tomat,Terpakai,1.02,15300.0,Pemakaian harian,salah ketik desimal (/10)
+2026-10-06,Tomat,Terpakai,10.2,153000.0,Pemakaian harian,-
 2026-10-06,Wortel,Rusak,0.08,1100.0,Busuk/lewat umur simpan,-
 2026-10-06,Wortel,Terpakai,1.29,18100.0,Pemakaian harian,-
 2026-10-07,Ayam Fillet,Terpakai,7.18,344600.0,Pemakaian harian,-
 2026-10-07,Buncis,Terpakai,1.39,22200.0,Pemakaian harian,-
 2026-10-07,Kentang,Rusak,0.19,3400.0,Busuk/lewat umur simpan,-
-2026-10-07,Kentang,Terpakai,4.7,84600.0,Pemakaian harian,imputasi dari resep
+2026-10-07,Kentang,Terpakai,,,Pemakaian harian,imputasi dari resep
 2026-10-07,Tomat,Terpakai,0.91,13600.0,Pemakaian harian,-
 2026-10-07,Wortel,Rusak,1.18,16500.0,Busuk/lewat umur simpan,-
 2026-10-07,Wortel,Terpakai,1.17,16400.0,Pemakaian harian,-
@@ -1004,7 +1005,7 @@ tanggal,bahan,jenis_mutasi,jumlah_kg,nilai_rp,keterangan,catatan_pembersihan
 2026-10-13,Wortel,Rusak,0.08,1100.0,Busuk/lewat umur simpan,-
 2026-10-13,Wortel,Terpakai,1.04,14600.0,Pemakaian harian,-
 2026-10-14,Ayam Fillet,Terpakai,5.74,275500.0,Pemakaian harian,-
-2026-10-14,Buncis,Terpakai,1.1,17600.0,Pemakaian harian,imputasi dari resep
+2026-10-14,Buncis,Terpakai,,,Pemakaian harian,imputasi dari resep
 2026-10-14,Kentang,Rusak,0.08,1400.0,Busuk/lewat umur simpan,-
 2026-10-14,Kentang,Terpakai,3.77,67900.0,Pemakaian harian,-
 2026-10-14,Tomat,Terpakai,0.8,12000.0,Pemakaian harian,-
@@ -1076,7 +1077,7 @@ tanggal,bahan,jenis_mutasi,jumlah_kg,nilai_rp,keterangan,catatan_pembersihan
 2026-10-23,Tomat,Rusak,0.13,2000.0,Busuk/lewat umur simpan,-
 2026-10-23,Tomat,Terpakai,0.89,13400.0,Pemakaian harian,-
 2026-10-23,Wortel,Terpakai,1.05,14700.0,Pemakaian harian,-
-2026-10-24,Ayam Fillet,Terpakai,6.1,292800.0,Pemakaian harian,imputasi dari resep
+2026-10-24,Ayam Fillet,Terpakai,,,Pemakaian harian,imputasi dari resep
 2026-10-24,Buncis,Rusak,0.14,2200.0,Busuk/lewat umur simpan,-
 2026-10-24,Buncis,Terpakai,0.98,15700.0,Pemakaian harian,-
 2026-10-24,Kentang,Terpakai,3.2,57600.0,Pemakaian harian,-
@@ -1121,7 +1122,7 @@ tanggal,bahan,jenis_mutasi,jumlah_kg,nilai_rp,keterangan,catatan_pembersihan
 2026-10-29,Buncis,Terpakai,1.57,25100.0,Pemakaian harian,-
 2026-10-29,Kentang,Rusak,0.34,6100.0,Busuk/lewat umur simpan,-
 2026-10-29,Kentang,Terpakai,5.38,96800.0,Pemakaian harian,-
-2026-10-29,Tomat,Terpakai,1.11,16600.0,Pemakaian harian,imputasi dari resep
+2026-10-29,Tomat,Terpakai,,,Pemakaian harian,imputasi dari resep
 2026-10-29,Wortel,Terpakai,1.4,19600.0,Pemakaian harian,-
 2026-10-30,Ayam Fillet,Terpakai,9.9,475200.0,Pemakaian harian,-
 2026-10-30,Buncis,Rusak,0.21,3400.0,Busuk/lewat umur simpan,-
@@ -1194,7 +1195,7 @@ tanggal,bahan,jenis_mutasi,jumlah_kg,nilai_rp,keterangan,catatan_pembersihan
 2026-11-08,Tomat,Masuk,3.5,55100.0,Belanja tambahan (stok habis),-
 2026-11-08,Tomat,Rusak,2.13,32000.0,Busuk/lewat umur simpan,-
 2026-11-08,Tomat,Terpakai,2.39,35800.0,Pemakaian harian,-
-2026-11-08,Wortel,Terpakai,2.87,40200.0,Pemakaian harian,imputasi dari resep
+2026-11-08,Wortel,Terpakai,,,Pemakaian harian,imputasi dari resep
 2026-11-09,Ayam Fillet,Masuk,65.0,3120000.0,Belanja mingguan,-
 2026-11-09,Ayam Fillet,Terpakai,3.59,172300.0,Pemakaian harian,-
 2026-11-09,Buncis,Masuk,12.5,200000.0,Belanja mingguan,-
@@ -1228,7 +1229,7 @@ tanggal,bahan,jenis_mutasi,jumlah_kg,nilai_rp,keterangan,catatan_pembersihan
 2026-11-13,Buncis,Terpakai,1.07,17100.0,Pemakaian harian,-
 2026-11-13,Kentang,Terpakai,3.58,64400.0,Pemakaian harian,-
 2026-11-13,Tomat,Rusak,0.12,1800.0,Busuk/lewat umur simpan,-
-2026-11-13,Tomat,Terpakai,0.74,11100.0,Pemakaian harian,imputasi dari resep
+2026-11-13,Tomat,Terpakai,,,Pemakaian harian,imputasi dari resep
 2026-11-13,Wortel,Terpakai,0.9,12600.0,Pemakaian harian,-
 2026-11-14,Ayam Fillet,Terpakai,10.99,527500.0,Pemakaian harian,-
 2026-11-14,Buncis,Rusak,0.13,2100.0,Busuk/lewat umur simpan,-
@@ -1258,7 +1259,7 @@ tanggal,bahan,jenis_mutasi,jumlah_kg,nilai_rp,keterangan,catatan_pembersihan
 2026-11-16,Wortel,Rusak,0.02,300.0,Busuk/lewat umur simpan,-
 2026-11-16,Wortel,Terpakai,0.74,10400.0,Pemakaian harian,-
 2026-11-17,Ayam Fillet,Terpakai,5.0,240000.0,Pemakaian harian,-
-2026-11-17,Buncis,Terpakai,0.99,15800.0,Pemakaian harian,imputasi dari resep
+2026-11-17,Buncis,Terpakai,,,Pemakaian harian,imputasi dari resep
 2026-11-17,Kentang,Rusak,0.13,2300.0,Busuk/lewat umur simpan,-
 2026-11-17,Kentang,Terpakai,3.45,62100.0,Pemakaian harian,-
 2026-11-17,Tomat,Terpakai,0.73,11000.0,Pemakaian harian,-

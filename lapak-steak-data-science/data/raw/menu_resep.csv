@@ -1,26 +1,17 @@
 menu,bahan,kebutuhan_kg_per_porsi,harga_menu
-Chicken Steak Original,Ayam Fillet,0.15,22000
-Chicken Steak Blackpepper,Ayam Fillet,0.15,25000
-Chicken Steak BBQ,Ayam Fillet,0.15,25000
-Chicken Steak Mushroom,Ayam Fillet,0.15,27000
-Crispy Chicken Steak,Ayam Fillet,0.16,25000
-Chicken Steak Original,Kentang,0.1,22000
-Chicken Steak Blackpepper,Kentang,0.1,25000
-Chicken Steak BBQ,Kentang,0.1,25000
-Chicken Steak Mushroom,Kentang,0.1,27000
-Crispy Chicken Steak,Kentang,0.1,25000
-Chicken Steak Original,Buncis,0.03,22000
-Chicken Steak Blackpepper,Buncis,0.03,25000
-Chicken Steak BBQ,Buncis,0.03,25000
-Chicken Steak Mushroom,Buncis,0.035,27000
-Crispy Chicken Steak,Buncis,0.025,25000
-Chicken Steak Original,Wortel,0.025,22000
-Chicken Steak Blackpepper,Wortel,0.025,25000
-Chicken Steak BBQ,Wortel,0.025,25000
-Chicken Steak Mushroom,Wortel,0.02,27000
-Crispy Chicken Steak,Wortel,0.03,25000
-Chicken Steak Original,Tomat,0.02,22000
-Chicken Steak Blackpepper,Tomat,0.02,25000
-Chicken Steak BBQ,Tomat,0.03,25000
-Chicken Steak Mushroom,Tomat,0.01,27000
-Crispy Chicken Steak,Tomat,0.02,25000
+Chicken Steak Single BPR,"Ayam Fillet,Kentang,Buncis,Wortel,Tomat,Saus BPR,Bawang Putih,Garam,Lada Bubuk,Kaldu Bubuk,Kecap Manis,Minyak Goreng,Margarin,Bawang Bombay","0.15,0.1,0.03,0.025,0.02,0.01,0.005,0.002,0.001,0.002,0.005,0.02,0.01,0.01",20000
+Chicken Steak Single BBQ PDS,"Ayam Fillet,Kentang,Buncis,Wortel,Tomat,Saus BBQ,Bawang Putih,Garam,Lada Bubuk,Kaldu Bubuk,Kecap Manis,Minyak Goreng,Margarin,Bawang Bombay","0.15,0.1,0.03,0.025,0.02,0.01,0.005,0.002,0.001,0.002,0.005,0.02,0.01,0.01",20000
+Chicken Steak Single BBQ,"Ayam Fillet,Kentang,Buncis,Wortel,Tomat,Saus BBQ,Bawang Putih,Garam,Lada Bubuk,Kaldu Bubuk,Kecap Manis,Minyak Goreng,Margarin,Bawang Bombay","0.15,0.1,0.03,0.025,0.02,0.01,0.005,0.002,0.001,0.002,0.005,0.02,0.01,0.01",20000
+Chicken Steak Double BPR,"Ayam Fillet,Kentang,Buncis,Wortel,Tomat,Saus BPR,Bawang Putih,Garam,Lada Bubuk,Kaldu Bubuk,Kecap Manis,Minyak Goreng,Margarin,Bawang Bombay","0.3,0.15,0.04,0.03,0.025,0.015,0.008,0.003,0.002,0.003,0.008,0.03,0.015,0.015",28000
+Chicken Steak Double BBQ PDS,"Ayam Fillet,Kentang,Buncis,Wortel,Tomat,Saus BBQ,Bawang Putih,Garam,Lada Bubuk,Kaldu Bubuk,Kecap Manis,Minyak Goreng,Margarin,Bawang Bombay","0.3,0.15,0.04,0.03,0.025,0.015,0.008,0.003,0.002,0.003,0.008,0.03,0.015,0.015",28000
+Chicken Steak Double BBQ,"Ayam Fillet,Kentang,Buncis,Wortel,Tomat,Saus BBQ,Bawang Putih,Garam,Lada Bubuk,Kaldu Bubuk,Kecap Manis,Minyak Goreng,Margarin,Bawang Bombay","0.3,0.15,0.04,0.03,0.025,0.015,0.008,0.003,0.002,0.003,0.008,0.03,0.015,0.015",28000
+Burger Lapak Spesial,"Roti Burger,Daging Sapi Patty,Selada,Tomat,Timun,Keju,Saus Burger,Mayones,Margarin","0.08,0.1,0.015,0.02,0.015,0.02,0.015,0.01,0.005",25000
+Chicken Crispy Mac & Cheese,"Ayam Fillet,Macaroni,Keju Cheddar,Susu Cair,Tepung Terigu,Tepung Roti,Telur,Margarin,Saus Keju","0.15,0.08,0.035,0.08,0.025,0.02,0.03,0.01,0.025",20000
+Es Kopi Susu,"Bubuk Kopi,Susu Kental Manis,Susu Cair,Gula Pasir,Air,Es Batu","0.018,0.025,0.1,0.015,0.12,0.12",10000
+Es Milo,"Bubuk Milo, Susu Kental Manis, Air, Es Batu","0.02,0.025,0.12,0.12",10000
+Es Sirup,"Sirup,Air,Gula Pasir,Es Batu","0.03,0.2,0.01,0.12",10000
+Es Teh,"Teh Celup,Gula Pasir,Air,Es Batu","0.003,0.015,0.2,0.12",5000
+Fanta,"Fanta,Es Batu","0.25,0.1",5000
+Frestea,"Frestea,Es Batu","0.35,0.1",6000
+Jamu Segar Waras,"Kunyit,Jahe,Asam Jawa,Gula Merah,Madu,Air","0.025,0.01,0.008,0.02,0.01,0.2",10000
+Jeruk Nipis,"Jeruk Nipis,Gula Pasir,Air,Es Batu","0.04,0.02,0.2,0.12",6000

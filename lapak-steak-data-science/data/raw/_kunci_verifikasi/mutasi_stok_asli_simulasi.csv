@@ -4,6 +4,7 @@ tanggal,bahan,jenis_mutasi,jumlah,harga_total,keterangan,satuan
 2026-06-01,Buncis,Masuk,10.5,168000.0,Belanja mingguan,kg
 2026-06-01,Wortel,Masuk,8.0,112000.0,Belanja mingguan,kg
 2026-06-01,Tomat,Masuk,7.5,112500.0,Belanja mingguan,kg
+2026-06-01,Saus BBQ,Masuk,8.5,120000,Belanja mingguan,kg
 2026-06-01,Ayam Fillet,Terpakai,5.4,,Pemakaian harian,kg
 2026-06-01,Kentang,Terpakai,3.6,,Pemakaian harian,kg
 2026-06-01,Buncis,Terpakai,1.08,,Pemakaian harian,kg
