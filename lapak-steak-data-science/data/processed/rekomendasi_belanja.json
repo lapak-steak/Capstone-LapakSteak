@@ -749,6 +749,23 @@
       "status": "Stok cukup",
       "stok_tercatat_kg": 2.0,
       "perlu_disortir_kg": 2.0
+    },
+    {
+      "tanggal_belanja": "2026-12-01",
+      "hari": "Selasa",
+      "bahan": "Bubuk Milo",
+      "siklus_belanja_hari": 1,
+      "perkiraan_pakai_besok_kg": 0.0,
+      "perkiraan_pakai_siklus_kg": 0.0,
+      "stok_pengaman_kg": 0.0,
+      "sisa_stok_layak_kg": 0.0,
+      "titik_belanja_kg": 0.0,
+      "target_stok_kg": 0.0,
+      "rekomendasi_beli_kg": 0.0,
+      "estimasi_biaya_rp": 0,
+      "status": "Stok cukup",
+      "stok_tercatat_kg": 4.0,
+      "perlu_disortir_kg": 4.0
     }
   ]
 }
