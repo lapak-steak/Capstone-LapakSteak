@@ -5,6 +5,7 @@ const { createUserRouter } = require('../services/users/routes');
 const { createIngredientRouter } = require('../services/ingredients/routes');
 const { createStockRouter } = require('../services/stocks/routes');
 const { createDashboardRouter } = require('../services/dashboard/routes');
+const { createAiRouter } = require('../services/ai/routes');
 
 function createApiV1Router({
   authenticationRepository,
@@ -12,9 +13,19 @@ function createApiV1Router({
   ingredientRepository,
   stockRepository,
   dashboardRepository,
+  aiRepository,
+  aiClient,
   authenticateMiddleware,
   idempotencyMiddleware,
   loginRateLimiter,
+  aiRateLimiter,
+  aiScheduleDays,
+  aiCooldownMinutes,
+  aiNowFn,
+  checkStreamlit,
+  streamlitBaseUrl,
+  dsTokenSecret,
+  dsTokenTtlSeconds,
 } = {}) {
   const router = express.Router();
 
@@ -49,6 +60,21 @@ function createApiV1Router({
     createDashboardRouter({
       repository: dashboardRepository,
       authenticateMiddleware,
+      checkStreamlit,
+      streamlitBaseUrl,
+      dsTokenSecret,
+      dsTokenTtlSeconds,
+    }),
+  );
+  router.use(
+    createAiRouter({
+      repository: aiRepository,
+      aiClient,
+      authenticateMiddleware,
+      aiRateLimiter,
+      scheduleDays: aiScheduleDays,
+      cooldownMinutes: aiCooldownMinutes,
+      nowFn: aiNowFn,
     }),
   );
 

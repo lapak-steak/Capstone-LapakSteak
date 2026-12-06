@@ -30,14 +30,24 @@ function createCorsOptions() {
 function createApp({
   checkDb,
   checkAi,
+  checkStreamlit,
   authenticationRepository,
   userRepository,
   ingredientRepository,
   stockRepository,
   dashboardRepository,
+  aiRepository,
+  aiClient,
   authenticateMiddleware,
   idempotencyMiddleware,
   loginRateLimiter,
+  aiRateLimiter,
+  aiScheduleDays,
+  aiCooldownMinutes,
+  aiNowFn,
+  streamlitBaseUrl,
+  dsTokenSecret,
+  dsTokenTtlSeconds,
 } = {}) {
   const app = express();
 
@@ -51,7 +61,7 @@ function createApp({
   app.use(express.json({ limit: '1mb' }));
   app.use(requestLogger);
 
-  app.use('/', createHealthRouter({ checkDb, checkAi }));
+  app.use('/', createHealthRouter({ checkDb, checkAi, checkStreamlit }));
   app.use(
     '/api/v1',
     createApiV1Router({
@@ -60,9 +70,19 @@ function createApp({
       ingredientRepository,
       stockRepository,
       dashboardRepository,
+      aiRepository,
+      aiClient,
       authenticateMiddleware,
       idempotencyMiddleware,
       loginRateLimiter,
+      aiRateLimiter,
+      aiScheduleDays,
+      aiCooldownMinutes,
+      aiNowFn,
+      checkStreamlit,
+      streamlitBaseUrl,
+      dsTokenSecret,
+      dsTokenTtlSeconds,
     }),
   );
 

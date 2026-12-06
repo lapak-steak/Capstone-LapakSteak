@@ -7,9 +7,22 @@ const {
 } = require('../validator/schema');
 const { createDashboardController } = require('../controller/dashboardController');
 
-function createDashboardRouter({ repository, authenticateMiddleware = authenticate } = {}) {
+function createDashboardRouter({
+  repository,
+  authenticateMiddleware = authenticate,
+  checkStreamlit,
+  streamlitBaseUrl,
+  dsTokenSecret,
+  dsTokenTtlSeconds,
+} = {}) {
   const router = express.Router();
-  const controller = createDashboardController({ repository });
+  const controller = createDashboardController({
+    repository,
+    checkStreamlit,
+    streamlitBaseUrl,
+    dsTokenSecret,
+    dsTokenTtlSeconds,
+  });
 
   router.get(
     '/dashboard/summary',
@@ -25,6 +38,13 @@ function createDashboardRouter({ repository, authenticateMiddleware = authentica
     authorize('owner'),
     validate(dashboardAnalyticsQuerySchema, 'query'),
     controller.getAnalytics,
+  );
+
+  router.get(
+    '/dashboard/ds-token',
+    authenticateMiddleware,
+    authorize('owner'),
+    controller.getDsToken,
   );
 
   return router;

@@ -1,6 +1,7 @@
 const express = require('express');
 const env = require('../config/env');
 const { checkDatabaseHealth } = require('../config/database');
+const { checkStreamlitHealth } = require('../utils/streamlit');
 const { sendSuccess, sendFail } = require('../utils/response');
 
 async function checkAiHealth() {
@@ -8,10 +9,13 @@ async function checkAiHealth() {
     return { status: 'skipped' };
   }
 
-  const targetUrl = `${env.aiServiceUrl.replace(/\/+$/, '')}/health`;
+  const targetUrl = `${env.aiServiceUrl.replace(/\/+$/, '')}/internal/v1/health`;
   try {
     const response = await fetch(targetUrl, {
       method: 'GET',
+      headers: {
+        'X-Internal-Api-Key': env.internalApiKey || '',
+      },
       signal: AbortSignal.timeout(2000),
     });
     return response.ok ? { status: 'up' } : { status: 'down' };
@@ -23,6 +27,7 @@ async function checkAiHealth() {
 function createHealthRouter({
   checkDb = checkDatabaseHealth,
   checkAi = checkAiHealth,
+  checkStreamlit = checkStreamlitHealth,
 } = {}) {
   const router = express.Router();
 
@@ -39,7 +44,11 @@ function createHealthRouter({
   });
 
   router.get('/ready', async (_req, res) => {
-    const [database, ai] = await Promise.all([checkDb(), checkAi()]);
+    const [database, ai, streamlit] = await Promise.all([
+      checkDb(),
+      checkAi(),
+      checkStreamlit(),
+    ]);
 
     if (database.status !== 'up') {
       return sendFail(res, {
@@ -50,7 +59,8 @@ function createHealthRouter({
       });
     }
 
-    const overallStatus = ai.status === 'down' ? 'degraded' : 'ok';
+    const overallStatus =
+      ai.status === 'down' || streamlit.status === 'down' ? 'degraded' : 'ok';
 
     return sendSuccess(res, {
       statusCode: 200,
@@ -60,6 +70,7 @@ function createHealthRouter({
         checks: {
           database: database.status,
           ai: ai.status,
+          streamlit: streamlit.status,
         },
         timestamp: new Date().toISOString(),
       },

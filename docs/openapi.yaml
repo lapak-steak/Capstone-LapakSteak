@@ -1114,6 +1114,18 @@ paths:
                       cached:
                         type: boolean
                         example: false
+                      is_stale:
+                        type: boolean
+                        example: false
+                      last_refreshed_at:
+                        type: string
+                        format: date-time
+                      next_scheduled_refresh_at:
+                        type: string
+                        format: date-time
+                      refresh_interval_days:
+                        type: integer
+                        example: 1
                       target_date:
                         type: string
                         format: date
@@ -1152,6 +1164,75 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/ai/predict/latest:
+    get:
+      tags: ['AI & Jobs']
+      summary: Ambil prediksi belanja terjadwal terbaru (Lazy Scheduled Refresh ? khusus `owner`)
+      description: |
+        Mengembalikan hasil prediksi terakhir yang masih berada dalam jadwal (`AI_PREDICT_SCHEDULE_DAYS`, default 1 hari WITA) langsung dari Supabase tanpa membebani komputasi AI.
+        Jika belum ada prediksi atau jadwal telah lewat, Express otomatis memperbarui prediksi (FastAPI -> Statistical Fallback) dengan *in-flight deduplication* dan menyertakan stempel `last_refreshed_at` serta `next_scheduled_refresh_at`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: target_date
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+            example: '2026-12-07'
+      responses:
+        '200':
+          description: Prediksi terjadwal terbaru berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Prediksi terjadwal terbaru berhasil diambil
+                  data:
+                    type: object
+                    properties:
+                      history_id:
+                        type: string
+                        format: uuid
+                      source:
+                        type: string
+                        enum: [ai_model, statistical_fallback]
+                      cached:
+                        type: boolean
+                      is_stale:
+                        type: boolean
+                      last_refreshed_at:
+                        type: string
+                        format: date-time
+                      next_scheduled_refresh_at:
+                        type: string
+                        format: date-time
+                      refresh_interval_days:
+                        type: integer
+                        example: 1
+                      target_date:
+                        type: string
+                        format: date
+                      recommendations:
+                        type: array
+                        items:
+                          type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
@@ -1213,6 +1294,9 @@ paths:
                         type: boolean
                         example: false
                       generated_at:
+                        type: string
+                        format: date-time
+                      last_refreshed_at:
                         type: string
                         format: date-time
                       executive_summary:
