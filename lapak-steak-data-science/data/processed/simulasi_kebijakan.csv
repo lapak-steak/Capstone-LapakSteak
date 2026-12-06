@@ -73,10 +73,10 @@ Teh Celup,Pola saat ini (belanja mingguan),0.0,0.0,0.0,0.0,0,0,0,0.0,0
 Teh Celup,Rekomendasi harian (rumus DS),0.0,0.0,0.0,0.0,0,0,0,0.0,0
 Fanta,Pola saat ini (belanja mingguan),0.0,0.0,0.0,0.0,0,0,0,0.0,0
 Fanta,Rekomendasi harian (rumus DS),0.0,0.0,0.0,0.0,0,0,0,0.0,0
-Frestea,Pola saat ini (belanja mingguan),0.0,0.0,0.0,0.0,0,0,0,0.0,0
-Frestea,Rekomendasi harian (rumus DS),0.0,0.0,0.0,0.0,0,0,0,0.0,0
-Kunyit,Pola saat ini (belanja mingguan),0.0,0.0,1.0,100.0,20000,0,0,0.0,0
-Kunyit,Rekomendasi harian (rumus DS),0.0,0.0,1.0,100.0,20000,0,0,0.0,0
+Frestea,Pola saat ini (belanja mingguan),0.0,0.0,10.0,100.0,120000,0,0,0.0,0
+Frestea,Rekomendasi harian (rumus DS),0.0,0.0,10.0,100.0,120000,0,0,0.0,0
+Kunyit,Pola saat ini (belanja mingguan),0.0,0.0,10.0,100.0,200000,0,0,0.0,0
+Kunyit,Rekomendasi harian (rumus DS),0.0,0.0,10.0,100.0,200000,0,0,0.0,0
 Jahe,Pola saat ini (belanja mingguan),0.0,0.0,1.0,100.0,30000,0,0,0.0,0
 Jahe,Rekomendasi harian (rumus DS),0.0,0.0,1.0,100.0,30000,0,0,0.0,0
 Asam Jawa,Pola saat ini (belanja mingguan),0.0,0.0,0.0,0.0,0,0,0,0.0,0

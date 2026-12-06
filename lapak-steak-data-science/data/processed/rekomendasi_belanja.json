@@ -645,8 +645,8 @@
       "rekomendasi_beli_kg": 0.0,
       "estimasi_biaya_rp": 0,
       "status": "Stok cukup",
-      "stok_tercatat_kg": 5.0,
-      "perlu_disortir_kg": 5.0
+      "stok_tercatat_kg": 10.0,
+      "perlu_disortir_kg": 10.0
     },
     {
       "tanggal_belanja": "2026-12-01",
@@ -662,8 +662,8 @@
       "rekomendasi_beli_kg": 0.0,
       "estimasi_biaya_rp": 0,
       "status": "Stok cukup",
-      "stok_tercatat_kg": 1.0,
-      "perlu_disortir_kg": 1.0
+      "stok_tercatat_kg": 10.0,
+      "perlu_disortir_kg": 10.0
     },
     {
       "tanggal_belanja": "2026-12-01",
