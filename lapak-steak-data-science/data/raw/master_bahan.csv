@@ -36,11 +36,11 @@ B34,Es Batu,Bahan Minuman,kg,2,3000,5.0,Freezer
 B35,Sirup,Minuman,kg,180,25000,2.0,Suhu ruang
 B36,Teh Celup,Minuman,kg,365,100000,0.5,"Suhu ruang, kering"
 B37,Fanta,Minuman,pcs,180,12000,5.0,Suhu ruang
-B38,Frestea,Minuman,pcs,180,12000,5.0,Suhu ruang
-B39,Kunyit,Rempah,kg,14,20000,1.0,Chiller
+B38,Frestea,Minuman,pcs,20,12000,10,Suhu ruang
+B39,Kunyit,Rempah,pcs,14,20000,10,Chiller
 B40,Jahe,Rempah,kg,14,30000,1.0,Chiller
 B41,Asam Jawa,Rempah,kg,180,30000,0.5,"Suhu ruang, kering"
 B42,Gula Merah,Pemanis,kg,180,25000,1.0,Suhu ruang
 B43,Madu,Pemanis,kg,365,100000,0.5,Suhu ruang
 B44,Jeruk Nipis,Buah,kg,10,18000,2.0,Chiller
-B45,Bubuk Milo,Minuman,pcs,90,120000,4.0,"Suhu ruang, kering"
+B45,Bubuk Milo,Minuman,kg,90,120000,4.0,"Suhu ruang, kering"
