@@ -4,10 +4,12 @@ process.env.JWT_REFRESH_SECRET = 'test-refresh-secret-minimum-32-characters-long
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
+const jwt = require('jsonwebtoken');
 const request = require('supertest');
 const { createApp } = require('../src/app');
 const { createAuthenticate } = require('../src/middlewares/auth');
 const { signAccessToken } = require('../src/utils/jwt');
+const { DS_TOKEN_AUDIENCE, DS_TOKEN_ISSUER } = require('../src/utils/streamlit');
 
 const OWNER_ID = '11111111-1111-4111-8111-111111111111';
 const STAFF_ID = '22222222-2222-4222-8222-222222222222';
@@ -58,7 +60,12 @@ function createFakeDashboardRepository() {
   };
 }
 
-function createTestContext() {
+function createTestContext({
+  checkDb = async () => ({ status: 'up' }),
+  checkAi = async () => ({ status: 'up' }),
+  checkStreamlit = async () => ({ status: 'skipped' }),
+  streamlitBaseUrl = '',
+} = {}) {
   const users = [
     {
       id: OWNER_ID,
@@ -84,6 +91,11 @@ function createTestContext() {
   });
 
   const app = createApp({
+    checkDb,
+    checkAi,
+    checkStreamlit,
+    streamlitBaseUrl,
+    dsTokenSecret: process.env.JWT_ACCESS_SECRET,
     dashboardRepository: dashboardRepo,
     authenticateMiddleware,
   });
@@ -96,7 +108,7 @@ function createTestContext() {
   };
 }
 
-describe('Dashboard Endpoints (Phase G)', () => {
+describe('Dashboard Endpoints (Phase G & H)', () => {
   it('LOGIN-02: blocks unauthenticated (401) and staff role (403 FORBIDDEN) on dashboard routes', async () => {
     const { app, staffToken } = createTestContext();
 
@@ -115,6 +127,12 @@ describe('Dashboard Endpoints (Phase G)', () => {
       .set('Authorization', `Bearer ${staffToken}`);
     assert.equal(staffAnalytics.statusCode, 403);
     assert.equal(staffAnalytics.body.code, 'FORBIDDEN');
+
+    const staffDsToken = await request(app)
+      .get('/api/v1/dashboard/ds-token')
+      .set('Authorization', `Bearer ${staffToken}`);
+    assert.equal(staffDsToken.statusCode, 403);
+    assert.equal(staffDsToken.body.code, 'FORBIDDEN');
   });
 
   it('DASH-01: GET /api/v1/dashboard/summary returns KPIs and validates calendar date ranges', async () => {
@@ -174,5 +192,53 @@ describe('Dashboard Endpoints (Phase G)', () => {
       .set('Authorization', `Bearer ${ownerToken}`);
     assert.equal(invertedRange.statusCode, 400);
     assert.equal(invertedRange.body.code, 'VALIDATION_ERROR');
+  });
+
+  it('DASH-02: keeps /api/v1/dashboard/ds-token and /ready at 200 degraded when Streamlit is down', async () => {
+    const { app, ownerToken } = createTestContext({
+      checkStreamlit: async () => ({ status: 'down' }),
+      streamlitBaseUrl: 'https://ds.lapaksteak.example.com',
+    });
+
+    const dsRes = await request(app)
+      .get('/api/v1/dashboard/ds-token')
+      .set('Authorization', `Bearer ${ownerToken}`);
+    assert.equal(dsRes.statusCode, 200);
+    assert.equal(dsRes.body.data.streamlit_status, 'degraded');
+    assert.equal(dsRes.body.data.embed_url, null);
+    assert.equal(dsRes.body.data.expires_in_seconds, 0);
+
+    const readyRes = await request(app).get('/ready');
+    assert.equal(readyRes.statusCode, 200);
+    assert.equal(readyRes.body.data.status, 'degraded');
+    assert.equal(readyRes.body.data.checks.streamlit, 'down');
+  });
+
+  it('DASH-02: signs short-lived HS256 ds-token (<= 300s) with embed URL when Streamlit is up', async () => {
+    const { app, ownerToken } = createTestContext({
+      checkStreamlit: async () => ({ status: 'up' }),
+      streamlitBaseUrl: 'https://ds.lapaksteak.example.com',
+    });
+
+    const dsRes = await request(app)
+      .get('/api/v1/dashboard/ds-token?halaman=ringkasan')
+      .set('Authorization', `Bearer ${ownerToken}`);
+    assert.equal(dsRes.statusCode, 200);
+    assert.equal(dsRes.body.data.streamlit_status, 'ok');
+    assert.ok(dsRes.body.data.expires_in_seconds > 0 && dsRes.body.data.expires_in_seconds <= 300);
+
+    const parsedUrl = new URL(dsRes.body.data.embed_url);
+    assert.equal(parsedUrl.searchParams.get('embed'), 'true');
+    assert.equal(parsedUrl.searchParams.get('halaman'), 'ringkasan');
+
+    const signedToken = parsedUrl.searchParams.get('token');
+    const decoded = jwt.verify(signedToken, process.env.JWT_ACCESS_SECRET, {
+      algorithms: ['HS256'],
+      issuer: DS_TOKEN_ISSUER,
+      audience: DS_TOKEN_AUDIENCE,
+    });
+    assert.equal(decoded.sub, OWNER_ID);
+    assert.equal(decoded.role, 'owner');
+    assert.equal(decoded.scope, 'ds:embed');
   });
 });
