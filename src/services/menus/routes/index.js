@@ -1,0 +1,79 @@
+﻿const express = require('express');
+const { authenticate, authorize } = require('../../../middlewares/auth');
+const { requireIdempotencyKey } = require('../../../middlewares/idempotency');
+const { validate } = require('../../../middlewares/validate');
+const {
+  menuIdParamSchema,
+  listMenusQuerySchema,
+  menuBodySchema,
+  menuAvailabilityBodySchema,
+  updateMenuRecipesBodySchema,
+} = require('../validator/schema');
+const { createMenuController } = require('../controller/menuController');
+
+function createMenuRouter({
+  repository,
+  authenticateMiddleware = authenticate,
+  idempotencyMiddleware = requireIdempotencyKey,
+} = {}) {
+  const router = express.Router();
+  const controller = createMenuController({ repository });
+
+  router.get(
+    '/menus',
+    authenticateMiddleware,
+    authorize('owner', 'staff'),
+    validate(listMenusQuerySchema, 'query'),
+    controller.listMenus,
+  );
+
+  router.post(
+    '/menus',
+    authenticateMiddleware,
+    authorize('owner'),
+    validate(menuBodySchema, 'body'),
+    idempotencyMiddleware,
+    controller.createMenu,
+  );
+
+  router.put(
+    '/menus/:id',
+    authenticateMiddleware,
+    authorize('owner'),
+    validate(menuIdParamSchema, 'params'),
+    validate(menuBodySchema, 'body'),
+    controller.updateMenu,
+  );
+
+  router.delete(
+    '/menus/:id',
+    authenticateMiddleware,
+    authorize('owner'),
+    validate(menuIdParamSchema, 'params'),
+    controller.deleteMenu,
+  );
+
+  router.patch(
+    '/menus/:id/availability',
+    authenticateMiddleware,
+    authorize('owner', 'staff'),
+    validate(menuIdParamSchema, 'params'),
+    validate(menuAvailabilityBodySchema, 'body'),
+    controller.updateMenuAvailability,
+  );
+
+  router.put(
+    '/menus/:id/recipes',
+    authenticateMiddleware,
+    authorize('owner'),
+    validate(menuIdParamSchema, 'params'),
+    validate(updateMenuRecipesBodySchema, 'body'),
+    controller.updateMenuRecipes,
+  );
+
+  return router;
+}
+
+module.exports = {
+  createMenuRouter,
+};

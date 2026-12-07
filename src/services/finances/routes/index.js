@@ -1,0 +1,50 @@
+﻿const express = require('express');
+const { authenticate, authorize } = require('../../../middlewares/auth');
+const { requireIdempotencyKey } = require('../../../middlewares/idempotency');
+const { validate } = require('../../../middlewares/validate');
+const {
+  listFinancesQuerySchema,
+  createFinanceBodySchema,
+  financeSummaryQuerySchema,
+} = require('../validator/schema');
+const { createFinanceController } = require('../controller/financeController');
+
+function createFinanceRouter({
+  repository,
+  authenticateMiddleware = authenticate,
+  idempotencyMiddleware = requireIdempotencyKey,
+} = {}) {
+  const router = express.Router();
+  const controller = createFinanceController({ repository });
+
+  router.get(
+    '/finances',
+    authenticateMiddleware,
+    authorize('owner'),
+    validate(listFinancesQuerySchema, 'query'),
+    controller.listFinances,
+  );
+
+  router.post(
+    '/finances',
+    authenticateMiddleware,
+    authorize('owner'),
+    validate(createFinanceBodySchema, 'body'),
+    idempotencyMiddleware,
+    controller.createFinance,
+  );
+
+  router.get(
+    '/finances/summary',
+    authenticateMiddleware,
+    authorize('owner'),
+    validate(financeSummaryQuerySchema, 'query'),
+    controller.getFinanceSummary,
+  );
+
+  return router;
+}
+
+module.exports = {
+  createFinanceRouter,
+};
