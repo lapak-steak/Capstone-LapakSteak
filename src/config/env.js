@@ -28,7 +28,7 @@ const schema = Joi.object({
   AI_RATE_LIMIT_WINDOW_MS: Joi.number().integer().min(1000).default(5 * 60 * 1000),
   AI_RATE_LIMIT_MAX: Joi.number().integer().min(1).max(500).default(30),
   AI_PREDICT_COOLDOWN_MINUTES: Joi.number().integer().min(0).max(1440).default(0),
-  AI_PREDICT_SCHEDULE_DAYS: Joi.number().integer().min(1).max(30).default(7),
+  AI_PREDICT_SCHEDULE_DAYS: Joi.number().integer().min(1).max(30).default(1),
   STREAMLIT_DASHBOARD_URL: Joi.string().uri().allow('').optional(),
   DS_TOKEN_SECRET: Joi.string().allow('').optional(),
   DS_TOKEN_TTL_SECONDS: Joi.number().integer().min(30).max(300).default(300),
