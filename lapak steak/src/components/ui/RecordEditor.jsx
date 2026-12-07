@@ -5,7 +5,7 @@ import Button from './Button'
 import Input from './Input'
 import { Heading, Panel } from './Screen'
 
-export default function RecordEditor({ title, section, back, fields, record, onSave, summary, children, submitLabel = 'Simpan', pending = false, compact = false }) {
+export default function RecordEditor({ title, section, back, fields, record, onSave, summary, children, submitLabel = 'Simpan', pending = false, compact = false, formError }) {
   const [submitting, setSubmitting] = useState(false)
   const lock = useRef(false)
   const busy = submitting || pending
@@ -22,7 +22,8 @@ export default function RecordEditor({ title, section, back, fields, record, onS
     <div className={summary ? 'grid items-start gap-6 md:grid-cols-[1.65fr_1fr]' : 'grid'}>
       <Panel title={section}>
         {onSave ? <form className="grid gap-5 sm:grid-cols-2" onSubmit={submit}>
-          {fields.map(({ key, label, initial, display, wide, ...props }) => <Input key={key} name={key} label={label} className={wide || props.multiline ? 'sm:col-span-2' : ''} defaultValue={props.type === 'file' ? undefined : record?.[key] ?? initial ?? ''} {...props} />)}
+          {fields.map(({ key, label, initial, display, wide, ...props }) => <Input key={key} name={key} label={label} className={wide || props.multiline ? 'sm:col-span-2' : ''} defaultValue={props.type === 'file' || props.value !== undefined ? undefined : record?.[key] ?? initial ?? ''} {...props} />)}
+          {formError && <p className="danger sm:col-span-2" role="alert">{formError}</p>}
           <div className="actions justify-end sm:col-span-2"><Link className="button secondary" to={back}>Batal</Link><Button type="submit" loading={busy} aria-label={busy ? 'Menyimpan' : undefined}>{submitLabel}</Button></div>
         </form> : <><dl className="grid gap-4">{fields.map(({ key, label, display }) => {
           const value = display ? display(record[key], record) : record[key]

@@ -8,8 +8,8 @@ import { number } from '../../utils/format'
 export default function Topbar({ onMenu, menuOpen }) {
   const [open, setOpen] = useState(false)
   const notificationButton = useRef(null)
-  const { data, session } = useDemo()
-  const low = data.inventory.filter(item => item.active && item.stock < item.minimum)
+  const { ingredients, session } = useDemo()
+  const low = ingredients.value?.filter(item => item.active && item.stock < item.minimum)
   return <header className="topbar" onKeyDown={event => {
     if (event.key === 'Escape' && open) {
       setOpen(false)
@@ -26,13 +26,13 @@ export default function Topbar({ onMenu, menuOpen }) {
         <p>Selamat datang di Lapak Steak.</p>
       </div>
       <h3 className="font-semibold">Stok di bawah batas aman</h3>
-      {low.length ? <ul className="grid gap-2">{low.map(item => <li key={item.id}>
+      {low?.length ? <ul className="grid gap-2">{low.map(item => <li key={item.id}>
         <div className="soft">
           <strong>{item.name}</strong>
           <small>Sisa {number(item.stock)} {item.unit} · Minimum {number(item.minimum)} {item.unit}</small>
           <Link className="button secondary compact mt-2" onClick={() => setOpen(false)} to={'/bahan-baku/' + item.id}><Eye size={16} aria-hidden="true" />Detail bahan</Link>
         </div>
-      </li>)}</ul> : <p>Semua stok aman.</p>}
+      </li>)}</ul> : <p>{ingredients.error || (low ? 'Semua stok aman.' : 'Memuat stok…')}</p>}
     </section>}
   </header>
 }

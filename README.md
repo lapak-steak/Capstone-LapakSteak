@@ -2,7 +2,7 @@
 
 Frontend aplikasi web untuk proyek capstone **Asah 2026 — Tim A26-CS033**, dengan mitra UMKM **Lapak Steak**. Aplikasi menyediakan Kasir untuk pemilik dan karyawan, serta pengelolaan persediaan dan laporan operasional untuk pemilik usaha.
 
-**Status saat ini.** Login dan pengelolaan pengguna menggunakan API backend. Data operasional masih menggunakan data demo di browser.
+**Status saat ini.** Login, pengguna, bahan baku, stok FIFO, laporan stok, dasbor, prediksi belanja, dan Rekap XAI menggunakan API backend. Kasir dan Keuangan menyimpan data demo di browser.
 
 ## Prasyarat
 
@@ -17,10 +17,10 @@ Jika repository sudah pernah di-clone, buka PowerShell di folder `frontend` dan 
 git pull origin main
 cd "lapak steak"
 npm.cmd ci
-npm.cmd run dev
+npm.cmd run dev -- --host localhost --port 5173 --strictPort
 ```
 
-Jika terminal sudah berada di folder `lapak steak`, lewati perintah `cd`. Buka URL **Local** yang ditampilkan Vite di terminal. Jalankan backend terlebih dahulu, lalu isi `VITE_API_BASE_URL` di `.env` jika alamatnya berbeda dari `http://localhost:3000`. Pastikan CORS backend mengizinkan alamat frontend.
+Jika terminal sudah berada di folder `lapak steak`, lewati perintah `cd`. Jalankan backend terlebih dahulu, lalu buka `http://localhost:5173`. Isi `VITE_API_BASE_URL` di `.env.local` jika alamat backend berbeda dari `http://localhost:3000`. Pastikan CORS backend mengizinkan alamat frontend.
 
 ### Akun Seed Backend
 
@@ -41,10 +41,10 @@ Kata sandi seed dapat berbeda jika dikonfigurasi oleh tim backend.
 
 ## Cakupan Frontend
 
-- **Kasir.** Pesanan makan di tempat atau bungkus, pilihan saus dan karbo, pemilihan meja berdasarkan status kosong atau terisi, dan pengaturan ketersediaan menu.
+- **Kasir.** Pesanan makan di tempat atau bungkus, pilihan saus dan karbo, varian Hot atau Ice, serta pengaturan ketersediaan menu.
 - **Operasional harian.** Dashboard, daftar bahan baku, serta pencatatan stok masuk, pakai, dan buang.
 - **Pemantauan persediaan.** Pemantauan usia simpan per batch dan pemakaian stok dengan metode FIFO.
-- **Perencanaan belanja.** Estimasi awal berdasarkan rerata pemakaian tujuh hari pada mode demo.
+- **Perencanaan belanja.** Prediksi dan alasan saran beli dari backend. Interval pembaruan default tujuh hari.
 - **Keuangan dan laporan.** Pencatatan pemasukan dan pengeluaran, pemindaian struk dengan OCR, serta unduhan laporan stok dan keuangan dalam format Excel (`.xlsx`).
 - **Akses pengguna.** Pemilik usaha dapat mengakses seluruh fitur dan menambah menu. Karyawan hanya dapat mengakses Kasir, termasuk mengaktifkan dan menonaktifkan menu.
 
@@ -56,11 +56,11 @@ Node.js 24 LTS dan npm digunakan untuk menjalankan Vite saat pengembangan dan me
 
 ## Konfigurasi dan Integrasi Backend
 
-Salin `.env.example` ke `.env` di folder aplikasi jika perlu mengisi konfigurasi.
+Salin `.env.example` ke `.env.local` di folder aplikasi jika perlu mengisi konfigurasi.
 
 | Variabel | Kegunaan |
 | --- | --- |
-| `VITE_API_BASE_URL` | Alamat backend untuk login. Default `http://localhost:3000`. |
+| `VITE_API_BASE_URL` | Alamat backend untuk permintaan API. Default `http://localhost:3000`. |
 | `VITE_SUPPORT_WHATSAPP` | Nomor WhatsApp dukungan opsional, dengan kode negara dan tanpa tanda `+`. |
 
-Usulan endpoint dan perilaku yang perlu diselaraskan dengan backend tersedia di [API_CONTRACT.md](./lapak%20steak/API_CONTRACT.md).
+Kontrak API terkini tersedia di `/api/v1/docs` pada server backend. [API_CONTRACT.md](./lapak%20steak/API_CONTRACT.md) berisi usulan awal integrasi.

@@ -1,5 +1,11 @@
-export function Heading({ title, children, subtitle }) {
-  return <div className="heading"><div><h1>{title}</h1>{subtitle && <p>{subtitle}</p>}</div>{children}</div>
+export function Heading({ title, children, subtitle, badge, className }) {
+  return <div className={className ? `heading ${className}` : 'heading'}>
+    <div>
+      {badge ? <div className="heading-title"><h1>{title}</h1>{badge}</div> : <h1>{title}</h1>}
+      {subtitle && <p>{subtitle}</p>}
+    </div>
+    {children}
+  </div>
 }
 
 export function Panel({ title, children, className = '' }) {

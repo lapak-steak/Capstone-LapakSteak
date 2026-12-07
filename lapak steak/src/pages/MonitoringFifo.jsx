@@ -1,82 +1,113 @@
-﻿import { useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import Button from '../components/ui/Button'
 import Confirm from '../components/ui/Confirm'
 import DataTable from '../components/ui/DataTable'
 import StatCard from '../components/ui/StatCard'
 import { Badge, Heading, Panel } from '../components/ui/Screen'
 import { useDemo } from '../context/DemoContext.js'
-import { dateOffset } from '../data/mockInventory'
+import { useApiQuery } from '../hooks/useApiQuery'
+import ApiStatus from '../components/ui/ApiStatus'
 import { OWNER } from '../services/access'
-import { batchStatus, oldestFirst, saveMovement } from '../services/inventoryService'
-import { dateLabel, money, number } from '../utils/format'
+import { apiError, listBatches, oldestFirst, recordedTime, saveMovement } from '../services/inventoryService'
+import { money, number } from '../utils/format'
 
 const filters = [
-  ['', 'Semua Batch'],
-  ['danger', 'Kedaluwarsa'],
-  ['orange', 'Mendekati Batas'],
-  ['green', 'Aman'],
+  ['', '', 'Semua Batch'],
+  ['expired', 'danger', 'Kedaluwarsa'],
+  ['warning', 'orange', 'Mendekati Batas'],
+  ['safe', 'green', 'Aman'],
 ]
-const wita = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Makassar' })
-const dateOrUnknown = value => value ? dateLabel(value) : 'Belum diketahui'
-
 export default function MonitoringFifo() {
-  const { data, session, run } = useDemo()
-  const [filter, setFilter] = useState('')
+  const { ingredients, session, notify, stockVersion, reloadStock } = useDemo()
+  const [params, setParams] = useSearchParams()
+  const [selected, tone] = filters.find(([value]) => value === params.get('status')) ?? filters[0]
   const [action, setAction] = useState(null)
-  const today = dateOffset()
-  const active = new Map(data.inventory.filter(item => item.active).map(item => [item.id, item]))
-  const received = new Map(data.moves.filter(move => move.type === 'masuk' && move.tracked).map(move => [move.id, move]))
-  const opening = new Map(data.openingBatches.map(batch => [batch.id, batch.remaining]))
-  const rows = data.batches.filter(batch => batch.remaining > 0 && active.has(batch.itemId)).map(batch => ({
-    ...batch, item: active.get(batch.itemId), receipt: received.get(batch.id), status: batchStatus(batch, today),
-  }))
+  const [busy, setBusy] = useState(false)
+  const lock = useRef(false)
+  const load = useCallback(signal => listBatches(signal), [stockVersion])
+  const batches = useApiQuery(load)
+  if (!ingredients.value) return <ApiStatus {...ingredients} label="Memuat bahan baku…" />
+  if (!batches.value) return <ApiStatus {...batches} label="Memuat batch stok…" />
+
+  const items = new Map(ingredients.value.map(item => [item.id, item]))
+  const rows = batches.value.map(batch => ({ ...batch, item: items.get(batch.itemId) }))
   const nextBatch = new Map()
   for (const row of [...rows].sort(oldestFirst)) {
-    if (row.receivedOn <= today && row.status.tone !== 'danger' && !nextBatch.has(row.itemId)) nextBatch.set(row.itemId, row.id)
+    if (row.status.tone !== 'danger' && !nextBatch.has(row.itemId)) nextBatch.set(row.itemId, row.id)
   }
-  const visible = rows.filter(row => !filter || row.status.tone === filter)
-    .sort((a, b) => Number(!a.receivedOn) - Number(!b.receivedOn) || oldestFirst(a, b))
+  const visible = rows.filter(row => !tone || row.status.tone === tone)
+    .sort(oldestFirst)
   const count = tone => rows.filter(row => row.status.tone === tone).length + ' batch'
+  const prepare = (row, type, quantity) => setAction({ row, type, quantity, requestId: crypto.randomUUID() })
 
-  function confirm() {
-    const { row, type, quantity } = action
-    run(() => saveMovement({ itemId: row.itemId, date: dateOffset(), type, quantity, note: 'Dicatat dari Pantau Usia Simpan' }, undefined, row.id), 'Catatan stok disimpan.')
-    setAction(null)
+  function changeFilter(value) {
+    const next = new URLSearchParams(params)
+    if (value) next.set('status', value)
+    else next.delete('status')
+    setParams(next, { replace: true })
   }
 
+  function batchAction(row) {
+    if (!row.item?.active) return <small>Bahan nonaktif</small>
+    if (row.status.tone === 'danger') return <Button variant="secondary" onClick={() => prepare(row, 'buang', row.remaining)}>Catat terbuang</Button>
+    if (nextBatch.get(row.itemId) !== row.id) return <small>Tunggu batch sebelumnya</small>
+
+    const quantity = Math.min(row.remaining, row.unit.toLowerCase() === 'kg' ? 0.5 : 1)
+    return <Button variant="secondary" onClick={() => prepare(row, 'pakai', quantity)}>Pakai {number(quantity)} {row.unit}</Button>
+  }
+
+  async function confirm() {
+    if (lock.current) return
+    lock.current = true
+    setBusy(true)
+    const { row, type, quantity, requestId } = action
+    try {
+      await saveMovement({ itemId: row.itemId, type, quantity, batchId: row.id, note: 'Dicatat dari Pantau Usia Simpan' }, () => requestId)
+      setAction(null)
+      reloadStock()
+      notify('Catatan stok disimpan.')
+    } catch (error) {
+      notify(apiError(error), true)
+    } finally {
+      lock.current = false
+      setBusy(false)
+    }
+  }
   return <>
     <Heading title="Pemantauan Usia Simpan Bahan (FIFO)" subtitle="Gunakan batch paling lama terlebih dahulu. Catat batch kedaluwarsa sebagai bahan terbuang." />
     <div className="grid gap-4 sm:grid-cols-3">
       <StatCard label="Aman (Hijau)" tone="green" value={count('green')} />
-      <StatCard label="Mendekati Batas ≤ 2 Hari (Kuning)" tone="orange" value={count('orange')} />
+      <StatCard label="Mendekati Batas (Kuning)" tone="warning" value={count('orange')} />
       <StatCard label="Kedaluwarsa (Merah)" tone="danger" value={count('danger')} />
     </div>
-    <Panel>
+    <Panel className="fifo-panel">
       <div className="actions mb-4" role="group" aria-label="Filter status batch">
-        {filters.map(([value, label]) => <Button key={value} variant={filter === value ? 'primary' : 'secondary'} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</Button>)}
+        {filters.map(([value, , label]) => <Button key={value} variant={selected === value ? 'primary' : 'secondary'} aria-pressed={selected === value} onClick={() => changeFilter(value)}>{label}</Button>)}
       </div>
       <DataTable rows={visible} empty="Tidak ada batch untuk status ini." columns={[
-        ['Kode Batch', row => <span className="font-mono" title={row.id}>{row.id.slice(0, 17)}</span>],
-        ['Bahan Baku', row => <><strong>{row.item.name}</strong><small>{row.item.location}</small></>],
-        ['Tanggal Masuk', row => <>{dateOrUnknown(row.receivedOn)}{row.receipt?.recordedAt && <small>Dicatat {wita.format(new Date(row.receipt.recordedAt))} WITA</small>}</>],
-        ['Batas Simpan', row => dateOrUnknown(row.useBy)],
-        ['Sisa / Awal', row => {
-          const initial = row.receipt?.quantity ?? opening.get(row.id)
-          return <><strong>{number(row.remaining)}</strong> / {initial == null ? '—' : number(initial)} {row.item.unit}</>
-        }],
-        ...(session.role === OWNER ? [['Harga Modal', row => money(row.item.price) + '/' + row.item.unit]] : []),
-        ['Status FIFO', row => <Badge tone={row.status.tone}>{row.status.tone === 'danger' ? 'Kedaluwarsa' : row.status.tone === 'green' ? 'Aman' : row.status.label}</Badge>],
-        ['Tindakan', row => {
-          if (row.status.tone === 'danger') return <Button variant="secondary" onClick={() => setAction({ row, type: 'buang', quantity: row.remaining })}>Catat terbuang</Button>
-          if (nextBatch.get(row.itemId) !== row.id) return <small>Tunggu batch sebelumnya</small>
-          if (!row.useBy) return <small>Periksa batas simpan</small>
-          const quantity = Math.min(row.remaining, row.item.unit.toLowerCase() === 'kg' ? 0.5 : 1)
-          return <Button variant="secondary" onClick={() => setAction({ row, type: 'pakai', quantity })}>Pakai {number(quantity)} {row.item.unit}</Button>
-        }],
+        ['Bahan Baku', row => <div className="fifo-item">
+          <strong>{row.name}</strong>
+          <Badge tone={row.status.tone === 'orange' ? 'warning' : row.status.tone}>{row.status.label}</Badge>
+        </div>],
+        ['Sisa Stok', row => <strong>{number(row.remaining)} {row.unit}</strong>],
+        ['Batas Simpan', row => recordedTime(row.expiryAt)],
+        ['Tindakan', row => <div className="actions fifo-actions">
+          {batchAction(row)}
+          <details className="fifo-details">
+            <summary>Detail batch<span className="sr-only"> {row.name}</span></summary>
+            <dl>
+              <div><dt>Tanggal masuk</dt><dd>{recordedTime(row.receivedAt)}</dd></div>
+              <div><dt>Jumlah awal</dt><dd>{number(row.initial)} {row.unit}</dd></div>
+              {row.item?.location && <div><dt>Lokasi</dt><dd>{row.item.location}</dd></div>}
+              {session.role === OWNER && <div><dt>Harga modal</dt><dd>{row.price == null ? '—' : money(row.price) + ' / ' + row.unit}</dd></div>}
+            </dl>
+          </details>
+        </div>],
       ]} />
     </Panel>
-    {action && <Confirm title={action.type === 'pakai' ? 'Catat stok terpakai' : 'Catat bahan terbuang'} label="Simpan catatan" onClose={() => setAction(null)} onConfirm={confirm}>
-      {action.row.item.name} · {number(action.quantity)} {action.row.item.unit} · Batch {action.row.id}
+    {action && <Confirm title={action.type === 'pakai' ? 'Catat stok terpakai' : 'Catat bahan terbuang'} label="Simpan catatan" busy={busy} onClose={() => setAction(null)} onConfirm={confirm}>
+      {action.row.name} · {number(action.quantity)} {action.row.unit} · {action.type === 'pakai' ? 'Server memilih batch sesuai FIFO.' : 'Batas simpan ' + recordedTime(action.row.expiryAt)}
     </Confirm>}
   </>
 }

@@ -25,7 +25,8 @@
 
 .button,
 .icon-button,
-.profile-logout {
+.profile-logout,
+.toast-close {
   transition: filter 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 120ms ease;
 }
 
@@ -34,6 +35,8 @@
 .profile-logout:active:not(:disabled) {
   transform: scale(.98);
 }
+.toast-close:active { transform: scale(.96); }
+.toast-close:hover { background: #ffffff20; }
 
 .button[aria-busy="true"] {
   cursor: progress;
@@ -44,8 +47,12 @@
   animation: spinner-turn 800ms linear infinite;
 }
 
-.panel.menu-card, .panel.stat {
+.panel.stat {
   transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.cashier-option span {
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
 }
 
 .skeleton {
@@ -79,6 +86,8 @@
 .interactive-dialog[open] {
   animation: dialog-entrance 180ms cubic-bezier(.2,.65,.3,1) both;
 }
+.interactive-dialog.dialog-closing { animation: dialog-exit 180ms ease-in both; }
+.interactive-dialog.dialog-closing::backdrop { animation: backdrop-exit 180ms ease-in both; }
 
 .interactive-dialog[open]::backdrop,
 .scrim {
@@ -118,7 +127,7 @@
     box-shadow: 0 5px 12px #63301824;
   }
 
-  .panel.menu-card:hover, .panel.stat:hover {
+  .panel.stat:hover {
     transform: translateY(-3px);
     border-color: #e7c7b2;
     box-shadow: 0 9px 20px #46241018;
@@ -147,6 +156,12 @@
   from { opacity: 0; transform: scale(.98); }
   to { opacity: 1; transform: scale(1); }
 }
+@keyframes dialog-exit {
+  to { opacity: 0; transform: translateY(5px) scale(.98); }
+}
+@keyframes backdrop-exit {
+  to { opacity: 0; }
+}
 
 @keyframes toast-entrance {
   from { opacity: 0; transform: translateY(6px); }
@@ -164,12 +179,12 @@
 
 @media (prefers-reduced-motion: reduce) {
   .nav-group a, .nav-icon, .button, .icon-button, .profile-logout,
-  .field :is(input, select, textarea), .login-input, .panel.menu-card, .panel.stat {
+  .toast-close, .field :is(input, select, textarea), .login-input, .panel.stat, .cashier-option span {
     transition: none;
   }
 
   .nav-group a.active .nav-icon, .nav-group a:hover .nav-icon,
-  .button:active:not(:disabled), .button:hover:not(:disabled), .icon-button:active:not(:disabled), .profile-logout:active:not(:disabled), .panel.menu-card:hover, .panel.stat:hover {
+  .button:active:not(:disabled), .button:hover:not(:disabled), .icon-button:active:not(:disabled), .profile-logout:active:not(:disabled), .toast-close:active, .panel.stat:hover {
     transform: none;
   }
 

@@ -8,6 +8,7 @@ import Input from '../components/ui/Input'
 import DataTable from '../components/ui/DataTable'
 import RecordEditor from '../components/ui/RecordEditor'
 import Modal from '../components/ui/Modal'
+import LoadingState from '../components/ui/LoadingState'
 import { roles } from '../services/access'
 import { createUser, listUsers, updateUser } from '../services/userService'
 import { contains } from '../utils/format'
@@ -33,7 +34,7 @@ function useUsers(enabled = true) {
 
 function LoadStatus({ error, reload }) {
   if (error) return <Panel><p role="alert">{error}</p><Button className="mt-3" variant="secondary" onClick={reload}>Coba lagi</Button></Panel>
-  return <Panel><p role="status">Memuat data pengguna…</p></Panel>
+  return <Panel><LoadingState label="Memuat data pengguna…" /></Panel>
 }
 
 export default function Pengguna() {
@@ -52,7 +53,10 @@ export default function Pengguna() {
     {!users ? <LoadStatus error={error} reload={reload} /> : <Panel title={'Daftar akun · ' + rows.length + ' dari ' + users.length}><DataTable rows={rows} columns={[
       ['Nama karyawan', row => <strong>{row.name}<small>{row.email}</small></strong>], ['Nama pengguna', row => row.username],
       ['Peran', row => row.role], ['Status', badge],
-      ['Pilihan', row => <div className="actions"><Link className="button secondary compact" to={row.id}><Eye size={16} aria-hidden="true" />Detail</Link><Link className="button secondary compact" to={row.id + '/edit'}><Pencil size={16} aria-hidden="true" />Ubah</Link></div>],
+      ['Pilihan', row => <div className="actions table-record-actions">
+        <Link className="button table-action-icon table-action-detail" to={row.id} aria-label={'Detail akun ' + row.name} title="Detail"><Eye size={16} aria-hidden="true" /></Link>
+        <Link className="button table-action-icon table-action-edit" to={row.id + '/edit'} aria-label={'Ubah akun ' + row.name} title="Ubah"><Pencil size={16} aria-hidden="true" /></Link>
+      </div>],
     ]} /></Panel>}
   </>
 }

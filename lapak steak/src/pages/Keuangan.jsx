@@ -1,5 +1,5 @@
 import { Download, Eye, ArrowLeft, Pencil, CircleX } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useDemo } from '../context/DemoContext.js'
 import { Heading, Panel, Badge } from '../components/ui/Screen'
@@ -40,6 +40,8 @@ export default function Keuangan() {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
   const [page, setPage] = useState(1)
+  const [exporting, setExporting] = useState(false)
+  const exportLock = useRef(false)
   const today = dateOffset()
   const isCustom = preset === 'Rentang tanggal'
   const start = isCustom ? custom.start : periodStart(preset, today)
@@ -67,24 +69,30 @@ export default function Keuangan() {
   const current = Math.min(page, pages)
   const offset = (current - 1) * pageSize
   async function exportReport() {
+    if (exportLock.current) return
+    exportLock.current = true
+    setExporting(true)
     try {
       await exportExcel('laporan-keuangan', 'Laporan Keuangan', [
         ['Tanggal', 15, 'dd/mm/yyyy'], ['Keterangan', 32], ['Kategori', 20], ['Metode', 17],
         ['Diterima dari', 24], ['Jenis', 17], ['Nominal (Rp)', 21, '"Rp" #,##0'],
       ], transactions.map(row => [row.date, row.name, row.category, row.method, row.source, row.type, row.amount]))
     } catch {
-      notify('Laporan Excel gagal dibuat.')
+      notify('Laporan Excel gagal dibuat.', true)
+    } finally {
+      exportLock.current = false
+      setExporting(false)
     }
   }
 
   return <>
-    <Heading title="Keuangan" />
+    <Heading title="Keuangan" className="heading-compact" badge={<Badge tone="neutral">Mode demo</Badge>} />
     <Panel className="grid gap-4">
       <div className="heading">
         <div><strong>Periode laporan</strong><small>{start ? dateLabel(start) : 'Awal'} – {end ? dateLabel(end) : 'Sekarang'}</small></div>
         <div className="actions">
           {periods.map(value => <Button key={value} variant={preset === value ? 'primary' : 'secondary'} aria-pressed={preset === value} onClick={() => { setPreset(value); setPage(1) }}>{value}</Button>)}
-          <Button variant="secondary" disabled={!transactions.length} onClick={exportReport}><Download size={16} aria-hidden="true" />Unduh Excel</Button>
+          <Button variant="secondary" loading={exporting} disabled={!transactions.length} onClick={exportReport}><Download size={16} aria-hidden="true" />Unduh Excel</Button>
         </div>
       </div>
       {isCustom && <div className="toolbar"><Period period={{ ...custom, setStart: value => { custom.setStart(value); setPage(1) }, setEnd: value => { custom.setEnd(value); setPage(1) } }} /></div>}
@@ -108,7 +116,7 @@ export default function Keuangan() {
         ['Kategori / metode', row => <>{row.category}{row.method && <small>{row.method}</small>}</>],
         ['Jumlah uang', row => <strong className={row.type === 'Pemasukan' ? 'green' : 'danger'}>{row.type === 'Pemasukan' ? '+' : '−'} {money(row.amount)}</strong>],
         ['Jenis', row => <Badge tone={row.type === 'Pemasukan' ? 'green' : 'orange'}>{row.type}</Badge>],
-        ['Dokumen', row => <div className="actions"><Link className="button secondary compact" to={row.href}><Eye size={16} aria-hidden="true" />Detail</Link>{row.receipt && <a className="button secondary compact" href={row.receipt.dataUrl} download={row.receipt.name}><Download size={16} aria-hidden="true" />Unduh bukti</a>}</div>],
+        ['Dokumen', row => <div className="actions"><Link className="button table-action-icon table-action-detail" to={row.href} aria-label={'Detail ' + row.name} title="Detail"><Eye size={16} aria-hidden="true" /></Link>{row.receipt && <a className="button secondary table-action-icon" href={row.receipt.dataUrl} download={row.receipt.name} aria-label={'Unduh bukti ' + row.name} title="Unduh bukti"><Download size={18} aria-hidden="true" /></a>}</div>],
       ]} />
       <div className="heading mt-4">
         <small>{transactions.length ? 'Menampilkan ' + (offset + 1) + '–' + Math.min(offset + pageSize, transactions.length) + ' dari ' + transactions.length + ' transaksi' : '0 transaksi'}</small>

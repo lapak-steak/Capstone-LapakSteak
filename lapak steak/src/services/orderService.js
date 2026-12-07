@@ -1,6 +1,7 @@
 import { commit } from './demoService'
 import { dateOffset } from '../data/mockInventory'
 import { orderTypes } from '../data/mockOrders'
+import { drinkTemperature } from '../data/mockProducts'
 
 export const menuCategories = ['Makanan', 'Minuman', 'Add-ons']
 
@@ -23,7 +24,10 @@ export function addMenuItem(values) {
     if (!menuCategories.includes(values.category)) throw new Error('Pilih kategori menu.')
     if (!Number.isSafeInteger(price) || price < 1) throw new Error('Harga harus berupa rupiah bulat yang lebih dari nol.')
     if (data.products.some(product => product.name.toLowerCase() === name.toLowerCase())) throw new Error('Nama menu sudah digunakan.')
-    const product = { id: crypto.randomUUID(), name, category: values.category, price, photo: values.photo, active: true }
+    const product = {
+      id: crypto.randomUUID(), name, category: values.category, price, photo: values.photo, active: true,
+      ...(values.category === 'Minuman' && values.temperature === 'on' && { options: [drinkTemperature] }),
+    }
     return { ...data, products: [...data.products, product] }
   }, 'products')
 }
@@ -78,10 +82,10 @@ export function confirmOrderReceived(id) {
 export function saveOrder(values, lines) {
   return commit(data => {
     if (!orderTypes.includes(values.type)) throw new Error('Pilih jenis pesanan.')
-    const dineIn = values.type === orderTypes[0]
-    const table = data.tables.find(row => row.id === values.table)
-    if (dineIn && !table) throw new Error('Pilih meja yang tersedia.')
-    if (dineIn && data.orders.some(order => occupiesTable(order) && orderTableId(order) === table.id)) {
+    const requestedTable = values.type === orderTypes[0] ? values.table : null
+    const table = requestedTable ? data.tables.find(row => row.id === requestedTable) : null
+    if (requestedTable && !table) throw new Error('Pilih meja yang tersedia.')
+    if (table && data.orders.some(order => occupiesTable(order) && orderTableId(order) === table.id)) {
       throw new Error('Meja sedang terisi. Pilih meja kosong.')
     }
     const items = lines.map(({ id, quantity, selections }) => {
@@ -95,7 +99,7 @@ export function saveOrder(values, lines) {
       return { id, name: product.name, price: product.price, quantity, options }
     })
     if (!items.length) throw new Error('Tambahkan menu terlebih dahulu.')
-    const order = { ...values, table: dineIn ? table.name : '', ...(dineIn && { tableId: table.id, tableReleasedAt: null }), id: 'POS-' + crypto.randomUUID().slice(0, 8).toUpperCase(), date: dateOffset(), createdAt: new Date().toISOString(), items, status: 'Tersimpan' }
+    const order = { ...values, table: table?.name ?? '', ...(table && { tableId: table.id, tableReleasedAt: null }), id: 'POS-' + crypto.randomUUID().slice(0, 8).toUpperCase(), date: dateOffset(), createdAt: new Date().toISOString(), items, status: 'Tersimpan' }
     return { ...data, orders: [order, ...data.orders] }
   }, 'orders')
 }

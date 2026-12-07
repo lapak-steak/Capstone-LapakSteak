@@ -1,18 +1,17 @@
-import { useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router-dom'
-import { Camera, Minus, Plus, X, Eye, ArrowLeft } from 'lucide-react'
+import { useCallback, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Camera, Minus, Plus, X, ArrowLeft } from 'lucide-react'
 import { useDemo } from '../context/DemoContext.js'
-import { Heading, Panel, Badge } from '../components/ui/Screen'
-import DataTable from '../components/ui/DataTable'
-import Input from '../components/ui/Input'
-import Period, { usePeriod } from '../components/ui/Period'
+import { Heading, Panel } from '../components/ui/Screen'
 import RecordEditor from '../components/ui/RecordEditor'
-import { useRecordRoute } from '../hooks/useRecordRoute'
+import { useApiQuery, useRequestKey } from '../hooks/useApiQuery'
+import ApiStatus from '../components/ui/ApiStatus'
 import { dateOffset } from '../data/mockInventory'
-import { saveMovement } from '../services/inventoryService'
-import { contains, dateLabel, number } from '../utils/format'
+import { apiError, getMovement, recordedTime, saveMovement } from '../services/inventoryService'
+import { number } from '../utils/format'
 import ScanStruk from './ScanStruk'
 import Button from '../components/ui/Button'
+import LaporanStok from './LaporanStok'
 
 const back = '/catat-stok'
 const stockActions = [
@@ -21,64 +20,93 @@ const stockActions = [
   ['buang', 'Bahan Rusak', X, 'bg-[#c31425]'],
 ]
 const typeName = Object.fromEntries(stockActions)
-const witaTime = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Makassar' })
-const recordedTime = value => value ? witaTime.format(new Date(value)) + ' WITA' : '—'
+const alternateUnits = { kg: 'g', liter: 'ml', l: 'ml' }
+const mutationFields = { ingredient_id: 'itemId', qty: 'quantity', input_unit: 'inputUnit', expired_at: 'useBy', received_at: 'date', unit_cost: 'unitCost', notes: 'note' }
 
 export default function CatatStok() {
-  const { data } = useDemo()
-  const period = usePeriod(7)
-  const [query, setQuery] = useState('')
-  const [type, setType] = useState('')
+  const { ingredients } = useDemo()
   const [scanOpen, setScanOpen] = useState(false)
-  const rows = data.moves.filter(row => period.includes(row.date) && contains(query, row.name, row.note) && (!type || row.type === type)).sort((a, b) => b.date.localeCompare(a.date))
   return <>
     <Heading title="Catat stok">
       <div className="actions">
         {stockActions.map(([id, label, Icon, color]) => <Link className={`button text-white ${color}`} key={id} to={'baru/' + id}><Icon size={16} aria-hidden="true" />{label}</Link>)}
-        <Button variant="secondary" onClick={() => setScanOpen(true)}><Camera size={18} aria-hidden="true" />Scan struk</Button>
+        <Button variant="secondary" disabled={!ingredients.value?.some(row => row.active)} onClick={() => setScanOpen(true)}><Camera size={18} aria-hidden="true" />Scan struk</Button>
       </div>
     </Heading>
-    <Panel title="Riwayat stok">
-      <div className="toolbar mb-4"><Input type="search" label="Cari bahan" placeholder="Nama bahan" value={query} onChange={event => setQuery(event.target.value)} /><Input label="Jenis catatan" options={[{ id: '', name: 'Semua jenis' }, ...stockActions.map(([id, name]) => ({ id, name }))]} value={type} onChange={event => setType(event.target.value)} /><Period period={period} /></div>
-      <DataTable rows={rows} empty="Tidak ada catatan stok untuk filter ini." columns={[
-      ['Tanggal stok', row => <>
-        {dateLabel(row.date)}
-        <small>{row.recordedAt ? 'Dicatat ' + recordedTime(row.recordedAt) : 'Jam pencatatan belum tersedia'}</small>
-      </>], ['Bahan baku', row => row.name],
-      ['Jenis', row => <Badge tone={row.type === 'masuk' ? 'green' : row.type === 'buang' ? 'danger' : 'orange'}>{typeName[row.type]}</Badge>],
-      ['Jumlah', row => number(row.quantity) + ' ' + row.unit], ['Catatan', row => row.note || '—'],
-      ['Dicatat oleh', row => row.recordedBy || '—'],
-      ['Pilihan', row => <Link className="button secondary compact" to={row.id}><Eye size={16} aria-hidden="true" />Detail</Link>],
-    ]} /></Panel>
+    <LaporanStok />
     {scanOpen && <ScanStruk onClose={() => setScanOpen(false)} />}
   </>
 }
 
 export function StokEditor({ create = false }) {
-  const { type } = useParams()
+  const { id, type } = useParams()
   const { state } = useLocation()
-  const { record, id, mode, save, data } = useRecordRoute('moves', back)
-  const active = data.inventory.filter(row => row.active)
-  if (create ? !typeName[type] : !record) return <Panel title="Pencatatan tidak ditemukan"><Link className="button secondary compact" to={back}><ArrowLeft size={16} aria-hidden="true" />Kembali</Link></Panel>
-  const edit = create
-  const movementType = type ?? record.type
-  const suggestedItem = create && type === 'masuk' ? active.find(row => row.id === state?.itemId) : undefined
-  const fields = [
-    { key: 'itemId', label: 'Bahan baku', initial: suggestedItem?.id, options: [{ id: '', name: 'Pilih bahan' }, ...active.map(row => ({ id: row.id, name: row.name + ' · ' + number(row.stock) + ' ' + row.unit }))], required: true, display: (_, row) => row.name },
-    { key: 'date', label: 'Tanggal stok', type: 'date', required: true, max: dateOffset(), initial: dateOffset(), display: dateLabel },
-    ...(movementType === 'masuk' ? [{ key: 'useBy', label: 'Batas simpan (kosongkan untuk otomatis)', type: 'date', display: value => value ? dateLabel(value) : 'Belum diketahui' }] : []),
-    { key: 'quantity', label: 'Jumlah', type: 'number', step: 'any', min: .001, required: true, display: (value, row) => number(value) + ' ' + row.unit },
-    { key: 'note', label: 'Catatan (opsional)', multiline: true, maxLength: 500 },
-    ...(!edit ? [
-      { key: 'recordedBy', label: 'Dicatat oleh' },
-      { key: 'recordedAt', label: 'Waktu pencatatan', display: recordedTime },
+  const navigate = useNavigate()
+  const { ingredients, notify, reloadStock } = useDemo()
+  const date = state?.date
+  const load = useCallback(signal => getMovement(id, date, signal), [id, date])
+  const detail = useApiQuery(create ? null : load)
+  const requestKey = useRequestKey()
+  const [chosenItem, setChosenItem] = useState()
+  const [chosenUnit, setChosenUnit] = useState('')
+  const [error, setError] = useState(null)
+
+  if (!ingredients.value) return <ApiStatus {...ingredients} label="Memuat bahan baku…" />
+  if (!create && detail.value === undefined) return <ApiStatus {...detail} label="Memuat catatan stok…" />
+  if (create ? !Object.hasOwn(typeName, type) : !detail.value) {
+    return <Panel title="Pencatatan tidak ditemukan"><Link className="button secondary compact" to={back}><ArrowLeft size={16} aria-hidden="true" />Kembali</Link></Panel>
+  }
+
+  const active = ingredients.value.filter(row => row.active)
+  const record = detail.value
+  const suggestedItem = active.find(row => row.id === state?.itemId)
+  const itemId = chosenItem ?? suggestedItem?.id ?? ''
+  const baseUnit = active.find(row => row.id === itemId)?.unit ?? ''
+  const alternate = Object.hasOwn(alternateUnits, baseUnit) ? alternateUnits[baseUnit] : ''
+  const unit = chosenUnit === alternate && alternate ? alternate : baseUnit
+  const clearError = () => setError(null)
+  const fields = create ? [
+    { key: 'itemId', label: 'Bahan baku', wide: true, value: itemId, onChange: event => { setChosenItem(event.target.value); setChosenUnit(''); clearError() }, options: [{ id: '', name: 'Pilih bahan' }, ...active.map(row => ({ id: row.id, name: row.name + ' · ' + number(row.stock) + ' ' + row.unit }))], required: true },
+    { key: 'quantity', label: unit ? 'Jumlah (' + unit + ')' : 'Jumlah', type: 'number', inputMode: 'decimal', step: 'any', min: .000001, max: 9999999, required: true },
+    ...(alternate ? [{ key: 'inputUnit', label: 'Satuan', options: [baseUnit, alternate], value: unit, onChange: event => { setChosenUnit(event.target.value); clearError() } }] : []),
+    ...(type === 'masuk' ? [
+      { key: 'date', label: 'Tanggal penerimaan (WITA)', type: 'date', max: dateOffset() },
+      { key: 'useBy', label: 'Batas simpan (kosongkan untuk otomatis)', type: 'date' },
+      { key: 'unitCost', label: 'Harga per satuan dasar (Rp, opsional)', type: 'number', min: 0, max: 9999999999, step: '0.01' },
     ] : []),
+    { key: 'note', label: 'Catatan (opsional)', multiline: true, maxLength: 500 },
+  ] : [
+    { key: 'name', label: 'Bahan baku' },
+    { key: 'quantity', label: 'Jumlah', display: value => number(value) + ' ' + (ingredients.value.find(item => item.id === record.itemId)?.unit ?? '') },
+    { key: 'note', label: 'Catatan' },
+    { key: 'batchId', label: 'Kode batch' },
+    { key: 'recordedBy', label: 'Dicatat oleh' },
+    { key: 'recordedAt', label: 'Waktu pencatatan', display: recordedTime },
   ]
-  return <RecordEditor compact={edit} title={create ? 'Catat ' + typeName[type].toLowerCase() : edit ? 'Koreksi catatan stok' : 'Detail catatan stok'} section={edit ? 'Isi catatan' : typeName[movementType]} back={back}
-    fields={edit && !create ? fields.filter(field => field.key !== 'itemId') : fields} record={record}
-    onSave={edit ? values => save(() => saveMovement({ ...values, itemId: values.itemId ?? record.itemId, type: type ?? record.type, quantity: Number(values.quantity) }, record), 'Pencatatan stok disimpan.') : undefined}
-    submitLabel="Simpan catatan">
-    {record?.allocations?.length > 0 && <p className="mt-4">Batch terpakai: {record.allocations.map(entry => entry.batchId.slice(0, 12) + ' (' + number(entry.quantity) + ' ' + record.unit + ')').join(', ')}</p>}
-    {record && !record.tracked && <p className="mt-4">Riwayat lama tersimpan tanpa jejak batch.</p>}
-  </RecordEditor>
+
+  async function submit(values) {
+    if (values.useBy && values.useBy <= (values.date || dateOffset())) {
+      setError({ field: 'useBy', message: 'Batas simpan harus setelah tanggal penerimaan.' })
+      return
+    }
+    clearError()
+    try {
+      await saveMovement({ ...values, type }, requestKey)
+      reloadStock()
+      notify('Pencatatan stok disimpan.')
+      navigate(back)
+    } catch (error) {
+      const response = error.response?.data
+      const invalidField = response?.errors?.find(entry => Object.hasOwn(mutationFields, entry.field))
+      const field = invalidField ? mutationFields[invalidField.field]
+        : response?.code === 'INSUFFICIENT_STOCK' ? 'quantity' : undefined
+      setError({ field, message: invalidField?.message || apiError(error) })
+    }
+  }
+
+  return <RecordEditor compact={create} title={create ? 'Catat ' + typeName[type].toLowerCase() : 'Detail catatan stok'}
+    section={create ? 'Isi catatan' : typeName[record.type]} back={back}
+    fields={fields.map(field => error?.field === field.key ? { ...field, error: error.message, onChange: field.onChange ?? clearError } : field)}
+    formError={error && !fields.some(field => field.key === error.field) ? error.message : undefined} record={record}
+    onSave={create ? submit : undefined} submitLabel="Simpan catatan" />
 }

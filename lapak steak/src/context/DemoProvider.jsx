@@ -1,15 +1,30 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { DemoContext } from './DemoContext.js'
 import * as service from '../services/demoService'
 import * as auth from '../services/authService'
+import { OWNER } from '../services/access'
+import { listIngredients } from '../services/inventoryService'
+import { useApiQuery } from '../hooks/useApiQuery'
+import LoadingState from '../components/ui/LoadingState'
+import { CheckCircle2, CircleAlert, Info, TriangleAlert, X } from 'lucide-react'
+
+const feedbackIcons = { success: CheckCircle2, error: CircleAlert, warning: TriangleAlert, info: Info }
 
 export function DemoProvider({ children }) {
   const [data, setData] = useState(service.getData)
   const [session, setSession] = useState(null)
   const [restoring, setRestoring] = useState(true)
   const [feedback, setFeedback] = useState(null)
+  const [stockVersion, setStockVersion] = useState(0)
+  const ownerId = session?.role === OWNER ? session.accountId : null
+  const loadIngredients = useCallback(signal => listIngredients(signal), [ownerId, stockVersion])
+  const ingredients = useApiQuery(ownerId ? loadIngredients : null)
+  const reloadStock = () => setStockVersion(version => version + 1)
   const feedbackId = useRef(0)
-  function notify(message, error = false) { setFeedback({ message, error, id: ++feedbackId.current }) }
+  function notify(message, type = 'success') {
+    const tone = type === true ? 'error' : type === false ? 'success' : type
+    setFeedback({ message, type: feedbackIcons[tone] ? tone : 'info', id: ++feedbackId.current })
+  }
   useEffect(() => {
     let mounted = true
     auth.restoreSession().then(value => { if (mounted) setSession(value) }).catch(error => {
@@ -19,7 +34,7 @@ export function DemoProvider({ children }) {
   }, [])
   useEffect(() => {
     if (!feedback) return
-    const timer = setTimeout(() => setFeedback(null), 4200)
+    const timer = setTimeout(() => setFeedback(null), feedback.type === 'error' ? 7000 : 5000)
     return () => clearTimeout(timer)
   }, [feedback])
   useEffect(() => {
@@ -45,7 +60,11 @@ export function DemoProvider({ children }) {
     catch { notify('Sesi lokal ditutup, tetapi server tidak dapat dihubungi.', true) }
     finally { setSession(null) }
   }
-  const context = { data, session, notify, run, login, logout }
-  if (restoring) return <div role="status" className="empty">Memeriksa sesi…</div>
-  return <DemoContext.Provider value={context}>{children}{feedback && <div key={feedback.id} className={`toast ${feedback.error ? 'error' : ''}`} role={feedback.error ? 'alert' : 'status'}>{feedback.message}</div>}</DemoContext.Provider>
+  const context = { data, session, notify, run, login, logout, ingredients, stockVersion, reloadStock }
+  const FeedbackIcon = feedback && feedbackIcons[feedback.type]
+  if (restoring) return <main className="session-loading"><LoadingState label="Memeriksa sesi…" /></main>
+  return <DemoContext.Provider value={context}>{children}{feedback && <div key={feedback.id} className={`toast toast-${feedback.type}`} role={feedback.type === 'error' ? 'alert' : 'status'}>
+    <FeedbackIcon size={20} aria-hidden="true" /><span>{feedback.message}</span>
+    <button type="button" className="toast-close" aria-label="Tutup notifikasi" onClick={() => setFeedback(null)}><X size={17} aria-hidden="true" /></button>
+  </div>}</DemoContext.Provider>
 }

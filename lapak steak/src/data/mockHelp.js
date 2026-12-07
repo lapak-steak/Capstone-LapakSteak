@@ -6,8 +6,8 @@
     description: 'Masukkan pesanan makan di tempat atau bungkus.',
     steps: [
       'Pilih Makan di tempat atau Bungkus.',
-      'Pilih menu, isi pilihan seperti saus bila ada, lalu tekan Tambah.',
-      'Periksa jumlah pesanan. Isi nomor meja untuk pesanan makan di tempat.',
+      'Pilih menu, ketuk pilihan saus dan karbo bila ada, lalu tekan Tambah.',
+      'Periksa jumlah pesanan dan tambahkan catatan bila perlu.',
       'Tekan Simpan Pesanan.',
     ],
   },
@@ -50,9 +50,9 @@
     title: 'Lihat bahan yang perlu dibeli',
     menu: 'Prediksi Belanja',
     path: '/rencana-belanja',
-    description: 'Cek perkiraan kebutuhan besok dan jumlah yang disarankan.',
+    description: 'Cek hasil prediksi terjadwal dan jumlah bahan yang disarankan.',
     steps: [
-      'Tekan Perbarui Prediksi untuk menghitung ulang dari data stok terbaru.',
+      'Buka Prediksi Belanja untuk melihat hasil dan jadwal berikutnya.',
       'Lihat kolom Saran Beli untuk mengetahui bahan dan jumlah yang disarankan.',
       'Setelah bahan diterima, buka Catat stok dan pilih Stok Masuk.',
     ],
@@ -64,8 +64,8 @@
     description: 'Lihat bagaimana pemakaian dan sisa stok memengaruhi saran beli.',
     steps: [
       'Pilih bahan yang ingin diperiksa.',
-      'Bandingkan perkiraan kebutuhan besok dengan perkiraan stok yang tersedia.',
-      'Baca alasan saran beli di bawah ringkasan bahan.',
+      'Bandingkan perkiraan pemakaian dengan stok saat prediksi dihitung.',
+      'Buka Lihat alasan lengkap bila perlu.',
     ],
   },
   {
@@ -81,12 +81,12 @@
   },
   {
     title: 'Lihat laporan stok',
-    menu: 'Laporan stok',
-    path: '/laporan-stok',
+    menu: 'Catat stok',
+    path: '/catat-stok',
     description: 'Cari catatan stok berdasarkan tanggal, nama bahan, atau jenis.',
     steps: [
-      'Pilih tanggal awal dan akhir laporan.',
-      'Cari nama bahan atau pilih jenis catatan yang ingin dilihat.',
+      'Di Riwayat dan laporan stok, pilih tanggal awal dan akhir.',
+      'Cari nama bahan atau ketuk filter jenis mutasi.',
       'Tekan Unduh Excel jika ingin membuka rincian di Excel.',
     ],
   },
