@@ -101,7 +101,7 @@ function formatXaiResponse(row, { cached }) {
 function createAiController({
   repository = aiRepository,
   aiClient = defaultFastApiClient,
-  scheduleDays = env.aiPredictScheduleDays || 1,
+  scheduleDays = env.aiPredictScheduleDays,
   cooldownMinutes = env.aiPredictCooldownMinutes,
   nowFn = () => new Date(),
 } = {}) {

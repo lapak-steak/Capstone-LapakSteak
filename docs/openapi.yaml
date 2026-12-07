@@ -1125,7 +1125,7 @@ paths:
                         format: date-time
                       refresh_interval_days:
                         type: integer
-                        example: 1
+                        example: 7
                       target_date:
                         type: string
                         format: date
@@ -1172,7 +1172,7 @@ paths:
       tags: ['AI & Jobs']
       summary: Ambil prediksi belanja terjadwal terbaru (Lazy Scheduled Refresh ? khusus `owner`)
       description: |
-        Mengembalikan hasil prediksi terakhir yang masih berada dalam jadwal (`AI_PREDICT_SCHEDULE_DAYS`, default 1 hari WITA) langsung dari Supabase tanpa membebani komputasi AI.
+        Mengembalikan hasil prediksi terakhir yang masih berada dalam jadwal (`AI_PREDICT_SCHEDULE_DAYS`, default 7 hari WITA) langsung dari Supabase tanpa membebani komputasi AI.
         Jika belum ada prediksi atau jadwal telah lewat, Express otomatis memperbarui prediksi (FastAPI -> Statistical Fallback) dengan *in-flight deduplication* dan menyertakan stempel `last_refreshed_at` serta `next_scheduled_refresh_at`.
       security:
         - bearerAuth: []
@@ -1219,7 +1219,7 @@ paths:
                         format: date-time
                       refresh_interval_days:
                         type: integer
-                        example: 1
+                        example: 7
                       target_date:
                         type: string
                         format: date

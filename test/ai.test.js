@@ -393,8 +393,8 @@ describe('AI & Jobs Endpoints (Phase H)', () => {
     assert.equal(staffJob.statusCode, 403);
   });
 
-  it('AI-03 & Scheduled Refresh: falls back cleanly, serves Smart Cache, respects 1-day schedule with is_stale, and auto-refreshes after 24h', async () => {
-    const { app, aiRepo, advanceHours, ownerToken } = createTestContext({ scheduleDays: 1 });
+  it('AI-03 & Scheduled Refresh: falls back cleanly, serves Smart Cache, reuses results for 7 days, marks changed stock stale, and refreshes on first access after the interval', async () => {
+    const { app, aiRepo, advanceHours, ownerToken } = createTestContext({ scheduleDays: 7 });
 
     const first = await request(app)
       .post('/api/v1/ai/predict')
@@ -403,7 +403,7 @@ describe('AI & Jobs Endpoints (Phase H)', () => {
     assert.equal(first.statusCode, 200);
     assert.equal(first.body.data.source, 'statistical_fallback');
     assert.equal(first.body.data.cached, false);
-    assert.equal(first.body.data.refresh_interval_days, 1);
+    assert.equal(first.body.data.refresh_interval_days, 7);
     assert.ok(first.body.data.last_refreshed_at);
     assert.ok(first.body.data.next_scheduled_refresh_at);
     assert.equal(first.body.data.recommendations.length, 2);
@@ -417,6 +417,7 @@ describe('AI & Jobs Endpoints (Phase H)', () => {
     assert.equal(cached.body.data.history_id, first.body.data.history_id);
     assert.equal(aiRepo.history.length, 1);
 
+    advanceHours(6 * 24);
     aiRepo.history[0].is_valid = false;
     const latestWithinSchedule = await request(app)
       .get('/api/v1/ai/predict/latest')
@@ -427,7 +428,7 @@ describe('AI & Jobs Endpoints (Phase H)', () => {
     assert.equal(latestWithinSchedule.body.data.history_id, first.body.data.history_id);
     assert.equal(aiRepo.history.length, 1);
 
-    advanceHours(25);
+    advanceHours(24);
     const latestAfterSchedule = await request(app)
       .get('/api/v1/ai/predict/latest')
       .set('Authorization', `Bearer ${ownerToken}`);
