@@ -1,4 +1,4 @@
-const express = require('express');
+﻿const express = require('express');
 const { createDocsRouter } = require('./docs');
 const { createAuthenticationRouter } = require('../services/authentications/routes');
 const { createUserRouter } = require('../services/users/routes');
@@ -6,6 +6,9 @@ const { createIngredientRouter } = require('../services/ingredients/routes');
 const { createStockRouter } = require('../services/stocks/routes');
 const { createDashboardRouter } = require('../services/dashboard/routes');
 const { createAiRouter } = require('../services/ai/routes');
+const { createMenuRouter } = require('../services/menus/routes');
+const { createCashierRouter } = require('../services/cashier/routes');
+const { createFinanceRouter } = require('../services/finances/routes');
 
 function createApiV1Router({
   authenticationRepository,
@@ -14,6 +17,9 @@ function createApiV1Router({
   stockRepository,
   dashboardRepository,
   aiRepository,
+  menuRepository,
+  cashierRepository,
+  financeRepository,
   aiClient,
   authenticateMiddleware,
   idempotencyMiddleware,
@@ -75,6 +81,27 @@ function createApiV1Router({
       scheduleDays: aiScheduleDays,
       cooldownMinutes: aiCooldownMinutes,
       nowFn: aiNowFn,
+    }),
+  );
+  router.use(
+    createMenuRouter({
+      repository: menuRepository,
+      authenticateMiddleware,
+      idempotencyMiddleware,
+    }),
+  );
+  router.use(
+    createCashierRouter({
+      repository: cashierRepository,
+      authenticateMiddleware,
+      idempotencyMiddleware,
+    }),
+  );
+  router.use(
+    createFinanceRouter({
+      repository: financeRepository,
+      authenticateMiddleware,
+      idempotencyMiddleware,
     }),
   );
 
