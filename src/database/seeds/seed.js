@@ -1,144 +1,10 @@
-const bcrypt = require('bcryptjs');
+﻿const bcrypt = require('bcryptjs');
 const { Client } = require('pg');
 const env = require('../../config/env');
 const logger = require('../../config/logger');
+const { DS_INGREDIENTS, DS_MENUS, buildStarterBatches } = require('./dsMasterData');
 
 const SALT_ROUNDS = 10;
-
-const STEAK_OPTIONS = [
-  { key: 'sauce', name: 'Saus', values: ['Blackpepper', 'BBQ Original', 'BBQ Pedas'] },
-  { key: 'carb', name: 'Karbo', values: ['Nasi Putih Pulen', 'Kentang Goreng Renyah'] },
-];
-
-const STARTER_INGREDIENTS = [
-  {
-    name: 'Kentang Kupas',
-    category: 'Pelengkap',
-    base_unit: 'kg',
-    shelf_life_days: 7,
-    min_stock_threshold: '5.000',
-    default_unit_cost: '28000.00',
-    storage_location: 'Chiller',
-    default_supplier: 'Pasar Mandalika',
-  },
-  {
-    name: 'Buncis Segar',
-    category: 'Sayuran',
-    base_unit: 'kg',
-    shelf_life_days: 4,
-    min_stock_threshold: '2.000',
-    default_unit_cost: '18000.00',
-    storage_location: 'Chiller',
-    default_supplier: 'Pasar Mandalika',
-  },
-  {
-    name: 'Wortel Segar',
-    category: 'Sayuran',
-    base_unit: 'kg',
-    shelf_life_days: 7,
-    min_stock_threshold: '2.000',
-    default_unit_cost: '15000.00',
-    storage_location: 'Chiller',
-    default_supplier: 'Pasar Mandalika',
-  },
-  {
-    name: 'Tomat Segar',
-    category: 'Sayuran',
-    base_unit: 'kg',
-    shelf_life_days: 4,
-    min_stock_threshold: '2.000',
-    default_unit_cost: '17000.00',
-    storage_location: 'Chiller',
-    default_supplier: 'Pasar Mandalika',
-  },
-  {
-    name: 'Dada Ayam Fillet',
-    category: 'Ayam',
-    base_unit: 'kg',
-    shelf_life_days: 3,
-    min_stock_threshold: '5.000',
-    default_unit_cost: '48000.00',
-    storage_location: 'Freezer',
-    default_supplier: 'Pemasok Ayam Mataram',
-  },
-  {
-    name: 'Saus Blackpepper',
-    category: 'Saus',
-    base_unit: 'liter',
-    shelf_life_days: 14,
-    min_stock_threshold: '2.000',
-    default_unit_cost: '62000.00',
-    storage_location: 'Chiller',
-    default_supplier: 'Dapur Pusat',
-  },
-  {
-    name: 'Saus BBQ',
-    category: 'Saus',
-    base_unit: 'liter',
-    shelf_life_days: 14,
-    min_stock_threshold: '2.000',
-    default_unit_cost: '62500.00',
-    storage_location: 'Chiller',
-    default_supplier: 'Dapur Pusat',
-  },
-  {
-    name: 'Minyak Goreng',
-    category: 'Pelengkap',
-    base_unit: 'liter',
-    shelf_life_days: 30,
-    min_stock_threshold: '5.000',
-    default_unit_cost: '18000.00',
-    storage_location: 'Gudang',
-    default_supplier: 'Toko Sumber Mas',
-  },
-];
-
-const STARTER_MENUS = [
-  {
-    name: 'Chicken Steak Single',
-    category: 'Makanan',
-    price: '18000.00',
-    image_url: '/menu/chicken-single.png',
-    options: STEAK_OPTIONS,
-    recipes: [
-      { ingredientName: 'Dada Ayam Fillet', qty_per_portion: '0.150' },
-      { ingredientName: 'Kentang Kupas', qty_per_portion: '0.100' },
-      { ingredientName: 'Buncis Segar', qty_per_portion: '0.050' },
-      { ingredientName: 'Wortel Segar', qty_per_portion: '0.050' },
-      { ingredientName: 'Saus Blackpepper', qty_per_portion: '0.030' },
-    ],
-  },
-  {
-    name: 'Chicken Steak Double',
-    category: 'Makanan',
-    price: '25000.00',
-    image_url: '/menu/chicken-double.jpg',
-    options: STEAK_OPTIONS,
-    recipes: [
-      { ingredientName: 'Dada Ayam Fillet', qty_per_portion: '0.300' },
-      { ingredientName: 'Kentang Kupas', qty_per_portion: '0.150' },
-      { ingredientName: 'Buncis Segar', qty_per_portion: '0.050' },
-      { ingredientName: 'Wortel Segar', qty_per_portion: '0.050' },
-      { ingredientName: 'Saus Blackpepper', qty_per_portion: '0.050' },
-    ],
-  },
-  {
-    name: 'Es Teh',
-    category: 'Minuman',
-    price: '5000.00',
-    image_url: '/menu/iced-tea.jpg',
-    options: null,
-    recipes: [],
-  },
-  {
-    name: 'Air Mineral',
-    category: 'Minuman',
-    price: '4000.00',
-    image_url: '/menu/mineral-water.jpg',
-    options: null,
-    recipes: [],
-  },
-];
 
 function shouldUseSsl(connectionString) {
   if (!connectionString) return false;
@@ -262,7 +128,7 @@ async function seedDatabase() {
     const ingredientMap = new Map();
     let ingredientsCreated = 0;
 
-    for (const item of STARTER_INGREDIENTS) {
+    for (const item of DS_INGREDIENTS) {
       const result = await ensureIngredient(client, item, owner.id);
       ingredientMap.set(item.name, { ...item, id: result.id });
       if (result.created) ingredientsCreated += 1;
@@ -271,7 +137,7 @@ async function seedDatabase() {
     let menusCreated = 0;
     let recipesCreated = 0;
 
-    for (const menu of STARTER_MENUS) {
+    for (const menu of DS_MENUS) {
       const result = await ensureMenu(client, menu, owner.id);
       if (result.created) menusCreated += 1;
 
@@ -294,14 +160,7 @@ async function seedDatabase() {
     let batchesCreated = 0;
 
     if (batchCountRes.rows[0].count === 0) {
-      const starterBatches = [
-        { name: 'Kentang Kupas', qty: '4.000', daysAgo: 6, shelfDays: 7, notes: 'Seed batch awal (mendekati batas simpan)' },
-        { name: 'Kentang Kupas', qty: '6.000', daysAgo: 1, shelfDays: 7, notes: 'Seed batch awal (segar)' },
-        { name: 'Buncis Segar', qty: '3.000', daysAgo: 3, shelfDays: 4, notes: 'Seed batch awal (mendekati batas simpan)' },
-        { name: 'Wortel Segar', qty: '4.000', daysAgo: 1, shelfDays: 7, notes: 'Seed batch awal (segar)' },
-        { name: 'Tomat Segar', qty: '2.500', daysAgo: 1, shelfDays: 4, notes: 'Seed batch awal (segar)' },
-        { name: 'Dada Ayam Fillet', qty: '8.000', daysAgo: 0, shelfDays: 3, notes: 'Seed batch awal (segar)' },
-      ];
+      const starterBatches = buildStarterBatches();
 
       for (const entry of starterBatches) {
         const ingredient = ingredientMap.get(entry.name);
