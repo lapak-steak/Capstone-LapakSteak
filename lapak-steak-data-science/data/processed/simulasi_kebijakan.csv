@@ -1,14 +1,14 @@
 bahan,pola,total_beli_kg,total_pakai_kg,terbuang_kg,persen_terbuang,nilai_terbuang_rp,biaya_belanja_rp,hari_stok_kurang,total_kurang_kg,frekuensi_belanja
-Ayam Fillet,Pola saat ini (belanja mingguan),743.0,715.7,0.0,0.0,0,35664000,0,0.0,14
-Ayam Fillet,Rekomendasi harian (rumus DS),655.0,715.2,0.0,0.0,0,31440000,1,0.5,28
-Kentang,Pola saat ini (belanja mingguan),495.0,475.6,36.6,6.6,658400,8910000,0,0.0,14
-Kentang,Rekomendasi harian (rumus DS),431.5,475.6,4.6,0.9,83200,7767000,0,0.0,27
-Buncis,Pola saat ini (belanja mingguan),203.0,127.2,60.3,30.3,965400,3248000,5,12.6,26
-Buncis,Rekomendasi harian (rumus DS),151.5,139.0,8.2,5.5,130600,2424000,3,0.9,54
-Wortel,Pola saat ini (belanja mingguan),130.0,102.5,11.8,9.5,165800,1820000,7,15.0,14
-Wortel,Rekomendasi harian (rumus DS),131.0,117.1,8.1,6.5,114100,1834000,1,0.4,29
-Tomat,Pola saat ini (belanja mingguan),137.5,91.4,34.5,25.8,517200,2062500,10,15.0,26
-Tomat,Rekomendasi harian (rumus DS),106.5,97.8,4.5,4.4,67900,1597500,2,8.7,47
+Ayam Fillet,Pola saat ini (belanja mingguan),743.0,149.9,580.3,56.6,27852300,35664000,0,0.0,14
+Ayam Fillet,Rekomendasi harian (rumus DS),56.0,149.9,187.8,55.4,9015900,2688000,0,0.0,11
+Kentang,Pola saat ini (belanja mingguan),495.0,82.0,575.3,79.3,10355800,8910000,0,0.0,14
+Kentang,Rekomendasi harian (rumus DS),71.0,82.0,218.1,72.4,3926700,1278000,0,0.0,15
+Buncis,Pola saat ini (belanja mingguan),203.0,23.4,237.0,86.0,3792100,3248000,0,0.0,26
+Buncis,Rekomendasi harian (rumus DS),23.5,22.9,72.9,75.8,1166400,376000,2,0.5,36
+Wortel,Pola saat ini (belanja mingguan),130.0,18.7,160.0,81.2,2240700,1820000,0,0.0,14
+Wortel,Rekomendasi harian (rumus DS),17.0,18.7,65.3,77.6,914400,238000,0,0.0,16
+Tomat,Pola saat ini (belanja mingguan),137.5,15.6,162.9,86.3,2443200,2062500,0,0.0,26
+Tomat,Rekomendasi harian (rumus DS),16.5,15.4,52.1,76.8,781000,247500,1,0.1,29
 Saus BPR,Pola saat ini (belanja mingguan),0.0,0.0,3.0,100.0,135000,0,0,0.0,0
 Saus BPR,Rekomendasi harian (rumus DS),0.0,0.0,3.0,100.0,135000,0,0,0.0,0
 Saus BBQ,Pola saat ini (belanja mingguan),0.0,0.0,11.5,100.0,460000,0,0,0.0,0
@@ -73,8 +73,8 @@ Teh Celup,Pola saat ini (belanja mingguan),0.0,0.0,0.0,0.0,0,0,0,0.0,0
 Teh Celup,Rekomendasi harian (rumus DS),0.0,0.0,0.0,0.0,0,0,0,0.0,0
 Fanta,Pola saat ini (belanja mingguan),0.0,0.0,0.0,0.0,0,0,0,0.0,0
 Fanta,Rekomendasi harian (rumus DS),0.0,0.0,0.0,0.0,0,0,0,0.0,0
-Frestea,Pola saat ini (belanja mingguan),0.0,0.0,10.0,100.0,120000,0,0,0.0,0
-Frestea,Rekomendasi harian (rumus DS),0.0,0.0,10.0,100.0,120000,0,0,0.0,0
+Frestea,Pola saat ini (belanja mingguan),0.0,0.0,10.0,100.0,35000,0,0,0.0,0
+Frestea,Rekomendasi harian (rumus DS),0.0,0.0,10.0,100.0,35000,0,0,0.0,0
 Kunyit,Pola saat ini (belanja mingguan),0.0,0.0,10.0,100.0,200000,0,0,0.0,0
 Kunyit,Rekomendasi harian (rumus DS),0.0,0.0,10.0,100.0,200000,0,0,0.0,0
 Jahe,Pola saat ini (belanja mingguan),0.0,0.0,1.0,100.0,30000,0,0,0.0,0

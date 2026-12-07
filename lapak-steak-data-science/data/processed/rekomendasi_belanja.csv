@@ -1,9 +1,9 @@
 tanggal_belanja,hari,bahan,siklus_belanja_hari,perkiraan_pakai_besok_kg,perkiraan_pakai_siklus_kg,stok_pengaman_kg,sisa_stok_layak_kg,titik_belanja_kg,target_stok_kg,rekomendasi_beli_kg,estimasi_biaya_rp,status,stok_tercatat_kg,perlu_disortir_kg
-2026-12-01,Selasa,Ayam Fillet,3,6.38,20.41,3.53,99.49,8.53,23.94,0.0,0,Stok cukup,99.49,0.0
-2026-12-01,Selasa,Kentang,3,4.26,13.52,2.86,64.06,5.61,16.37,0.0,0,Stok cukup,64.06,0.0
-2026-12-01,Selasa,Buncis,1,1.01,1.01,0.72,0.0,1.73,1.73,2.0,32000,Perlu belanja,-0.37,0.0
-2026-12-01,Selasa,Wortel,2,1.05,2.0,0.39,0.19,1.4,2.39,2.5,35000,Perlu belanja,0.19,0.0
-2026-12-01,Selasa,Tomat,1,0.84,0.84,4.21,0.0,5.05,5.05,5.5,82500,Perlu belanja,-11.71,0.0
+2026-12-01,Selasa,Ayam Fillet,3,0.7,2.3,0.56,300.0,1.04,2.87,0.0,0,Stok cukup,875.95,575.95
+2026-12-01,Selasa,Kentang,3,0.34,1.2,0.31,70.0,0.58,1.51,0.0,0,Stok cukup,631.21,561.21
+2026-12-01,Selasa,Buncis,1,0.09,0.09,0.06,15.5,0.15,0.15,0.0,0,Stok cukup,192.45,176.95
+2026-12-01,Selasa,Wortel,2,0.07,0.16,0.05,19.0,0.12,0.22,0.0,0,Stok cukup,171.26,152.26
+2026-12-01,Selasa,Tomat,1,0.06,0.06,0.05,10.5,0.1,0.1,0.0,0,Stok cukup,134.2,123.7
 2026-12-01,Selasa,Saus BPR,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,3.0,3.0
 2026-12-01,Selasa,Saus BBQ,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,11.5,11.5
 2026-12-01,Selasa,Bawang Putih,1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,Stok cukup,2.0,2.0

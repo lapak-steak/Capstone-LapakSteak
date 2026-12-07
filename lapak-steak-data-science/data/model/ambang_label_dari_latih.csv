@@ -1,11 +1,12 @@
 bahan,batas_rendah_kg,batas_tinggi_kg
 Air,0.0,0.0
 Asam Jawa,0.0,0.0
-Ayam Fillet,6.05,8.5
+Ayam Fillet,1.29,4.99
 Bawang Bombay,0.0,0.0
 Bawang Putih,0.0,0.0
 Bubuk Kopi,0.0,0.0
-Buncis,1.21,1.75
+Bubuk Milo,0.0,0.0
+Buncis,0.24,0.8
 Daging Sapi Patty,0.0,0.0
 Es Batu,0.0,0.0
 Fanta,0.0,0.0
@@ -19,7 +20,7 @@ Kaldu Bubuk,0.0,0.0
 Kecap Manis,0.0,0.0
 Keju,0.0,0.0
 Keju Cheddar,0.0,0.0
-Kentang,3.98,5.64
+Kentang,0.79,2.75
 Kunyit,0.0,0.0
 Lada Bubuk,0.0,0.0
 Macaroni,0.0,0.0
@@ -41,5 +42,5 @@ Telur,0.0,0.0
 Tepung Roti,0.0,0.0
 Tepung Terigu,0.0,0.0
 Timun,0.0,0.0
-Tomat,0.83,1.17
-Wortel,1.02,1.45
+Tomat,0.14,0.56
+Wortel,0.17,0.62
