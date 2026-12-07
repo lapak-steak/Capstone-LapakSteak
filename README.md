@@ -44,7 +44,7 @@ Kata sandi seed dapat berbeda jika dikonfigurasi oleh tim backend.
 - **Kasir.** Pesanan makan di tempat atau bungkus, pilihan saus dan karbo, varian Hot atau Ice, serta pengaturan ketersediaan menu.
 - **Operasional harian.** Dashboard, daftar bahan baku, serta pencatatan stok masuk, pakai, dan buang.
 - **Pemantauan persediaan.** Pemantauan usia simpan per batch dan pemakaian stok dengan metode FIFO.
-- **Perencanaan belanja.** Prediksi dan alasan saran beli dari backend. Interval pembaruan default tujuh hari.
+- **Perencanaan belanja.** Prediksi dan alasan saran beli dari backend. Interval pembaruan mengikuti konfigurasi backend.
 - **Keuangan dan laporan.** Pencatatan pemasukan dan pengeluaran, pemindaian struk dengan OCR, serta unduhan laporan stok dan keuangan dalam format Excel (`.xlsx`).
 - **Akses pengguna.** Pemilik usaha dapat mengakses seluruh fitur dan menambah menu. Karyawan hanya dapat mengakses Kasir, termasuk mengaktifkan dan menonaktifkan menu.
 
