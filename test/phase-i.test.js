@@ -453,7 +453,7 @@ describe('Phase I Endpoints: Menus, Cashier, & Finances', () => {
     assert.equal(delRes.body.data.is_active, false);
   });
 
-  it('Cashier validation: enforces table_label for dine_in, positive portions, and Idempotency-Key', async () => {
+  it('Cashier validation: allows optional table_label on dine_in and enforces positive portions & Idempotency-Key', async () => {
     const { app, staffToken } = createPhaseITestContext();
 
     const noTable = await request(app)
@@ -461,7 +461,15 @@ describe('Phase I Endpoints: Menus, Cashier, & Finances', () => {
       .set('Authorization', `Bearer ${staffToken}`)
       .set('Idempotency-Key', crypto.randomUUID())
       .send({ service_type: 'dine_in', items: [{ menu_id: MENU_STEAK_ID, portions: 1 }] });
-    assert.equal(noTable.status, 400);
+    assert.equal(noTable.status, 201);
+    assert.equal(noTable.body.data.table_label, null);
+
+    const badPortions = await request(app)
+      .post('/api/v1/cashier/transactions')
+      .set('Authorization', `Bearer ${staffToken}`)
+      .set('Idempotency-Key', crypto.randomUUID())
+      .send({ service_type: 'dine_in', items: [{ menu_id: MENU_STEAK_ID, portions: 0 }] });
+    assert.equal(badPortions.status, 400);
 
     const noKey = await request(app)
       .post('/api/v1/cashier/transactions')

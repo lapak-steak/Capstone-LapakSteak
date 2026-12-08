@@ -29,11 +29,6 @@ const createCashierTransactionBodySchema = Joi.object({
   table_label: Joi.string().trim().max(40).empty('').allow(null).default(null),
   notes: Joi.string().trim().max(500).empty('').allow(null).default(null),
   items: Joi.array().items(cashierOrderItemSchema).min(1).max(50).required(),
-}).custom((value, helpers) => {
-  if (value.service_type === 'dine_in' && !value.table_label) {
-    return helpers.message('table_label wajib diisi untuk pesanan dine_in');
-  }
-  return value;
 });
 
 module.exports = {
