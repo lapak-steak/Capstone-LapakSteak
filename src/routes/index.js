@@ -77,6 +77,7 @@ function createApiV1Router({
       repository: aiRepository,
       aiClient,
       authenticateMiddleware,
+      idempotencyMiddleware,
       aiRateLimiter,
       scheduleDays: aiScheduleDays,
       cooldownMinutes: aiCooldownMinutes,

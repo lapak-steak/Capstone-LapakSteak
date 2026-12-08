@@ -1,4 +1,4 @@
-const crypto = require('node:crypto');
+﻿const crypto = require('node:crypto');
 const env = require('../../../config/env');
 const logger = require('../../../config/logger');
 
@@ -67,6 +67,7 @@ function createFastApiClient({
   baseUrl = env.aiServiceUrl,
   apiKey = env.internalApiKey,
   timeoutMs = env.aiTimeoutMs,
+  ocrTimeoutMs = 30000,
   healthTimeoutMs = 2000,
   failureThreshold = env.aiCircuitFailureThreshold,
   openDurationMs = env.aiCircuitOpenSeconds * 1000,
@@ -83,7 +84,7 @@ function createFastApiClient({
     return String(baseUrl || '').trim().replace(/\/+$/, '');
   }
 
-  async function postJson(endpointPath, payload, { requestId } = {}) {
+  async function postJson(endpointPath, payload, { requestId, customTimeoutMs } = {}) {
     const cleanBase = normalizedBaseUrl();
     if (!cleanBase) {
       return {
@@ -104,6 +105,7 @@ function createFastApiClient({
     const correlationId = requestId || crypto.randomUUID();
     const targetUrl = `${cleanBase}${endpointPath}`;
     const startedAt = nowFn();
+    const effectiveTimeoutMs = customTimeoutMs || timeoutMs;
 
     try {
       const response = await fetchImpl(targetUrl, {
@@ -115,7 +117,7 @@ function createFastApiClient({
           'X-Correlation-Id': correlationId,
         },
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: AbortSignal.timeout(effectiveTimeoutMs),
       });
 
       const latencyMs = Math.max(0, nowFn() - startedAt);
@@ -201,6 +203,13 @@ function createFastApiClient({
     return postJson('/internal/v1/xai-recap', payload, { requestId });
   }
 
+  async function extractOcr({ payload, requestId } = {}) {
+    return postJson('/internal/v1/ocr', payload, {
+      requestId,
+      customTimeoutMs: ocrTimeoutMs,
+    });
+  }
+
   async function checkHealth() {
     const cleanBase = normalizedBaseUrl();
     if (!cleanBase) {
@@ -224,6 +233,7 @@ function createFastApiClient({
   return {
     predict,
     xaiRecap,
+    extractOcr,
     checkHealth,
     getCircuitState: breaker.getState,
     resetCircuit: breaker.reset,
