@@ -18,10 +18,10 @@ export function useApiQuery(load) {
   return { value: current?.value, error: current?.error, status: current?.status, reload: () => setAttempt(value => value + 1) }
 }
 
-export function useRequestKey() {
+export function useRequestKey(scope) {
   const request = useRef(null)
   return data => {
-    const payload = JSON.stringify(data)
+    const payload = JSON.stringify([scope, data])
     if (request.current?.payload !== payload) request.current = { payload, id: crypto.randomUUID() }
     return request.current.id
   }

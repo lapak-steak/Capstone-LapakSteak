@@ -1,11 +1,25 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Input from '../components/ui/Input'
 import ApiStatus from '../components/ui/ApiStatus'
 import { Badge, Heading, Panel } from '../components/ui/Screen'
 import { useApiQuery } from '../hooks/useApiQuery'
-import { getLatestPrediction } from '../services/shoppingService'
+import { getLatestPrediction, getXaiRecap } from '../services/shoppingService'
 import { dateLabel, number } from '../utils/format'
+
+function RecapReason({ item, targetDate }) {
+  const [open, setOpen] = useState(false)
+  const load = useCallback(signal => getXaiRecap(item.id, targetDate, signal), [item.id, targetDate])
+  const recap = useApiQuery(open ? load : null)
+
+  return <details className="xai-reason" onToggle={event => { if (event.currentTarget.open) setOpen(true) }}>
+    <summary>Lihat alasan lengkap</summary>
+    {!open || !recap.value ? <ApiStatus {...recap} label="Memuat alasan…" /> : <>
+      <p>{recap.value.reason || item.reasoning || 'Belum ada alasan untuk bahan ini.'}</p>
+      {recap.value.source === 'statistical_fallback' && <small>Rekap berdasarkan estimasi statistik</small>}
+    </>}
+  </details>
+}
 
 export default function AsistenAI() {
   const resource = useApiQuery(getLatestPrediction)
@@ -31,10 +45,7 @@ export default function AsistenAI() {
             <div><dt>Stok saat dihitung</dt><dd>{amount(item.stock)}</dd></div>
             <div><dt>Perkiraan terpakai</dt><dd>{amount(item.usage)}</dd></div>
           </dl>
-          {item.reasoning && <details key={item.id} className="xai-reason">
-            <summary>Lihat alasan lengkap</summary>
-            <p>{item.reasoning}</p>
-          </details>}
+          <RecapReason key={item.id} item={item} targetDate={prediction.targetDate} />
           {prediction.source === 'statistical_fallback' && <small>Estimasi statistik</small>}
           {prediction.stale && <small>Stok berubah sejak prediksi dihitung.</small>}
         </div>

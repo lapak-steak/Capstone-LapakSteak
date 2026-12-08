@@ -10,15 +10,13 @@
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.2.0",
-    "@tesseract.js-data/ind": "^1.0.0",
     "axios": "^1.13.0",
     "exceljs": "^4.4.0",
     "lucide-react": "^0.577.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.13.0",
-    "recharts": "^3.8.0",
-    "tesseract.js": "^7.0.0"
+    "recharts": "^3.8.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.2.0",

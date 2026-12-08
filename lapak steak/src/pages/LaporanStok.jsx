@@ -66,7 +66,7 @@ export default function LaporanStok() {
         {name}<span>{id ? matches.filter(row => row.type === id).length : matches.length}</span>
       </Button>)}
     </div>}
-    {rows ? <DataTable rows={rows} columns={columns} empty="Tidak ada mutasi stok untuk filter ini." />
+    {rows ? <DataTable key={JSON.stringify([search, type, period.start, period.end])} rows={rows} columns={columns} empty="Tidak ada mutasi stok untuk filter ini." />
       : <ApiStatus {...history} label="Memuat riwayat stok…" />}
   </Panel>
 }

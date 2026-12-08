@@ -27,5 +27,6 @@ export async function createUser(values, requestId) {
 }
 
 export async function updateUser(id, values) {
-  await authenticatedRequest({ method: 'patch', url: '/api/v1/users/' + encodeURIComponent(id), data: values })
+  const { data } = await authenticatedRequest({ method: 'patch', url: '/api/v1/users/' + encodeURIComponent(id), data: values })
+  return mapUser(data.data)
 }

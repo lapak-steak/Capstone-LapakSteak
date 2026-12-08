@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { DemoContext } from './DemoContext.js'
-import * as service from '../services/demoService'
 import * as auth from '../services/authService'
 import { OWNER } from '../services/access'
 import { listIngredients } from '../services/inventoryService'
@@ -11,7 +10,6 @@ import { CheckCircle2, CircleAlert, Info, TriangleAlert, X } from 'lucide-react'
 const feedbackIcons = { success: CheckCircle2, error: CircleAlert, warning: TriangleAlert, info: Info }
 
 export function DemoProvider({ children }) {
-  const [data, setData] = useState(service.getData)
   const [session, setSession] = useState(null)
   const [restoring, setRestoring] = useState(true)
   const [feedback, setFeedback] = useState(null)
@@ -38,16 +36,12 @@ export function DemoProvider({ children }) {
     return () => clearTimeout(timer)
   }, [feedback])
   useEffect(() => {
-    const refresh = () => { setData(service.getData()); if (!service.getSession()) setSession(null) }
+    const refresh = event => { if (event.storageArea === localStorage && !auth.getAuthSession()) setSession(null) }
     const expired = () => { setSession(null); notify('Sesi berakhir. Silakan masuk kembali.', true) }
     window.addEventListener('storage', refresh)
     window.addEventListener('lapak-steak:session-expired', expired)
     return () => { window.removeEventListener('storage', refresh); window.removeEventListener('lapak-steak:session-expired', expired) }
   }, [])
-  function run(action, success) {
-    try { setData(action()); setSession(service.getSession()); if (success) notify(success); return true }
-    catch (error) { notify(error.message || 'Perubahan gagal disimpan.', true); return false }
-  }
   async function login(name, password, remember) {
     try { setSession(await auth.login(name, password, remember)); return true }
     catch (error) {
@@ -60,7 +54,7 @@ export function DemoProvider({ children }) {
     catch { notify('Sesi lokal ditutup, tetapi server tidak dapat dihubungi.', true) }
     finally { setSession(null) }
   }
-  const context = { data, session, notify, run, login, logout, ingredients, stockVersion, reloadStock }
+  const context = { session, notify, login, logout, ingredients, stockVersion, reloadStock }
   const FeedbackIcon = feedback && feedbackIcons[feedback.type]
   if (restoring) return <main className="session-loading"><LoadingState label="Memeriksa sesi…" /></main>
   return <DemoContext.Provider value={context}>{children}{feedback && <div key={feedback.id} className={`toast toast-${feedback.type}`} role={feedback.type === 'error' ? 'alert' : 'status'}>

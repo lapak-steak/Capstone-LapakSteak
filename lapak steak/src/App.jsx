@@ -10,7 +10,6 @@ import CatatStok, { StokEditor } from './pages/CatatStok'
 import PrediksiBelanja from './pages/PrediksiBelanja'
 import StokBahanBaku from './pages/StokBahanBaku'
 import Keuangan, { KeuanganEditor } from './pages/Keuangan'
-import Pemasukan from './pages/Pemasukan'
 import AsistenAI from './pages/AsistenAI'
 import Pengguna, { PenggunaEditor } from './pages/Pengguna'
 import Bantuan from './pages/Bantuan'
@@ -36,13 +35,14 @@ export default function App() {
       <Route path="laporan-stok" element={<Navigate to="/catat-stok" replace />} />
       <Route path="keuangan" element={<Keuangan />} />
       <Route path="keuangan/baru" element={<KeuanganEditor create />} />
-      <Route path="keuangan/pemasukan/baru" element={<Pemasukan create />} />
-      <Route path="keuangan/pemasukan/:id/:mode?" element={<Pemasukan />} />
+      <Route path="keuangan/pemasukan/baru" element={<KeuanganEditor key="income-create" type="income" create />} />
+      <Route path="keuangan/pemasukan/:id/:mode?" element={<KeuanganEditor key="income-detail" type="income" />} />
       <Route path="keuangan/:id/:mode?" element={<KeuanganEditor />} />
       <Route path="asisten-ai" element={<AsistenAI />} />
       <Route path="pengguna" element={<Pengguna />} />
       <Route path="pengguna/baru" element={<PenggunaEditor create />} />
-      <Route path="pengguna/:id/:mode?" element={<PenggunaEditor />} />
+      <Route path="pengguna/:id" element={<Navigate to="edit" replace />} />
+      <Route path="pengguna/:id/edit" element={<PenggunaEditor />} />
       <Route path="bantuan" element={<Bantuan />} />
     </Route>
     <Route path="*" element={<Navigate to="/" replace />} />

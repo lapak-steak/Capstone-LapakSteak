@@ -13,15 +13,16 @@ import { apiError, listBatches, oldestFirst, recordedTime, saveMovement } from '
 import { money, number } from '../utils/format'
 
 const filters = [
-  ['', '', 'Semua Batch'],
-  ['expired', 'danger', 'Kedaluwarsa'],
-  ['warning', 'orange', 'Mendekati Batas'],
-  ['safe', 'green', 'Aman'],
+  ['attention', 'Perlu Perhatian', ['danger', 'orange']],
+  ['safe', 'Aman', ['green']],
+  ['all', 'Semua Batch', []],
+  ['warning', 'Mendekati Batas', ['orange']],
+  ['expired', 'Kedaluwarsa', ['danger']],
 ]
 export default function MonitoringFifo() {
   const { ingredients, session, notify, stockVersion, reloadStock } = useDemo()
   const [params, setParams] = useSearchParams()
-  const [selected, tone] = filters.find(([value]) => value === params.get('status')) ?? filters[0]
+  const [selected, , tones] = filters.find(([value]) => value === params.get('status')) ?? filters[0]
   const [action, setAction] = useState(null)
   const [busy, setBusy] = useState(false)
   const lock = useRef(false)
@@ -32,38 +33,30 @@ export default function MonitoringFifo() {
 
   const items = new Map(ingredients.value.map(item => [item.id, item]))
   const rows = batches.value.map(batch => ({ ...batch, item: items.get(batch.itemId) }))
-  const nextBatch = new Map()
-  for (const row of [...rows].sort(oldestFirst)) {
-    if (row.status.tone !== 'danger' && !nextBatch.has(row.itemId)) nextBatch.set(row.itemId, row.id)
-  }
-  const visible = rows.filter(row => !tone || row.status.tone === tone)
+  const visible = rows.filter(row => !tones.length || tones.includes(row.status.tone))
     .sort(oldestFirst)
   const count = tone => rows.filter(row => row.status.tone === tone).length + ' batch'
-  const prepare = (row, type, quantity) => setAction({ row, type, quantity, requestId: crypto.randomUUID() })
 
   function changeFilter(value) {
     const next = new URLSearchParams(params)
-    if (value) next.set('status', value)
-    else next.delete('status')
+    if (value === 'attention') next.delete('status')
+    else next.set('status', value)
     setParams(next, { replace: true })
   }
 
   function batchAction(row) {
+    if (row.status.tone !== 'danger') return null
     if (!row.item?.active) return <small>Bahan nonaktif</small>
-    if (row.status.tone === 'danger') return <Button variant="secondary" onClick={() => prepare(row, 'buang', row.remaining)}>Catat terbuang</Button>
-    if (nextBatch.get(row.itemId) !== row.id) return <small>Tunggu batch sebelumnya</small>
-
-    const quantity = Math.min(row.remaining, row.unit.toLowerCase() === 'kg' ? 0.5 : 1)
-    return <Button variant="secondary" onClick={() => prepare(row, 'pakai', quantity)}>Pakai {number(quantity)} {row.unit}</Button>
+    return <Button variant="secondary" onClick={() => setAction({ row, requestId: crypto.randomUUID() })}>Catat terbuang</Button>
   }
 
   async function confirm() {
     if (lock.current) return
     lock.current = true
     setBusy(true)
-    const { row, type, quantity, requestId } = action
+    const { row, requestId } = action
     try {
-      await saveMovement({ itemId: row.itemId, type, quantity, batchId: row.id, note: 'Dicatat dari Pantau Usia Simpan' }, () => requestId)
+      await saveMovement({ itemId: row.itemId, type: 'buang', quantity: row.remaining, batchId: row.id, note: 'Dicatat dari Pantau Usia Simpan' }, () => requestId)
       setAction(null)
       reloadStock()
       notify('Catatan stok disimpan.')
@@ -83,9 +76,9 @@ export default function MonitoringFifo() {
     </div>
     <Panel className="fifo-panel">
       <div className="actions mb-4" role="group" aria-label="Filter status batch">
-        {filters.map(([value, , label]) => <Button key={value} variant={selected === value ? 'primary' : 'secondary'} aria-pressed={selected === value} onClick={() => changeFilter(value)}>{label}</Button>)}
+        {filters.map(([value, label]) => <Button key={value} variant={selected === value ? 'primary' : 'secondary'} aria-pressed={selected === value} onClick={() => changeFilter(value)}>{label}</Button>)}
       </div>
-      <DataTable rows={visible} empty="Tidak ada batch untuk status ini." columns={[
+      <DataTable key={selected} rows={visible} empty="Tidak ada batch untuk status ini." columns={[
         ['Bahan Baku', row => <div className="fifo-item">
           <strong>{row.name}</strong>
           <Badge tone={row.status.tone === 'orange' ? 'warning' : row.status.tone}>{row.status.label}</Badge>
@@ -106,8 +99,8 @@ export default function MonitoringFifo() {
         </div>],
       ]} />
     </Panel>
-    {action && <Confirm title={action.type === 'pakai' ? 'Catat stok terpakai' : 'Catat bahan terbuang'} label="Simpan catatan" busy={busy} onClose={() => setAction(null)} onConfirm={confirm}>
-      {action.row.name} · {number(action.quantity)} {action.row.unit} · {action.type === 'pakai' ? 'Server memilih batch sesuai FIFO.' : 'Batas simpan ' + recordedTime(action.row.expiryAt)}
+    {action && <Confirm title="Catat bahan terbuang" label="Simpan catatan" busy={busy} onClose={() => setAction(null)} onConfirm={confirm}>
+      {action.row.name} · {number(action.row.remaining)} {action.row.unit} · Batas simpan {recordedTime(action.row.expiryAt)}
     </Confirm>}
   </>
 }

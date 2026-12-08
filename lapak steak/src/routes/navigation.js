@@ -2,7 +2,7 @@ import { ArrowDownUp, BookOpen, Box, CalendarClock, ConciergeBell, House, Shoppi
 
 export const navigation = [
   ['', [['/', 'Beranda', House]]],
-  ['Kegiatan harian', [['/kasir', 'Kasir', ConciergeBell], ['/bahan-baku', 'Stok Bahan Baku', Box], ['/catat-stok', 'Catat stok', ArrowDownUp], ['/fifo', 'Pantau Usia Simpan', CalendarClock]]],
+  ['Kegiatan harian', [['/kasir', 'Kasir', ConciergeBell], ['/catat-stok', 'Catat stok', ArrowDownUp], ['/fifo', 'Pantau Usia Simpan', CalendarClock]]],
   ['Laporan', [['/rencana-belanja', 'Prediksi Belanja', ShoppingCart], ['/keuangan', 'Keuangan', Wallet], ['/asisten-ai', 'Rekap XAI', Sparkles]]],
-  ['Pengaturan', [['/pengguna', 'Pengguna', Users], ['/bantuan', 'Bantuan', BookOpen]]],
+  ['Pengaturan', [['/bahan-baku', 'Daftar Bahan & Harga', Box], ['/pengguna', 'Pengguna', Users], ['/bantuan', 'Bantuan', BookOpen]]],
 ]

@@ -2,7 +2,7 @@
 
 Frontend aplikasi web untuk proyek capstone **Asah 2026 — Tim A26-CS033**, dengan mitra UMKM **Lapak Steak**. Aplikasi menyediakan Kasir untuk pemilik dan karyawan, serta pengelolaan persediaan dan laporan operasional untuk pemilik usaha.
 
-**Status saat ini.** Login, pengguna, bahan baku, stok FIFO, laporan stok, dasbor, prediksi belanja, dan Rekap XAI menggunakan API backend. Kasir dan Keuangan menyimpan data demo di browser.
+**Status saat ini.** Login, pengguna, bahan baku, stok FIFO, laporan stok, dasbor, prediksi belanja, Rekap XAI, menu, Kasir, Keuangan, dan Scan Struk menggunakan API backend.
 
 ## Prasyarat
 
@@ -41,16 +41,16 @@ Kata sandi seed dapat berbeda jika dikonfigurasi oleh tim backend.
 
 ## Cakupan Frontend
 
-- **Kasir.** Pesanan makan di tempat atau bungkus, pilihan saus dan karbo, varian Hot atau Ice, serta pengaturan ketersediaan menu.
-- **Operasional harian.** Dashboard, daftar bahan baku, serta pencatatan stok masuk, pakai, dan buang.
+- **Kasir.** Pesanan makan di tempat atau bungkus, pilihan sesuai menu, dan pengaturan ketersediaan menu. Saat pesanan disimpan, backend memotong stok FIFO menurut resep dan mencatat pemasukan Kasir.
+- **Operasional harian.** Dashboard, daftar bahan baku, serta pencatatan stok masuk, pakai, dan buang. Konfirmasi Scan Struk menyimpan stok masuk dan pengeluaran dalam satu transaksi backend.
 - **Pemantauan persediaan.** Pemantauan usia simpan per batch dan pemakaian stok dengan metode FIFO.
 - **Perencanaan belanja.** Prediksi dan alasan saran beli dari backend. Interval pembaruan mengikuti konfigurasi backend.
-- **Keuangan dan laporan.** Pencatatan pemasukan dan pengeluaran, pemindaian struk dengan OCR, serta unduhan laporan stok dan keuangan dalam format Excel (`.xlsx`).
+- **Keuangan dan laporan.** Pencatatan pemasukan dan pengeluaran, riwayat pemasukan otomatis dari Kasir, serta unduhan laporan stok dan keuangan dalam format Excel (`.xlsx`).
 - **Akses pengguna.** Pemilik usaha dapat mengakses seluruh fitur dan menambah menu. Karyawan hanya dapat mengakses Kasir, termasuk mengaktifkan dan menonaktifkan menu.
 
 ## Teknologi
 
-React 19, Vite 7, Tailwind CSS 4, React Router, Recharts, Tesseract.js, Axios, dan ExcelJS.
+React 19, Vite 7, Tailwind CSS 4, React Router, Recharts, Axios, dan ExcelJS.
 
 Node.js 24 LTS dan npm digunakan untuk menjalankan Vite saat pengembangan dan membuat build produksi.
 

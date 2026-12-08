@@ -1,109 +1,64 @@
-import { commit } from './demoService'
-import { dateOffset } from '../data/mockInventory'
-import { orderTypes } from '../data/mockOrders'
-import { drinkTemperature } from '../data/mockProducts'
+﻿import { createRecord, listPage, request } from './apiData'
+
+const menusPath = '/api/v1/menus'
+const transactionsPath = '/api/v1/cashier/transactions'
+const serviceTypes = { 'Makan di tempat': 'dine_in', Bungkus: 'takeaway' }
+const serviceNames = { dine_in: 'Makan di tempat', takeaway: 'Bungkus' }
 
 export const menuCategories = ['Makanan', 'Minuman', 'Add-ons']
+export const orderTypes = Object.keys(serviceTypes)
+export const drinkTemperature = { key: 'temperature', name: 'Penyajian', values: ['Hot', 'Ice'] }
+
+function mapMenu(row) {
+  return {
+    id: row.id, name: row.name, category: row.category || 'Lainnya', price: Number(row.price),
+    active: row.is_active, imageUrl: row.image_url, options: row.options ?? [], recipes: row.recipes ?? [],
+  }
+}
+
+export async function listMenus(signal) {
+  const groups = await Promise.all([true, false].map(is_active => request(menusPath, { params: { is_active }, signal })))
+  return [...new Map(groups.flat().map(row => [row.id, mapMenu(row)])).values()]
+    .sort((a, b) => a.category.localeCompare(b.category, 'id') || a.name.localeCompare(b.name, 'id'))
+}
+
+export function addMenuItem(values, requestKey, imageUrl) {
+  const options = values.category === 'Minuman' && values.temperature === 'on' ? [drinkTemperature] : null
+  return createRecord(menusPath, {
+    name: values.name.trim(), category: values.category, price: Number(values.price), options, image_url: imageUrl ?? null,
+  }, requestKey)
+}
 
 export function setMenuAvailability(id, active) {
-  return commit(data => {
-    if (typeof active !== 'boolean') throw new Error('Status menu tidak valid.')
-    if (!data.products.some(product => product.id === id)) throw new Error('Menu tidak ditemukan.')
-    return {
-      ...data,
-      products: data.products.map(product => product.id === id ? { ...product, active } : product),
-    }
-  }, 'menu-availability')
+  return request(menusPath + '/' + encodeURIComponent(id) + '/availability', { method: 'patch', data: { is_active: active } })
 }
 
-export function addMenuItem(values) {
-  return commit(data => {
-    const name = values.name.trim()
-    const price = Number(values.price)
-    if (!name || name.length > 100) throw new Error('Isi nama menu, maksimal 100 karakter.')
-    if (!menuCategories.includes(values.category)) throw new Error('Pilih kategori menu.')
-    if (!Number.isSafeInteger(price) || price < 1) throw new Error('Harga harus berupa rupiah bulat yang lebih dari nol.')
-    if (data.products.some(product => product.name.toLowerCase() === name.toLowerCase())) throw new Error('Nama menu sudah digunakan.')
-    const product = {
-      id: crypto.randomUUID(), name, category: values.category, price, photo: values.photo, active: true,
-      ...(values.category === 'Minuman' && values.temperature === 'on' && { options: [drinkTemperature] }),
-    }
-    return { ...data, products: [...data.products, product] }
-  }, 'products')
+export function saveMenuRecipes(id, recipes) {
+  return request(menusPath + '/' + encodeURIComponent(id) + '/recipes', {
+    method: 'put',
+    data: { recipes: recipes.map(row => ({ ingredient_id: row.ingredient_id, qty_per_portion: Number(row.qty_per_portion) })) },
+  })
 }
 
-export function occupiesTable(order) {
-  return order.type === orderTypes[0] && order.status === 'Tersimpan' &&
-    Boolean(order.table) && !order.tableReleasedAt &&
-    (order.tableReleasedAt === null || order.date === dateOffset())
+export async function listOrders(page, limit, signal) {
+  const data = await listPage(transactionsPath, { page, limit }, signal)
+  return { ...data, rows: data.rows.map(row => ({
+    id: row.id, type: serviceNames[row.service_type], name: row.customer_name, note: row.notes,
+    createdAt: row.created_at, receivedAt: row.received_at, receivedBy: row.received_by,
+    total: Number(row.total_amount),
+    items: row.items.map(item => ({
+      name: item.menu_name, quantity: item.portions, options: Object.entries(item.selected_options ?? {}),
+    })),
+  })) }
 }
 
-export function orderTableId(order) {
-  return order.tableId ?? String(order.table || '').trim().padStart(2, '0')
-}
-
-export function saveTable(name, id) {
-  return commit(data => {
-    const label = name.trim()
-    if (!label || label.length > 40) throw new Error('Isi nama meja, maksimal 40 karakter.')
-    if (data.tables.some(table => table.id !== id && table.name.toLocaleLowerCase() === label.toLocaleLowerCase())) throw new Error('Nama meja sudah digunakan.')
-    if (id && !data.tables.some(table => table.id === id)) throw new Error('Meja tidak ditemukan.')
-    const tables = id ? data.tables.map(table => table.id === id ? { ...table, name: label } : table) : [...data.tables, { id: crypto.randomUUID(), name: label }]
-    return { ...data, tables }
-  }, 'tables')
-}
-
-export function removeTable(id) {
-  return commit(data => {
-    if (!data.tables.some(table => table.id === id)) throw new Error('Meja tidak ditemukan.')
-    if (data.orders.some(order => occupiesTable(order) && orderTableId(order) === id)) throw new Error('Kosongkan meja sebelum menghapusnya.')
-    return { ...data, tables: data.tables.filter(table => table.id !== id) }
-  }, 'tables')
-}
-
-export function releaseTable(id) {
-  return commit(data => {
-    const order = data.orders.find(row => row.id === id)
-    if (!order || !occupiesTable(order)) throw new Error('Meja sudah kosong.')
-    const tableReleasedAt = new Date().toISOString()
-    return { ...data, orders: data.orders.map(row => row.id === id ? { ...row, tableReleasedAt } : row) }
-  }, 'orders')
-}
-
-export function confirmOrderReceived(id) {
-  return commit((data, session) => {
-    const order = data.orders.find(row => row.id === id)
-    if (!order || order.status !== 'Tersimpan' || order.receivedAt) throw new Error('Pesanan tidak dapat ditandai diterima.')
-    const receivedAt = new Date().toISOString()
-    return { ...data, orders: data.orders.map(row => row.id === id ? { ...row, receivedAt, receivedBy: session.name } : row) }
-  }, 'orders')
-}
-
-export function saveOrder(values, lines) {
-  return commit(data => {
-    if (!orderTypes.includes(values.type)) throw new Error('Pilih jenis pesanan.')
-    const requestedTable = values.type === orderTypes[0] ? values.table : null
-    const table = requestedTable ? data.tables.find(row => row.id === requestedTable) : null
-    if (requestedTable && !table) throw new Error('Pilih meja yang tersedia.')
-    if (table && data.orders.some(order => occupiesTable(order) && orderTableId(order) === table.id)) {
-      throw new Error('Meja sedang terisi. Pilih meja kosong.')
-    }
-    const items = lines.map(({ id, quantity, selections }) => {
-      const product = data.products.find(row => row.id === id && row.active)
-      if (!product || !Number.isSafeInteger(quantity) || quantity < 1) throw new Error('Periksa kembali ketersediaan menu.')
-      const options = (product.options ?? []).map(option => {
-        const value = selections?.[option.key]
-        if (!option.values.includes(value)) throw new Error('Pilih ' + option.name.toLowerCase() + ' untuk ' + product.name + '.')
-        return { key: option.key, name: option.name, value }
-      })
-      return { id, name: product.name, price: product.price, quantity, options }
-    })
-    if (!items.length) throw new Error('Tambahkan menu terlebih dahulu.')
-    const order = { ...values, table: table?.name ?? '', ...(table && { tableId: table.id, tableReleasedAt: null }), id: 'POS-' + crypto.randomUUID().slice(0, 8).toUpperCase(), date: dateOffset(), createdAt: new Date().toISOString(), items, status: 'Tersimpan' }
-    return { ...data, orders: [order, ...data.orders] }
-  }, 'orders')
-}
-
-export function cancelOrder(id, reason) {
-  throw new Error('Pembatalan transaksi kasir belum tersedia.')
+export function saveOrder(values, lines, requestKey) {
+  if (!Object.hasOwn(serviceTypes, values.type)) throw new Error('Pilih jenis pesanan.')
+  return createRecord(transactionsPath, {
+    service_type: serviceTypes[values.type], customer_name: values.name.trim() || null, notes: values.note.trim() || null,
+    items: lines.map(line => ({
+      menu_id: line.id, portions: line.quantity,
+      selected_options: Object.keys(line.selections).length ? line.selections : null,
+    })),
+  }, requestKey)
 }

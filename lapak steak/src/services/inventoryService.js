@@ -1,4 +1,4 @@
-import { authenticatedRequest } from './authService'
+import { list, request } from './apiData'
 
 const ingredientsPath = '/api/v1/ingredients'
 const batchesPath = '/api/v1/stocks/batches'
@@ -16,30 +16,17 @@ export function recordedTime(value) {
   return value ? witaTime.format(new Date(value)) + ' WITA' : '—'
 }
 
+export function recordedDate(value) {
+  const { year, month, day } = Object.fromEntries(witaDay.formatToParts(new Date(value)).map(part => [part.type, part.value]))
+  return [year, month, day].join('-')
+}
+
+export function dateOffset(days = 0) {
+  return recordedDate(Date.now() + days * 86400000)
+}
+
 export function apiError(error) {
   return error.response?.data?.message || error.message || 'Data gagal diproses.'
-}
-
-async function request(url, config = {}) {
-  const { data } = await authenticatedRequest({ url, ...config })
-  return data.data
-}
-
-async function list(url, params, signal, matchId) {
-  const rows = new Map()
-  let pages
-  let page = 1
-  do {
-    const { data } = await authenticatedRequest({ url, params: { ...params, page, limit: 100 }, signal })
-    pages = data.meta?.total_pages
-    if (!Array.isArray(data.data) || !Number.isInteger(pages)) throw new Error('Respons daftar dari server tidak valid.')
-    for (const row of data.data) {
-      if (row.id === matchId) return row
-      if (!matchId) rows.set(row.id, row)
-    }
-    page += 1
-  } while (page <= pages)
-  return matchId ? null : [...rows.values()]
 }
 
 function ingredient(row) {

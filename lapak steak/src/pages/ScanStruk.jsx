@@ -1,78 +1,94 @@
-import { useRef, useState } from 'react'
+﻿import { useEffect, useRef, useState } from 'react'
 import { Camera, ImagePlus, Trash2 } from 'lucide-react'
 import Button from '../components/ui/Button'
 import Input from '../components/ui/Input'
 import Modal from '../components/ui/Modal'
 import { useDemo } from '../context/DemoContext.js'
-import { dateOffset } from '../data/mockInventory'
-import { apiError, saveMovement } from '../services/inventoryService'
+import { useRequestKey } from '../hooks/useApiQuery'
+import { apiError, dateOffset } from '../services/inventoryService'
+import { confirmReceipt, uploadReceipt, waitForReceipt } from '../services/receiptOcr'
 import { receiptRows } from '../services/receiptStock'
+import { money } from '../utils/format'
 
 const imageTypes = ['image/jpeg', 'image/png', 'image/webp']
-
-function newRow(values = {}) {
-  return { key: crypto.randomUUID(), itemId: '', quantity: '', useBy: '', ...values }
-}
+const newRow = values => ({ key: crypto.randomUUID(), itemId: '', quantity: '', unitCost: '', ...values })
 
 export default function ScanStruk({ onClose }) {
   const { ingredients, reloadStock, notify } = useDemo()
-  const [text, setText] = useState('')
+  const [upload, setUpload] = useState(null)
+  const [job, setJob] = useState(null)
   const [rows, setRows] = useState(null)
+  const [date, setDate] = useState(dateOffset)
   const [error, setError] = useState('')
-  const [scanning, setScanning] = useState(false)
-  const [progress, setProgress] = useState(0)
-  const [file, setFile] = useState(null)
-  const busy = useRef(false)
-  const requests = useRef(new Map())
+  const [status, setStatus] = useState('')
   const [saving, setSaving] = useState(false)
   const [submitted, setSubmitted] = useState(false)
-  const [date, setDate] = useState(dateOffset)
+  const busy = useRef(false)
+  const scanRequest = useRef(null)
+  const requestKey = useRequestKey(job?.receipt_id)
   const active = ingredients.value?.filter(item => item.active) ?? []
   const options = [{ id: '', name: 'Pilih bahan' }, ...active.map(item => ({ id: item.id, name: item.name + ' (' + item.unit + ')' }))]
+  const total = (rows ?? []).reduce((sum, row) => sum + Math.round(Number(row.quantity) * Number(row.unitCost) * 100), 0) / 100
+
+  useEffect(() => () => scanRequest.current?.abort(), [])
 
   function choosePhoto(event) {
-    const photo = event.currentTarget.files[0]
-    if (photo) {
-      setFile(photo)
-      setError('')
-    }
+    const file = event.currentTarget.files[0]
     event.currentTarget.value = ''
+    if (!file) return
+    setUpload({ file, key: crypto.randomUUID() })
+    setJob(null)
+    setError('')
   }
 
   async function scan(event) {
     event.preventDefault()
-    if (busy.current) return
-    if (!imageTypes.includes(file?.type) || file.size > 5 * 1024 * 1024) {
+    if (busy.current || !upload) return
+    if (!imageTypes.includes(upload.file.type) || !upload.file.size || upload.file.size > 5 * 1024 * 1024) {
       setError('Pilih foto JPG, PNG, atau WebP berukuran maksimal 5 MB.')
       return
     }
 
+    const controller = new AbortController()
+    scanRequest.current = controller
     busy.current = true
-    setScanning(true)
-    setProgress(0)
+    setStatus(job ? 'Mengecek hasil scan' : 'Mengunggah foto struk')
     setError('')
-    let worker
     try {
-      const { createReceiptWorker } = await import('../services/receiptOcr')
-      worker = await createReceiptWorker(message => {
-        if (message.status === 'recognizing text') setProgress(Math.round(message.progress * 100))
-      })
-      const { data: result } = await worker.recognize(file)
-      const detected = receiptRows(result.text, active)
-      setText(result.text.trim())
-      setRows(detected.length ? detected.map(newRow) : [newRow()])
-      if (!detected.length) setError('Bahan belum bisa dicocokkan. Periksa teks struk dan pilih bahan secara manual.')
-    } catch {
-      setError('Struk belum berhasil dibaca. Coba foto yang lebih jelas atau catat lewat Stok Masuk.')
+      const queued = job ?? await uploadReceipt(upload.file, upload.key, controller.signal)
+      setJob(queued)
+      setStatus('Membaca foto struk')
+      const { state, result, error_code: code } = await waitForReceipt(queued.job_id, controller.signal)
+      if (state === 'failed') {
+        setJob(null)
+        setUpload(current => ({ ...current, key: crypto.randomUUID() }))
+        throw new Error(code === 'OCR_UNREADABLE' || code === 'OCR_INVALID_RESPONSE'
+          ? 'Struk belum terbaca. Coba foto yang lebih jelas.'
+          : 'Layanan baca struk sedang tidak tersedia. Coba lagi atau catat lewat Stok Masuk.')
+      }
+      const detected = receiptRows(result.items, active)
+      setRows(detected.length ? detected.slice(0, 100).map(newRow) : [newRow()])
+      const detectedDate = result.receipt_date
+      const today = dateOffset()
+      setDate(/^\d{4}-\d{2}-\d{2}$/.test(detectedDate) && detectedDate <= today ? detectedDate : today)
+      if (detected.length > 100) setError('Maksimal 100 baris per struk. Periksa bahan yang perlu dicatat.')
+    } catch (error) {
+      if (!controller.signal.aborted) setError(apiError(error))
     } finally {
+      scanRequest.current = null
       busy.current = false
-      setScanning(false)
-      await worker?.terminate()
+      setStatus('')
     }
   }
 
   function updateRow(key, patch) {
     setRows(previous => previous.map(row => row.key === key ? { ...row, ...patch } : row))
+  }
+
+  function finish(message) {
+    reloadStock()
+    notify(message)
+    onClose()
   }
 
   async function save(event) {
@@ -82,72 +98,62 @@ export default function ScanStruk({ onClose }) {
     setSaving(true)
     setSubmitted(true)
     setError('')
-    let saved = 0
     try {
-      for (const row of rows) {
-        const requestKey = data => {
-          const payload = JSON.stringify(data)
-          const previous = requests.current.get(row.key)
-          if (previous?.payload === payload) return previous.id
-          const id = crypto.randomUUID()
-          requests.current.set(row.key, { payload, id })
-          return id
-        }
-        await saveMovement({ ...row, date, type: 'masuk', note: 'Penerimaan dari scan struk' }, requestKey)
-        saved += 1
-        requests.current.delete(row.key)
-        setRows(previous => previous.filter(item => item.key !== row.key))
-      }
-      notify('Stok masuk dari struk berhasil dicatat.')
-      onClose()
+      const result = await confirmReceipt(job.receipt_id, date, rows, requestKey)
+      finish(Number(result.total_expense) > 0
+        ? 'Stok masuk dan pengeluaran ' + money(Number(result.total_expense)) + ' berhasil dicatat.'
+        : 'Stok masuk dari struk berhasil dicatat.')
     } catch (error) {
-      setError((saved ? saved + ' baris tersimpan. ' : '') + apiError(error))
+      if (error.response?.data?.code === 'RECEIPT_ALREADY_CONFIRMED') finish('Struk ini sudah dicatat.')
+      else setError(apiError(error))
     } finally {
-      if (saved) reloadStock()
       busy.current = false
       setSaving(false)
     }
   }
+
   return <Modal title="Scan struk" onClose={() => { if (!busy.current) onClose() }}>
     {rows === null ? <form className="form-grid" onSubmit={scan}>
-      <p>Unggah foto struk pembelian untuk mengisi catatan Stok Masuk.</p>
+      <p>Unggah foto struk belanja untuk mencatat stok masuk dan pengeluaran.</p>
       <div className="receipt-photo-options">
         <label className="button secondary receipt-photo-option">
           <input className="sr-only" type="file" accept={imageTypes.join(',')} capture="environment"
-            aria-describedby="receipt-photo-format" onChange={choosePhoto} disabled={scanning} />
+            aria-describedby="receipt-photo-format" onChange={choosePhoto} disabled={Boolean(status)} />
           <Camera size={18} aria-hidden="true" />Foto struk
         </label>
         <label className="button secondary receipt-photo-option">
           <input className="sr-only" type="file" accept={imageTypes.join(',')}
-            aria-describedby="receipt-photo-format" onChange={choosePhoto} disabled={scanning} />
+            aria-describedby="receipt-photo-format" onChange={choosePhoto} disabled={Boolean(status)} />
           <ImagePlus size={18} aria-hidden="true" />Pilih dari galeri
         </label>
       </div>
       <small id="receipt-photo-format">JPG, PNG, atau WebP · Maks. 5 MB</small>
-      {file && <p className="receipt-selected-file" role="status">{file.name}</p>}
-      {scanning && <p role="status">{progress ? 'Membaca struk · ' + progress + '%' : 'Menyiapkan pemindaian…'}</p>}
-      {scanning && <div className="skeleton-preview" aria-hidden="true"><div className="skeleton skeleton-line" /><div className="skeleton skeleton-line" /><div className="skeleton skeleton-line short" /></div>}
+      {upload && <p className="receipt-selected-file">{upload.file.name}</p>}
+      {status && <p role="status">{status}…</p>}
       {error && <p className="danger" role="alert">{error}</p>}
-      <Button type="submit" loading={scanning} disabled={!file}>Baca struk</Button>
+      <Button type="submit" loading={Boolean(status)} disabled={!upload}>{job ? 'Cek hasil lagi' : 'Baca struk'}</Button>
     </form> : <form className="form-grid" onSubmit={save}>
-      <p>Pastikan bahan, jumlah, dan satuan sesuai struk. Tambahkan baris yang belum terbaca.</p>
+      <p>Periksa bahan, jumlah, dan harga per satuan. Batas simpan mengikuti pengaturan tiap bahan.</p>
       <Input label="Tanggal penerimaan (WITA)" type="date" value={date} onChange={event => setDate(event.target.value)} max={dateOffset()} disabled={saving} required />
-      {text && <details><summary className="cursor-pointer font-semibold">Lihat teks hasil scan</summary><p className="soft mt-2 whitespace-pre-wrap">{text}</p></details>}
-      {rows.map((row, index) => <fieldset disabled={saving} key={row.key} className="soft grid gap-3">
-        <legend className="font-semibold">Bahan {index + 1}</legend>
-        {row.source && <small>{row.source}</small>}
-        <Input label="Bahan baku" options={options} value={row.itemId} onChange={event => updateRow(row.key, { itemId: event.target.value, quantity: '' })} required />
-        <Input label={'Jumlah' + (row.itemId ? ' (' + (active.find(item => item.id === row.itemId)?.unit ?? '') + ')' : '')} type="number" inputMode="decimal" min=".000001" step="any" value={row.quantity} onChange={event => updateRow(row.key, { quantity: event.target.value })} required />
-        <Input label="Batas simpan (kosongkan untuk otomatis)" type="date" value={row.useBy} onChange={event => updateRow(row.key, { useBy: event.target.value })} />
-        <Button variant="danger-outline" className="compact" onClick={() => setRows(previous => previous.filter(item => item.key !== row.key))}><Trash2 size={16} aria-hidden="true" />Hapus baris</Button>
-      </fieldset>)}
+      {rows.map((row, index) => {
+        const unit = active.find(item => item.id === row.itemId)?.unit
+        return <fieldset disabled={saving} key={row.key} className="soft grid gap-3">
+          <legend className="font-semibold">Bahan {index + 1}</legend>
+          {row.source && <small>{row.source}</small>}
+          <Input label="Bahan baku" options={options} value={row.itemId} onChange={event => updateRow(row.key, { itemId: event.target.value, quantity: '', unitCost: '' })} required />
+          <Input label={unit ? 'Jumlah (' + unit + ')' : 'Jumlah'} type="number" inputMode="decimal" min="0.001" max="9999999" step="0.001" value={row.quantity} onChange={event => updateRow(row.key, { quantity: event.target.value })} required />
+          <Input label={'Harga per ' + (unit || 'satuan') + ' (Rp)'} type="number" inputMode="decimal" min="0" max="9999999999" step="0.01" value={row.unitCost} onChange={event => updateRow(row.key, { unitCost: event.target.value })} required />
+          <Button variant="danger-outline" className="compact" onClick={() => setRows(previous => previous.filter(item => item.key !== row.key))}><Trash2 size={16} aria-hidden="true" />Hapus baris</Button>
+        </fieldset>
+      })}
       <div className="actions">
-        <Button variant="secondary" disabled={saving} onClick={() => setRows(previous => [...previous, newRow()])}>Tambah bahan</Button>
-        {!submitted && <Button variant="secondary" onClick={() => { setRows(null); setError(''); setFile(null) }}>Scan ulang</Button>}
+        <Button variant="secondary" disabled={saving || rows.length >= 100} onClick={() => setRows(previous => [...previous, newRow()])}>Tambah bahan</Button>
+        {!submitted && <Button variant="secondary" onClick={() => { setRows(null); setJob(null); setUpload(null); setError('') }}>Ganti foto</Button>}
       </div>
       <div className="receipt-save">
+        {total > 0 && <p>Total pengeluaran <strong>{money(total)}</strong></p>}
         {error && <p className="danger" role="alert">{error}</p>}
-        <Button type="submit" loading={saving} disabled={!rows.length}>Simpan stok masuk</Button>
+        <Button type="submit" loading={saving} disabled={!rows.length}>Konfirmasi struk</Button>
       </div>
     </form>}
   </Modal>

@@ -38,15 +38,13 @@ export default function BahanBaku({ embedded = false }) {
   const owner = session.role === OWNER
   const [filters, setFilters] = useState({ search: '', category: 'Semua Kategori' })
   const [params, setParams] = useSearchParams()
-  const [page, setPage] = useState(1)
-  const change = key => ({ value: filters[key], onChange: event => { setFilters({ ...filters, [key]: event.target.value }); setPage(1) } })
+  const change = key => ({ value: filters[key], onChange: event => setFilters({ ...filters, [key]: event.target.value }) })
   const statusFilter = statusOptions.find(option => option.id === params.get('status'))?.id ?? ''
   function changeStatus(event) {
     const next = new URLSearchParams(params)
     const value = event.target.value
     if (value) next.set('status', value)
     else next.delete('status')
-    setPage(1)
     setParams(next, { replace: true })
   }
   const inventory = ingredients.value
@@ -56,12 +54,10 @@ export default function BahanBaku({ embedded = false }) {
     if (filters.category !== 'Semua Kategori' && filters.category !== row.category) return false
     return !statusFilter || (statusFilter === 'aktif' ? row.active : status(row).toLowerCase() === statusFilter)
   })
-  const max = Math.max(1, Math.ceil(rows.length / 6))
-  const current = Math.min(page, max)
   return <>
     {!embedded && <Heading title="Bahan baku">{owner && <Link to="baru" className="button primary min-w-40">Tambah bahan</Link>}</Heading>}
     <Panel className="toolbar"><Input type="search" aria-label="Cari bahan" placeholder="Cari nama bahan..." {...change('search')} /><Input aria-label="Kategori" options={['Semua Kategori', ...new Set(inventory.map(row => row.category).filter(Boolean))]} {...change('category')} /><Input aria-label="Status" options={statusOptions} value={statusFilter} onChange={changeStatus} /></Panel>
-    <Panel title="Daftar bahan baku"><DataTable rows={rows.slice((current - 1) * 6, current * 6)} columns={[
+    <Panel title="Daftar bahan baku"><DataTable key={JSON.stringify([filters.search, filters.category, statusFilter])} rows={rows} columns={[
       ['Nama bahan', row => <strong>{row.name}</strong>],
       ['Sisa / batas aman', row => <><strong className={status(row) === 'Aman' ? 'green' : 'danger'}>{number(row.stock)} {row.unit}</strong><small>Batas {row.minimum} {row.unit}</small></>],
       ...(owner ? [['Harga beli', row => row.price == null ? '—' : money(row.price) + ' /' + row.unit]] : []),
@@ -70,7 +66,7 @@ export default function BahanBaku({ embedded = false }) {
         <Link className="button table-action-icon table-action-edit" to={row.id + '/edit'} aria-label={'Ubah ' + row.name} title="Ubah"><Pencil size={16} aria-hidden="true" /></Link>
         <Link className="button table-action-icon table-action-detail" to={row.id} aria-label={'Detail ' + row.name} title="Detail"><Eye size={16} aria-hidden="true" /></Link>
       </span>]] : []),
-    ]} /><div className="heading mt-3"><small>{rows.length ? 'Menampilkan ' + ((current - 1) * 6 + 1) + '–' + Math.min(current * 6, rows.length) + ' dari ' + rows.length + ' bahan' : '0 bahan'}</small><div className="actions"><Button variant="secondary" disabled={current === 1} onClick={() => setPage(current - 1)}>Sebelumnya</Button><Badge>{current}</Badge><Button variant="secondary" disabled={current === max} onClick={() => setPage(current + 1)}>Berikutnya</Button></div></div></Panel>
+    ]} /></Panel>
   </>
 }
 

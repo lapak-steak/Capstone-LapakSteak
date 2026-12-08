@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Input from './Input'
-import { dateOffset } from '../../data/mockInventory'
+import { dateOffset } from '../../services/inventoryService'
 
 export function usePeriod(days = 7, upcoming = 0) {
   const [start, setStart] = useState(() => dateOffset(1 - days))

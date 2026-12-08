@@ -1,4 +1,4 @@
-import { Eye, Pencil, ArrowLeft } from 'lucide-react'
+import { Pencil, ArrowLeft } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useDemo } from '../context/DemoContext.js'
@@ -9,7 +9,7 @@ import DataTable from '../components/ui/DataTable'
 import RecordEditor from '../components/ui/RecordEditor'
 import Modal from '../components/ui/Modal'
 import LoadingState from '../components/ui/LoadingState'
-import { roles } from '../services/access'
+import { OWNER, roles } from '../services/access'
 import { createUser, listUsers, updateUser } from '../services/userService'
 import { contains } from '../utils/format'
 
@@ -29,7 +29,7 @@ function useUsers(enabled = true) {
     listUsers().then(result => { if (active) setUsers(result) }).catch(err => { if (active) setError(errorMessage(err)) })
     return () => { active = false }
   }, [enabled, version])
-  return { users, error, reload: () => setVersion(value => value + 1) }
+  return { users, setUsers, error, reload: () => setVersion(value => value + 1) }
 }
 
 function LoadStatus({ error, reload }) {
@@ -50,40 +50,46 @@ export default function Pengguna() {
       <Input aria-label="Peran" options={['Semua peran', ...roles]} value={role} onChange={event => setRole(event.target.value)} />
       <Input aria-label="Status" options={['Semua status', 'Aktif', 'Nonaktif']} value={status} onChange={event => setStatus(event.target.value)} />
     </div></Panel>
-    {!users ? <LoadStatus error={error} reload={reload} /> : <Panel title={'Daftar akun · ' + rows.length + ' dari ' + users.length}><DataTable rows={rows} columns={[
-      ['Nama karyawan', row => <strong>{row.name}<small>{row.email}</small></strong>], ['Nama pengguna', row => row.username],
+    {!users ? <LoadStatus error={error} reload={reload} /> : <Panel title={'Daftar akun · ' + rows.length + ' dari ' + users.length}><DataTable key={JSON.stringify([search, role, status])} rows={rows} columns={[
+      ['Nama lengkap', row => <strong>{row.name}<small>{row.email}</small></strong>], ['Nama pengguna', row => row.username],
       ['Peran', row => row.role], ['Status', badge],
-      ['Pilihan', row => <div className="actions table-record-actions">
-        <Link className="button table-action-icon table-action-detail" to={row.id} aria-label={'Detail akun ' + row.name} title="Detail"><Eye size={16} aria-hidden="true" /></Link>
-        <Link className="button table-action-icon table-action-edit" to={row.id + '/edit'} aria-label={'Ubah akun ' + row.name} title="Ubah"><Pencil size={16} aria-hidden="true" /></Link>
-      </div>],
+      ['Pilihan', row => <Link className="button table-action-icon table-action-edit" to={row.id + '/edit'} aria-label={'Ubah akun ' + row.name} title="Ubah"><Pencil size={16} aria-hidden="true" /></Link>],
     ]} /></Panel>}
   </>
 }
 
 export function PenggunaEditor({ create = false }) {
-  const { id, mode } = useParams()
+  const { id } = useParams()
   const navigate = useNavigate()
-  const { notify, session } = useDemo()
-  const { users, error, reload } = useUsers(!create)
+  const { notify } = useDemo()
+  const { users, setUsers, error, reload } = useUsers(!create)
   const [confirm, setConfirm] = useState(false)
+  const [passwordError, setPasswordError] = useState('')
   const [busy, setBusy] = useState(false)
   const statusLock = useRef(false)
   const createRequest = useRef(null)
   const record = users?.find(user => user.id === id)
   if (!create && !users) return <LoadStatus error={error} reload={reload} />
   if (!create && !record) return <Panel title="Akun tidak ditemukan"><Link className="button secondary compact" to={back}><ArrowLeft size={16} aria-hidden="true" />Kembali</Link></Panel>
-  const edit = create || mode === 'edit'
+  const canChangeStatus = record && !(record.role === OWNER && record.active)
   const fields = [
     { key: 'name', label: 'Nama lengkap', required: true, minLength: 2, maxLength: 100 },
-    ...(create || !edit ? [{ key: 'username', label: 'Nama pengguna', required: true, pattern: '[a-zA-Z0-9_.-]{3,50}', title: '3–50 huruf, angka, titik, garis bawah, atau tanda hubung' }] : []),
+    create ? { key: 'username', label: 'Nama pengguna', required: true, pattern: '[a-zA-Z0-9_.-]{3,50}', title: '3–50 huruf, angka, titik, garis bawah, atau tanda hubung' }
+      : { key: 'username', label: 'Nama pengguna', readOnly: true, autoComplete: 'username' },
     { key: 'email', label: 'Email (opsional)', type: 'email', maxLength: 120 },
-    ...(!edit ? [{ key: 'role', label: 'Peran' }] : []),
-    ...(edit ? [{ key: 'password', label: create ? 'Kata sandi awal' : 'Kata sandi baru (opsional)', type: 'password', required: create, minLength: 8, maxLength: 128, autoComplete: 'new-password' }] : []),
+    { key: 'password', label: create ? 'Kata sandi awal' : 'Kata sandi baru (opsional)', type: 'password', required: create,
+      minLength: 8, maxLength: 128, autoComplete: 'new-password', wide: !create, revealPassword: !create,
+      hint: create ? undefined : 'Kosongkan jika tidak ingin mengganti sandi', onChange: () => setPasswordError('') },
+    ...(!create ? [{ key: 'passwordConfirmation', label: 'Konfirmasi kata sandi baru', type: 'password', maxLength: 128,
+      autoComplete: 'new-password', wide: true, error: passwordError, onChange: () => setPasswordError('') }] : []),
   ]
   async function submit(values) {
     const name = values.name.trim()
     if (name.length < 2) return notify('Nama lengkap minimal 2 karakter.', true)
+    if (!create && values.password !== values.passwordConfirmation) {
+      setPasswordError(values.password ? 'Konfirmasi harus sama dengan kata sandi baru.' : 'Isi kata sandi baru atau kosongkan kedua kolom.')
+      return
+    }
     if (values.password && values.password.toLowerCase() === (create ? values.username : record.username).trim().toLowerCase()) return notify('Kata sandi tidak boleh sama dengan nama pengguna.', true)
     try {
       if (create) {
@@ -102,15 +108,14 @@ export function PenggunaEditor({ create = false }) {
     }
   }
   async function changeStatus() {
-    if (statusLock.current) return
+    if (!canChangeStatus || statusLock.current) return
     statusLock.current = true
     setBusy(true)
     try {
-      await updateUser(id, { is_active: !record.active })
+      const updated = await updateUser(id, { is_active: !record.active })
+      setUsers(previous => previous.map(user => user.id === updated.id ? updated : user))
       setConfirm(false)
       notify('Status akun diperbarui.')
-      if (session.accountId === id && record.active) navigate('/')
-      else reload()
     } catch (err) {
       notify(errorMessage(err), true)
     } finally {
@@ -118,9 +123,15 @@ export function PenggunaEditor({ create = false }) {
       setBusy(false)
     }
   }
-  return <><RecordEditor key={id + mode} title={create ? 'Tambah akun karyawan' : edit ? 'Edit akun karyawan' : 'Detail akun karyawan'} section="Informasi akun" fields={fields} record={record} back={back} onSave={edit ? submit : undefined} summary={record && badge(record)}>
-    <div className="actions mt-5"><Link className="button secondary" to={back + '/' + id + '/edit'}><Pencil size={16} aria-hidden="true" />Ubah</Link><Button variant="danger-button" onClick={() => setConfirm(true)}>{record?.active ? 'Nonaktifkan akun' : 'Aktifkan akun'}</Button></div>
-  </RecordEditor>{confirm && <Modal title={record.active ? 'Nonaktifkan akun' : 'Aktifkan akun'} onClose={() => { if (!busy) setConfirm(false) }}>
+  return <><RecordEditor key={id} title={create ? 'Tambah akun karyawan' : 'Edit akun pengguna'} section="Informasi akun" fields={fields}
+    record={record} back={back} onSave={submit} pending={busy} summary={record && <div className="grid gap-4">
+      <dl className="grid gap-3">
+        <div><dt className="text-sm">Peran</dt><dd className="mt-1 font-semibold">{record.role}</dd></div>
+        <div><dt className="text-sm">Status</dt><dd className="mt-1">{badge(record)}</dd></div>
+      </dl>
+      {canChangeStatus && <Button className="justify-self-start" variant={record.active ? 'danger-outline' : 'secondary'} disabled={busy} onClick={() => setConfirm(true)}>{record.active ? 'Nonaktifkan akun' : 'Aktifkan akun'}</Button>}
+    </div>} />
+  {confirm && canChangeStatus && <Modal title={record.active ? 'Nonaktifkan akun' : 'Aktifkan akun'} onClose={() => { if (!busy) setConfirm(false) }}>
     <p>Ubah status akun {record.name}?</p>
     <div className="actions mt-5"><Button variant="secondary" disabled={busy} onClick={() => setConfirm(false)}>Kembali</Button><Button variant="danger-button" loading={busy} onClick={changeStatus}>Konfirmasi</Button></div>
   </Modal>}</>

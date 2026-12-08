@@ -6,8 +6,7 @@ import { Heading, Panel } from '../components/ui/Screen'
 import RecordEditor from '../components/ui/RecordEditor'
 import { useApiQuery, useRequestKey } from '../hooks/useApiQuery'
 import ApiStatus from '../components/ui/ApiStatus'
-import { dateOffset } from '../data/mockInventory'
-import { apiError, getMovement, recordedTime, saveMovement } from '../services/inventoryService'
+import { apiError, dateOffset, getMovement, recordedTime, saveMovement } from '../services/inventoryService'
 import { number } from '../utils/format'
 import ScanStruk from './ScanStruk'
 import Button from '../components/ui/Button'
@@ -39,8 +38,12 @@ export default function CatatStok() {
 }
 
 export function StokEditor({ create = false }) {
+  const { key, state } = useLocation()
+  return <StockRecord key={key} create={create} state={state} />
+}
+
+function StockRecord({ create, state }) {
   const { id, type } = useParams()
-  const { state } = useLocation()
   const navigate = useNavigate()
   const { ingredients, notify, reloadStock } = useDemo()
   const date = state?.date
@@ -84,7 +87,7 @@ export function StokEditor({ create = false }) {
     { key: 'recordedAt', label: 'Waktu pencatatan', display: recordedTime },
   ]
 
-  async function submit(values) {
+  async function submit(values, continueEntry = false) {
     if (values.useBy && values.useBy <= (values.date || dateOffset())) {
       setError({ field: 'useBy', message: 'Batas simpan harus setelah tanggal penerimaan.' })
       return
@@ -94,7 +97,8 @@ export function StokEditor({ create = false }) {
       await saveMovement({ ...values, type }, requestKey)
       reloadStock()
       notify('Pencatatan stok disimpan.')
-      navigate(back)
+      if (continueEntry) navigate(back + '/baru/masuk', { replace: true })
+      else navigate(back)
     } catch (error) {
       const response = error.response?.data
       const invalidField = response?.errors?.find(entry => Object.hasOwn(mutationFields, entry.field))
@@ -108,5 +112,7 @@ export function StokEditor({ create = false }) {
     section={create ? 'Isi catatan' : typeName[record.type]} back={back}
     fields={fields.map(field => error?.field === field.key ? { ...field, error: error.message, onChange: field.onChange ?? clearError } : field)}
     formError={error && !fields.some(field => field.key === error.field) ? error.message : undefined} record={record}
-    onSave={create ? submit : undefined} submitLabel="Simpan catatan" />
+    onSave={create ? submit : undefined}
+    continueAction={create && type === 'masuk' ? { label: 'Simpan & Catat Bahan Lain', onSave: values => submit(values, true) } : undefined}
+    submitLabel="Simpan catatan" />
 }
