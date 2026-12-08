@@ -1,5 +1,6 @@
-const env = require('../../../config/env');
-const { NotFoundError, TooManyRequestsError } = require('../../../exceptions');
+﻿const env = require('../../../config/env');
+const logger = require('../../../config/logger');
+const { InvariantError, NotFoundError, TooManyRequestsError } = require('../../../exceptions');
 const { sendSuccess } = require('../../../utils/response');
 const { addCalendarDays, getWitaDateString, MS_PER_DAY } = require('../../../utils/expiry');
 const { formatDecimal } = require('../../../utils/units');
@@ -60,6 +61,36 @@ function normalizeUpstreamRecommendations(rawRecommendations, ingredientsContext
   });
 }
 
+function normalizeOcrResponse(upstreamData, receiptId) {
+  const rawItems = Array.isArray(upstreamData?.items) ? upstreamData.items : [];
+  const items = rawItems.map((item) => ({
+    raw_name: item.raw_name || item.matched_name || 'Item Struk',
+    matched_ingredient_id: item.matched_ingredient_id || null,
+    matched_name: item.matched_name || null,
+    qty: Math.max(0, Number(item.qty) || 0),
+    unit: item.unit || 'kg',
+    unit_price: Math.max(0, Number(item.unit_price) || 0),
+    subtotal: Math.max(0, Number(item.subtotal) || 0),
+    confidence:
+      item.confidence === undefined || item.confidence === null ? null : Number(item.confidence),
+  }));
+
+  return {
+    receipt_id: receiptId,
+    receipt_date: upstreamData?.receipt_date || null,
+    items,
+    total_amount: Math.max(0, Number(upstreamData?.total_amount) || 0),
+    needs_manual_review:
+      upstreamData?.needs_manual_review !== undefined
+        ? Boolean(upstreamData.needs_manual_review)
+        : items.some(
+            (item) =>
+              !item.matched_ingredient_id ||
+              (item.confidence !== null && item.confidence < 0.75),
+          ),
+  };
+}
+
 function formatPredictionResponse(row, { cached, isStale, intervalDays }) {
   const data = row.response_data || {};
   const refreshedAt = row.completed_at || row.created_at;
@@ -104,8 +135,95 @@ function createAiController({
   scheduleDays = env.aiPredictScheduleDays || 1,
   cooldownMinutes = env.aiPredictCooldownMinutes,
   nowFn = () => new Date(),
+  scheduleOcrTask = (fn) => setImmediate(fn),
 } = {}) {
   const inFlightPredictions = new Map();
+
+  async function processOcrJobInBackground({
+    jobId,
+    receiptId,
+    upload,
+    knownIngredients,
+    requestId,
+  }) {
+    const startedAt = Date.now();
+
+    try {
+      const upstream =
+        typeof aiClient?.extractOcr === 'function'
+          ? await aiClient.extractOcr({
+              payload: {
+                job_id: jobId,
+                receipt_id: receiptId,
+                mime_type: upload.mimeType,
+                image_base64: upload.buffer.toString('base64'),
+                known_ingredients: knownIngredients,
+              },
+              requestId,
+            })
+          : { ok: false, reason: 'AI_NOT_CONFIGURED', latencyMs: 0 };
+
+      const metadata = upstream.data?.metadata || {};
+      const latencyMs =
+        metadata.latency_ms !== undefined
+          ? Math.max(0, Math.round(Number(metadata.latency_ms)))
+          : upstream.latencyMs !== undefined
+            ? Math.max(0, Math.round(Number(upstream.latencyMs)))
+            : Math.max(0, Date.now() - startedAt);
+
+      if (upstream.ok && Array.isArray(upstream.data?.items)) {
+        await repository.completeOcrJob({
+          jobId,
+          receiptId,
+          status: 'succeeded',
+          responseData: normalizeOcrResponse(upstream.data, receiptId),
+          errorCode: null,
+          source: 'ai_model',
+          modelName: metadata.model_name || null,
+          provider: metadata.provider || null,
+          promptVersion: metadata.prompt_version || null,
+          modelVersion: metadata.model_version || null,
+          latencyMs,
+        });
+        return;
+      }
+
+      const errorCode = upstream.ok
+        ? 'OCR_INVALID_RESPONSE'
+        : upstream.reason || 'OCR_FAILED';
+
+      await repository.completeOcrJob({
+        jobId,
+        receiptId,
+        status: 'failed',
+        responseData: null,
+        errorCode,
+        source: null,
+        latencyMs,
+      });
+    } catch (err) {
+      logger.error(
+        { err, jobId, receiptId, requestId },
+        'Background OCR processing failed unexpectedly',
+      );
+      try {
+        await repository.completeOcrJob({
+          jobId,
+          receiptId,
+          status: 'failed',
+          responseData: null,
+          errorCode: 'OCR_PROCESSING_ERROR',
+          source: null,
+          latencyMs: Math.max(0, Date.now() - startedAt),
+        });
+      } catch (finalizeErr) {
+        logger.error(
+          { err: finalizeErr, jobId, receiptId, requestId },
+          'Failed to mark OCR job as failed after unexpected error',
+        );
+      }
+    }
+  }
 
   async function executePrediction({ userId, targetDate, ingredientIds = null, requestId }) {
     const { scope, cacheKey } = buildPredictCacheKey(targetDate, ingredientIds);
@@ -484,6 +602,59 @@ function createAiController({
     });
   }
 
+  async function uploadReceiptOcr(req, res) {
+    const upload = req.receiptUpload;
+    if (!upload) {
+      throw new InvariantError('File foto struk wajib diunggah pada field receipt_image', {
+        code: 'MISSING_RECEIPT_FILE',
+      });
+    }
+
+    const created = await repository.createOcrJob({
+      userId: req.user.id,
+      receiptHash: upload.receiptHash,
+      storagePath: upload.storagePath,
+      mimeType: upload.mimeType,
+      fileSizeBytes: upload.sizeBytes,
+    });
+
+    scheduleOcrTask(() => {
+      processOcrJobInBackground({
+        jobId: created.job_id,
+        receiptId: created.receipt_id,
+        upload,
+        knownIngredients: created.known_ingredients || [],
+        requestId: req.requestId,
+      });
+    });
+
+    return sendSuccess(res, {
+      statusCode: 202,
+      message: 'Foto struk diterima dan sedang diproses',
+      data: {
+        job_id: created.job_id,
+        receipt_id: created.receipt_id,
+        state: created.state,
+      },
+    });
+  }
+
+  async function confirmReceiptOcr(req, res) {
+    const result = await repository.confirmOcrReceipt({
+      receiptId: req.params.receipt_id,
+      recordedAt: req.body.recorded_at || null,
+      notes: req.body.notes ?? null,
+      items: req.body.items,
+      userId: req.user.id,
+    });
+
+    return sendSuccess(res, {
+      statusCode: 201,
+      message: 'Stok masuk dan pengeluaran dari struk berhasil disimpan',
+      data: result,
+    });
+  }
+
   async function getJobById(req, res) {
     const { job_id: jobId } = req.params;
     const job = await repository.findJobById(jobId);
@@ -513,6 +684,8 @@ function createAiController({
     getLatestPrediction,
     xaiRecap,
     listHistory,
+    uploadReceiptOcr,
+    confirmReceiptOcr,
     getJobById,
   };
 }

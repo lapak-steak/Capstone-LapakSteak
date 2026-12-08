@@ -1,4 +1,4 @@
-const Joi = require('joi');
+﻿const Joi = require('joi');
 const { validateCalendarDate } = require('../../stocks/validator/schema');
 
 const AI_HISTORY_SORT_WHITELIST = ['created_at:desc', 'created_at:asc'];
@@ -40,6 +40,22 @@ const jobIdParamSchema = Joi.object({
   job_id: Joi.string().uuid().required(),
 });
 
+const receiptIdParamSchema = Joi.object({
+  receipt_id: Joi.string().uuid().required(),
+});
+
+const confirmOcrItemSchema = Joi.object({
+  ingredient_id: Joi.string().uuid().required(),
+  qty: Joi.number().greater(0).max(9999999).required(),
+  unit_cost: Joi.number().min(0).max(9999999999).required(),
+});
+
+const confirmOcrBodySchema = Joi.object({
+  recorded_at: Joi.date().iso().optional(),
+  notes: Joi.string().trim().max(500).empty('').allow(null).default(null),
+  items: Joi.array().items(confirmOcrItemSchema).min(1).max(100).required(),
+});
+
 module.exports = {
   AI_HISTORY_SORT_WHITELIST,
   predictBodySchema,
@@ -47,4 +63,7 @@ module.exports = {
   xaiRecapBodySchema,
   listAiHistoryQuerySchema,
   jobIdParamSchema,
+  receiptIdParamSchema,
+  confirmOcrItemSchema,
+  confirmOcrBodySchema,
 };

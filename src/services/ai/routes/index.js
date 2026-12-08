@@ -1,6 +1,8 @@
-const express = require('express');
+﻿const express = require('express');
 const { authenticate, authorize } = require('../../../middlewares/auth');
+const { requireIdempotencyKey } = require('../../../middlewares/idempotency');
 const { createAiRateLimiter } = require('../../../middlewares/rateLimiter');
+const { uploadReceiptMiddleware } = require('../../../middlewares/uploadReceipt');
 const { validate } = require('../../../middlewares/validate');
 const {
   predictBodySchema,
@@ -8,17 +10,33 @@ const {
   xaiRecapBodySchema,
   listAiHistoryQuerySchema,
   jobIdParamSchema,
+  receiptIdParamSchema,
+  confirmOcrBodySchema,
 } = require('../validator/schema');
 const { createAiController } = require('../controller/aiController');
+
+function bindReceiptMetaForIdempotency(req, _res, next) {
+  if (req.receiptUpload) {
+    req.body = {
+      receipt_hash: req.receiptUpload.receiptHash,
+      mime_type: req.receiptUpload.mimeType,
+      file_size_bytes: req.receiptUpload.sizeBytes,
+    };
+  }
+  return next();
+}
 
 function createAiRouter({
   repository,
   aiClient,
   authenticateMiddleware = authenticate,
+  idempotencyMiddleware = requireIdempotencyKey,
   aiRateLimiter = createAiRateLimiter(),
+  uploadMiddleware = uploadReceiptMiddleware,
   scheduleDays,
   cooldownMinutes,
   nowFn,
+  scheduleOcrTask,
 } = {}) {
   const router = express.Router();
   const controller = createAiController({
@@ -27,6 +45,7 @@ function createAiRouter({
     scheduleDays,
     cooldownMinutes,
     nowFn,
+    scheduleOcrTask,
   });
 
   router.post(
@@ -62,6 +81,27 @@ function createAiRouter({
     authorize('owner'),
     validate(listAiHistoryQuerySchema, 'query'),
     controller.listHistory,
+  );
+
+  router.post(
+    '/ai/ocr',
+    authenticateMiddleware,
+    authorize('owner'),
+    aiRateLimiter,
+    uploadMiddleware,
+    bindReceiptMetaForIdempotency,
+    idempotencyMiddleware,
+    controller.uploadReceiptOcr,
+  );
+
+  router.post(
+    '/ai/ocr/:receipt_id/confirm',
+    authenticateMiddleware,
+    authorize('owner'),
+    validate(receiptIdParamSchema, 'params'),
+    validate(confirmOcrBodySchema, 'body'),
+    idempotencyMiddleware,
+    controller.confirmReceiptOcr,
   );
 
   router.get(

@@ -1,11 +1,21 @@
+﻿const crypto = require('node:crypto');
 const { getPool } = require('../../../config/database');
 const env = require('../../../config/env');
 const {
+  ConflictError,
+  InvariantError,
+  NotFoundError,
+  UnprocessableEntityError,
+} = require('../../../exceptions');
+const {
   addCalendarDays,
+  computeExpiredAt,
   getBatchExpiryInfo,
   witaEndExclusiveIso,
   witaStartOfDayIso,
 } = require('../../../utils/expiry');
+const { fromMilliUnits, toMilliUnits } = require('../../../utils/units');
+const { invalidateAiSmartCache } = require('../../stocks/repositories/stockRepository');
 
 const AI_HISTORY_ORDER_BY_MAP = Object.freeze({
   'created_at:desc': 'created_at DESC, id DESC',
@@ -18,6 +28,43 @@ function requirePool() {
     throw new Error('DATABASE_URL is not configured');
   }
   return pool;
+}
+
+function toCents(value) {
+  const num = Number(value);
+  if (!Number.isFinite(num) || num < 0) {
+    throw new InvariantError('Nilai nominal biaya tidak valid', {
+      code: 'VALIDATION_ERROR',
+    });
+  }
+  return Math.round(num * 100);
+}
+
+function computeLineExpenseCents(qtyMilli, unitCostCents) {
+  const product = BigInt(qtyMilli) * BigInt(unitCostCents);
+  const rounded = (product + 500n) / 1000n;
+  return Number(rounded);
+}
+
+function formatCents(cents) {
+  const absStr = String(Math.abs(cents)).padStart(3, '0');
+  const intPart = absStr.slice(0, absStr.length - 2);
+  const fracPart = absStr.slice(absStr.length - 2);
+  return cents < 0 ? `-${intPart}.${fracPart}` : `${intPart}.${fracPart}`;
+}
+
+function truncateNullable(value, maxLen) {
+  if (value === null || value === undefined || value === '') {
+    return null;
+  }
+  return String(value).slice(0, maxLen);
+}
+
+function buildOcrFinanceDescription(preparedItems, notes) {
+  const uniqueNames = [...new Set(preparedItems.map((item) => item.ingredientName))];
+  const base = `Pembelian bahan baku via OCR struk (${preparedItems.length} item): ${uniqueNames.join(', ')}`;
+  const full = notes ? `${base} - ${notes}` : base;
+  return full.length > 480 ? `${full.slice(0, 477)}...` : full;
 }
 
 function formatHistoryRow(row) {
@@ -463,6 +510,379 @@ async function findJobById(jobId) {
   };
 }
 
+async function createOcrJob({ userId, receiptHash, storagePath, mimeType, fileSizeBytes }) {
+  const pool = requirePool();
+  const client = await pool.connect();
+
+  let historyRow;
+  let receiptRow;
+
+  try {
+    await client.query('BEGIN');
+
+    const inputPayload = {
+      receipt_hash: receiptHash,
+      storage_path: storagePath,
+      mime_type: mimeType,
+      file_size_bytes: fileSizeBytes,
+    };
+
+    const historyResult = await client.query(
+      `INSERT INTO ai_recommendations_history (
+         user_id,
+         request_type,
+         input_payload,
+         status,
+         is_valid
+       )
+       VALUES ($1, 'ocr', $2::jsonb, 'processing', true)
+       RETURNING id, status, created_at`,
+      [userId, JSON.stringify(inputPayload)],
+    );
+    historyRow = historyResult.rows[0];
+
+    const receiptResult = await client.query(
+      `INSERT INTO receipt_uploads (
+         job_id,
+         receipt_hash,
+         storage_path,
+         mime_type,
+         file_size_bytes,
+         status,
+         uploaded_by
+       )
+       VALUES ($1, $2, $3, $4, $5, 'processing', $6)
+       RETURNING id, job_id, receipt_hash, storage_path, mime_type, file_size_bytes, status, created_at`,
+      [historyRow.id, receiptHash, storagePath, mimeType, fileSizeBytes, userId],
+    );
+    receiptRow = receiptResult.rows[0];
+
+    await client.query(
+      `UPDATE ai_recommendations_history
+       SET input_payload = input_payload || jsonb_build_object('receipt_id', $2::text)
+       WHERE id = $1`,
+      [historyRow.id, receiptRow.id],
+    );
+
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    if (err?.code === '23505') {
+      throw new ConflictError('Foto struk yang sama sudah pernah diunggah sebelumnya', {
+        code: 'DUPLICATE_RECEIPT',
+      });
+    }
+    throw err;
+  } finally {
+    client.release();
+  }
+
+  const { rows: knownRows } = await pool.query(
+    `SELECT id, name, base_unit
+     FROM ingredients
+     WHERE is_active = true
+     ORDER BY LOWER(name) ASC, id ASC`,
+  );
+
+  return {
+    job_id: historyRow.id,
+    receipt_id: receiptRow.id,
+    state: receiptRow.status,
+    known_ingredients: knownRows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      base_unit: row.base_unit,
+    })),
+  };
+}
+
+async function completeOcrJob({
+  jobId,
+  receiptId,
+  status,
+  responseData = null,
+  errorCode = null,
+  source = 'ai_model',
+  modelName = null,
+  provider = null,
+  promptVersion = null,
+  modelVersion = null,
+  latencyMs = null,
+}) {
+  const pool = requirePool();
+  const client = await pool.connect();
+
+  const normalizedLatency =
+    latencyMs === null || latencyMs === undefined ? null : Math.max(0, Math.round(Number(latencyMs)));
+  const effectiveSource = status === 'succeeded' ? source : null;
+
+  try {
+    await client.query('BEGIN');
+
+    await client.query(
+      `UPDATE ai_recommendations_history
+       SET status = $2,
+           response_data = $3::jsonb,
+           error_code = $4,
+           source = $5,
+           model_name = $6,
+           provider = $7,
+           prompt_version = $8,
+           model_version = $9,
+           latency_ms = $10,
+           completed_at = NOW()
+       WHERE id = $1`,
+      [
+        jobId,
+        status,
+        responseData === null ? null : JSON.stringify(responseData),
+        truncateNullable(errorCode, 64),
+        effectiveSource,
+        truncateNullable(modelName, 100),
+        truncateNullable(provider, 50),
+        truncateNullable(promptVersion, 30),
+        truncateNullable(modelVersion, 50),
+        normalizedLatency,
+      ],
+    );
+
+    await client.query(
+      `UPDATE receipt_uploads
+       SET status = $2
+       WHERE id = $1`,
+      [receiptId, status],
+    );
+
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+async function confirmOcrReceipt({
+  receiptId,
+  recordedAt = null,
+  notes = null,
+  items,
+  userId,
+}) {
+  const pool = requirePool();
+  const client = await pool.connect();
+
+  try {
+    await client.query('BEGIN');
+
+    const { rows: receiptRows } = await client.query(
+      `SELECT id, job_id, status, uploaded_by
+       FROM receipt_uploads
+       WHERE id = $1
+       FOR UPDATE`,
+      [receiptId],
+    );
+
+    const receipt = receiptRows[0];
+    if (!receipt) {
+      throw new NotFoundError('Data struk tidak ditemukan', {
+        code: 'RECEIPT_NOT_FOUND',
+      });
+    }
+
+    if (receipt.status === 'failed') {
+      throw new UnprocessableEntityError(
+        'Struk gagal dibaca dan tidak dapat dikonfirmasi; silakan unggah ulang foto yang jelas',
+        { code: 'RECEIPT_NOT_CONFIRMABLE' },
+      );
+    }
+
+    const { rows: existingConfirmRows } = await client.query(
+      `SELECT 1
+       FROM stock_mutations
+       WHERE reference_type = 'receipt_upload'
+         AND reference_id = $1
+       LIMIT 1`,
+      [receipt.id],
+    );
+
+    if (existingConfirmRows.length > 0) {
+      throw new ConflictError('Hasil OCR struk ini sudah pernah dikonfirmasi sebelumnya', {
+        code: 'RECEIPT_ALREADY_CONFIRMED',
+      });
+    }
+
+    const uniqueIngredientIds = [...new Set(items.map((item) => item.ingredient_id))];
+    const { rows: ingredientRows } = await client.query(
+      `SELECT id, name, base_unit, shelf_life_days, is_active
+       FROM ingredients
+       WHERE id = ANY($1::uuid[])`,
+      [uniqueIngredientIds],
+    );
+
+    const ingredientById = new Map(ingredientRows.map((row) => [row.id, row]));
+    const effectiveRecordedAt = recordedAt ? new Date(recordedAt) : new Date();
+    const preparedItems = [];
+    let totalExpenseCents = 0;
+
+    for (const item of items) {
+      const ingredient = ingredientById.get(item.ingredient_id);
+      if (!ingredient) {
+        throw new NotFoundError('Salah satu bahan baku pada konfirmasi OCR tidak ditemukan', {
+          code: 'INGREDIENT_NOT_FOUND',
+        });
+      }
+
+      if (!ingredient.is_active) {
+        throw new ConflictError(
+          `Bahan baku ${ingredient.name} sudah dinonaktifkan dan tidak dapat ditambahkan`,
+          { code: 'INGREDIENT_INACTIVE' },
+        );
+      }
+
+      const qtyMilli = toMilliUnits(item.qty);
+      if (qtyMilli <= 0) {
+        throw new InvariantError('Kuantitas bahan baku harus lebih besar dari 0', {
+          code: 'VALIDATION_ERROR',
+        });
+      }
+
+      const unitCostCents = toCents(item.unit_cost);
+      const lineExpenseCents = computeLineExpenseCents(qtyMilli, unitCostCents);
+      totalExpenseCents += lineExpenseCents;
+
+      preparedItems.push({
+        batchId: crypto.randomUUID(),
+        ingredientId: ingredient.id,
+        ingredientName: ingredient.name,
+        qty: fromMilliUnits(qtyMilli),
+        unitCost: formatCents(unitCostCents),
+        receivedAt: effectiveRecordedAt.toISOString(),
+        expiredAt: computeExpiredAt(effectiveRecordedAt, ingredient.shelf_life_days).toISOString(),
+      });
+    }
+
+    await client.query(
+      `INSERT INTO stock_batches (
+         id,
+         ingredient_id,
+         initial_qty,
+         remaining_qty,
+         unit_cost,
+         received_at,
+         expired_at,
+         created_by
+       )
+       SELECT
+         u.batch_id,
+         u.ingredient_id,
+         u.qty,
+         u.qty,
+         u.unit_cost,
+         u.received_at,
+         u.expired_at,
+         $7::uuid
+       FROM UNNEST(
+         $1::uuid[],
+         $2::uuid[],
+         $3::numeric[],
+         $4::numeric[],
+         $5::timestamptz[],
+         $6::timestamptz[]
+       ) AS u(batch_id, ingredient_id, qty, unit_cost, received_at, expired_at)`,
+      [
+        preparedItems.map((item) => item.batchId),
+        preparedItems.map((item) => item.ingredientId),
+        preparedItems.map((item) => item.qty),
+        preparedItems.map((item) => item.unitCost),
+        preparedItems.map((item) => item.receivedAt),
+        preparedItems.map((item) => item.expiredAt),
+        userId,
+      ],
+    );
+
+    await client.query(
+      `INSERT INTO stock_mutations (
+         ingredient_id,
+         batch_id,
+         type,
+         qty,
+         source,
+         reference_type,
+         reference_id,
+         notes,
+         created_by
+       )
+       SELECT
+         u.ingredient_id,
+         u.batch_id,
+         'in',
+         u.qty,
+         'ocr',
+         'receipt_upload',
+         $4::uuid,
+         $5::text,
+         $6::uuid
+       FROM UNNEST($1::uuid[], $2::uuid[], $3::numeric[]) AS u(ingredient_id, batch_id, qty)`,
+      [
+        preparedItems.map((item) => item.ingredientId),
+        preparedItems.map((item) => item.batchId),
+        preparedItems.map((item) => item.qty),
+        receipt.id,
+        notes,
+        userId,
+      ],
+    );
+
+    const totalExpenseFormatted = formatCents(totalExpenseCents);
+    if (totalExpenseCents > 0) {
+      await client.query(
+        `INSERT INTO financial_records (
+           type,
+           category,
+           amount,
+           description,
+           source,
+           reference_type,
+           reference_id,
+           recorded_at,
+           created_by
+         )
+         VALUES ('expense', 'Pembelian Bahan Baku', $1, $2, 'ocr', 'receipt_upload', $3, $4, $5)`,
+        [
+          totalExpenseFormatted,
+          buildOcrFinanceDescription(preparedItems, notes),
+          receipt.id,
+          effectiveRecordedAt.toISOString(),
+          userId,
+        ],
+      );
+    }
+
+    await client.query(
+      `UPDATE receipt_uploads
+       SET status = 'succeeded'
+       WHERE id = $1`,
+      [receipt.id],
+    );
+
+    await invalidateAiSmartCache(client);
+
+    await client.query('COMMIT');
+
+    return {
+      receipt_id: receipt.id,
+      batches_created: preparedItems.length,
+      total_expense: totalExpenseFormatted,
+    };
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
 module.exports = {
   getPredictionIngredientsContext,
   getXaiOperationalContext,
@@ -471,4 +891,7 @@ module.exports = {
   saveHistoryRecord,
   listHistory,
   findJobById,
+  createOcrJob,
+  completeOcrJob,
+  confirmOcrReceipt,
 };
