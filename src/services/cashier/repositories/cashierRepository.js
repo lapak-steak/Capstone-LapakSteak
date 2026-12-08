@@ -157,7 +157,12 @@ async function findAll({
 
 function buildFinanceDescription(preparedItems, serviceType, tableLabel) {
   const summaryParts = preparedItems.map((item) => `${item.portions}x ${item.menuName}`);
-  const locationTag = serviceType === 'dine_in' && tableLabel ? ` [${tableLabel}]` : ' [Takeaway]';
+  const locationTag =
+    serviceType === 'dine_in'
+      ? tableLabel
+        ? ` [${tableLabel}]`
+        : ' [Dine-in]'
+      : ' [Takeaway]';
   const raw = `Penjualan kasir${locationTag}: ${summaryParts.join(', ')}`;
   return raw.length > 480 ? `${raw.slice(0, 477)}...` : raw;
 }

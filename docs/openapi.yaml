@@ -1170,7 +1170,7 @@ paths:
   /api/v1/ai/predict/latest:
     get:
       tags: ['AI & Jobs']
-      summary: Ambil prediksi belanja terjadwal terbaru (Lazy Scheduled Refresh ? khusus `owner`)
+      summary: Ambil prediksi belanja terjadwal terbaru (Lazy Scheduled Refresh - khusus `owner`)
       description: |
         Mengembalikan hasil prediksi terakhir yang masih berada dalam jadwal (`AI_PREDICT_SCHEDULE_DAYS`, default 1 hari WITA) langsung dari Supabase tanpa membebani komputasi AI.
         Jika belum ada prediksi atau jadwal telah lewat, Express otomatis memperbarui prediksi (FastAPI -> Statistical Fallback) dengan *in-flight deduplication* dan menyertakan stempel `last_refreshed_at` serta `next_scheduled_refresh_at`.
@@ -1955,7 +1955,7 @@ paths:
                   type: string
                   maxLength: 40
                   nullable: true
-                  description: Wajib diisi bila `service_type` adalah `dine_in`
+                  description: Opsional (label nomor meja bila `service_type` adalah `dine_in`)
                   example: Meja 04
                 notes:
                   type: string
