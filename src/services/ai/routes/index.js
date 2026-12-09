@@ -8,6 +8,7 @@ const {
   predictBodySchema,
   latestPredictQuerySchema,
   xaiRecapBodySchema,
+  xaiFinanceBodySchema,
   listAiHistoryQuerySchema,
   jobIdParamSchema,
   receiptIdParamSchema,
@@ -73,6 +74,15 @@ function createAiRouter({
     aiRateLimiter,
     validate(xaiRecapBodySchema, 'body'),
     controller.xaiRecap,
+  );
+
+  router.post(
+    '/ai/xai/finance',
+    authenticateMiddleware,
+    authorize('owner'),
+    aiRateLimiter,
+    validate(xaiFinanceBodySchema, 'body'),
+    controller.xaiFinance,
   );
 
   router.get(

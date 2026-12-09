@@ -883,9 +883,160 @@ async function confirmOcrReceipt({
   }
 }
 
+function roundTo(value, decimals = 2) {
+  const factor = 10 ** decimals;
+  return Math.round((Number(value) || 0) * factor) / factor;
+}
+
+function safeDeltaPct(currentValue, baselineAvg) {
+  if (!Number.isFinite(baselineAvg) || baselineAvg === 0) {
+    return null;
+  }
+  return roundTo(((currentValue - baselineAvg) / Math.abs(baselineAvg)) * 100, 2);
+}
+
+async function getFinanceXaiContext({ targetDate }) {
+  const pool = requirePool();
+  const dayStartIso = witaStartOfDayIso(targetDate);
+  const dayEndExclusiveIso = witaEndExclusiveIso(targetDate);
+  const windowStart = addCalendarDays(targetDate, -7);
+  const windowEnd = addCalendarDays(targetDate, -1);
+  const baselineStartIso = witaStartOfDayIso(windowStart);
+  const baselineEndExclusiveIso = witaEndExclusiveIso(windowEnd);
+
+  const [categoryResult, paymentResult, baselineResult] = await Promise.all([
+    pool.query(
+      `SELECT
+         type,
+         category,
+         COUNT(*)::int AS tx_count,
+         COALESCE(SUM(amount), 0) AS total_amount
+       FROM financial_records
+       WHERE recorded_at >= $1::timestamptz
+         AND recorded_at < $2::timestamptz
+       GROUP BY type, category
+       ORDER BY total_amount DESC, category ASC`,
+      [dayStartIso, dayEndExclusiveIso],
+    ),
+    pool.query(
+      `SELECT
+         type,
+         COALESCE(NULLIF(TRIM(payment_method), ''), 'Lainnya') AS payment_method,
+         COUNT(*)::int AS tx_count,
+         COALESCE(SUM(amount), 0) AS total_amount
+       FROM financial_records
+       WHERE recorded_at >= $1::timestamptz
+         AND recorded_at < $2::timestamptz
+       GROUP BY type, COALESCE(NULLIF(TRIM(payment_method), ''), 'Lainnya')
+       ORDER BY total_amount DESC, payment_method ASC`,
+      [dayStartIso, dayEndExclusiveIso],
+    ),
+    pool.query(
+      `SELECT
+         TO_CHAR((recorded_at AT TIME ZONE $1)::date, 'YYYY-MM-DD') AS wita_date,
+         COALESCE(SUM(amount) FILTER (WHERE type = 'income'), 0) AS daily_income,
+         COALESCE(SUM(amount) FILTER (WHERE type = 'expense'), 0) AS daily_expense
+       FROM financial_records
+       WHERE recorded_at >= $2::timestamptz
+         AND recorded_at < $3::timestamptz
+       GROUP BY (recorded_at AT TIME ZONE $1)::date
+       ORDER BY wita_date ASC`,
+      [env.businessTimezone, baselineStartIso, baselineEndExclusiveIso],
+    ),
+  ]);
+
+  let totalIncome = 0;
+  let totalExpense = 0;
+  let incomeTxCount = 0;
+  let expenseTxCount = 0;
+
+  for (const row of categoryResult.rows) {
+    const amount = Number(row.total_amount) || 0;
+    const count = Number(row.tx_count) || 0;
+    if (row.type === 'income') {
+      totalIncome += amount;
+      incomeTxCount += count;
+    } else {
+      totalExpense += amount;
+      expenseTxCount += count;
+    }
+  }
+
+  const mapCategories = (typeFilter, totalForType) =>
+    categoryResult.rows
+      .filter((row) => row.type === typeFilter)
+      .map((row) => {
+        const amount = roundTo(row.total_amount, 2);
+        return {
+          category: row.category,
+          amount,
+          tx_count: Number(row.tx_count) || 0,
+          share_pct: totalForType > 0 ? roundTo((amount / totalForType) * 100, 1) : 0,
+        };
+      });
+
+  const byPaymentMethod = paymentResult.rows.map((row) => {
+    const amount = roundTo(row.total_amount, 2);
+    const totalForType = row.type === 'income' ? totalIncome : totalExpense;
+    return {
+      payment_method: row.payment_method,
+      type: row.type,
+      amount,
+      tx_count: Number(row.tx_count) || 0,
+      share_pct: totalForType > 0 ? roundTo((amount / totalForType) * 100, 1) : 0,
+    };
+  });
+
+  const activeDaysCount = baselineResult.rows.length;
+  const baselineIncomeSum = baselineResult.rows.reduce(
+    (sum, row) => sum + (Number(row.daily_income) || 0),
+    0,
+  );
+  const baselineExpenseSum = baselineResult.rows.reduce(
+    (sum, row) => sum + (Number(row.daily_expense) || 0),
+    0,
+  );
+
+  const avgDailyIncome = activeDaysCount > 0 ? roundTo(baselineIncomeSum / activeDaysCount, 2) : 0;
+  const avgDailyExpense = activeDaysCount > 0 ? roundTo(baselineExpenseSum / activeDaysCount, 2) : 0;
+  const avgDailyNet = roundTo(avgDailyIncome - avgDailyExpense, 2);
+  const roundedIncome = roundTo(totalIncome, 2);
+  const roundedExpense = roundTo(totalExpense, 2);
+  const netCashflow = roundTo(roundedIncome - roundedExpense, 2);
+
+  return {
+    target_date: targetDate,
+    timezone: env.businessTimezone,
+    daily_summary: {
+      total_income: roundedIncome,
+      total_expense: roundedExpense,
+      net_cashflow: netCashflow,
+      income_tx_count: incomeTxCount,
+      expense_tx_count: expenseTxCount,
+      avg_income_per_tx: incomeTxCount > 0 ? roundTo(roundedIncome / incomeTxCount, 2) : 0,
+      avg_expense_per_tx: expenseTxCount > 0 ? roundTo(roundedExpense / expenseTxCount, 2) : 0,
+      income_by_category: mapCategories('income', roundedIncome),
+      expense_by_category: mapCategories('expense', roundedExpense),
+      by_payment_method: byPaymentMethod,
+    },
+    baseline_7d: {
+      window_start: windowStart,
+      window_end: windowEnd,
+      active_days_count: activeDaysCount,
+      avg_daily_income: avgDailyIncome,
+      avg_daily_expense: avgDailyExpense,
+      avg_daily_net_cashflow: avgDailyNet,
+      income_delta_pct: activeDaysCount > 0 ? safeDeltaPct(roundedIncome, avgDailyIncome) : null,
+      expense_delta_pct: activeDaysCount > 0 ? safeDeltaPct(roundedExpense, avgDailyExpense) : null,
+      net_delta_pct: activeDaysCount > 0 ? safeDeltaPct(netCashflow, avgDailyNet) : null,
+    },
+  };
+}
+
 module.exports = {
   getPredictionIngredientsContext,
   getXaiOperationalContext,
+  getFinanceXaiContext,
   findValidCache,
   findLatestSucceeded,
   saveHistoryRecord,

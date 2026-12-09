@@ -8,6 +8,8 @@ const {
   buildStatisticalPredictions,
   buildStatisticalXaiRecap,
   evaluateXaiGuardrail,
+  buildStatisticalXaiFinance,
+  evaluateFinanceXaiGuardrail,
 } = require('../../../utils/statisticalFallback');
 const { defaultFastApiClient } = require('../client/fastApiClient');
 const aiRepository = require('../repositories/aiRepository');
@@ -129,6 +131,28 @@ function formatXaiResponse(row, { cached }) {
   };
 }
 
+function formatFinanceXaiResponse(row, { cached }) {
+  const data = row.response_data || {};
+  const generatedAt = row.completed_at || row.created_at;
+
+  return {
+    history_id: row.id,
+    source: row.source,
+    cached,
+    generated_at: generatedAt,
+    last_refreshed_at: generatedAt,
+    target_date: data.target_date || row.input_payload?.target_date || null,
+    headline: data.headline || '',
+    staff_report_summary: data.staff_report_summary || '',
+    highlights: Array.isArray(data.highlights) ? data.highlights : [],
+    notes_for_owner: Array.isArray(data.notes_for_owner) ? data.notes_for_owner : [],
+    data_status: data.data_status || 'sufficient',
+    guardrail_triggered: Boolean(row.guardrail_triggered),
+    guardrail_reason: data.guardrail_reason || null,
+    created_at: row.created_at,
+  };
+}
+
 function createAiController({
   repository = aiRepository,
   aiClient = defaultFastApiClient,
@@ -138,6 +162,7 @@ function createAiController({
   scheduleOcrTask = (fn) => setImmediate(fn),
 } = {}) {
   const inFlightPredictions = new Map();
+  const inFlightFinance = new Map();
 
   async function processOcrJobInBackground({
     jobId,
@@ -566,6 +591,141 @@ function createAiController({
     });
   }
 
+  async function xaiFinance(req, res) {
+    const todayWita = getWitaDateString(nowFn());
+    const {
+      target_date: requestedDate,
+      force_refresh: forceRefresh = false,
+    } = req.body || {};
+    const targetDate = requestedDate || todayWita;
+
+    if (targetDate > todayWita) {
+      throw new InvariantError('Tanggal target analisis keuangan tidak boleh di masa depan', {
+        code: 'VALIDATION_ERROR',
+      });
+    }
+
+    const cacheKey = `xai_finance:${targetDate}`;
+    if (!forceRefresh) {
+      const cachedRow = await repository.findValidCache({
+        requestType: 'xai_finance',
+        cacheKey,
+      });
+      if (cachedRow) {
+        return sendSuccess(res, {
+          statusCode: 200,
+          message: 'Rekap XAI keuangan harian berhasil diambil dari cache',
+          data: formatFinanceXaiResponse(cachedRow, { cached: true }),
+        });
+      }
+    }
+
+    if (inFlightFinance.has(cacheKey)) {
+      const sharedRow = await inFlightFinance.get(cacheKey);
+      return sendSuccess(res, {
+        statusCode: 200,
+        message: 'Rekap XAI keuangan harian berhasil dihasilkan',
+        data: formatFinanceXaiResponse(sharedRow, { cached: true }),
+      });
+    }
+
+    const workPromise = (async () => {
+      const startedAt = Date.now();
+      const financeContext = await repository.getFinanceXaiContext({ targetDate });
+      const ds = financeContext.daily_summary || {};
+      const hasTx = (Number(ds.income_tx_count) || 0) > 0 || (Number(ds.expense_tx_count) || 0) > 0;
+
+      let source = 'statistical_fallback';
+      let responseData;
+      let metadata;
+
+      if (hasTx && typeof aiClient?.xaiFinance === 'function') {
+        const upstream = await aiClient.xaiFinance({
+          payload: financeContext,
+          requestId: req.requestId,
+        });
+
+        if (upstream.ok && typeof upstream.data?.headline === 'string') {
+          const guarded = evaluateFinanceXaiGuardrail({ aiResponse: upstream.data });
+          const upstreamMeta = upstream.data.metadata || {};
+          source = upstreamMeta.provider === 'fastapi-local' ? 'statistical_fallback' : 'ai_model';
+          responseData = {
+            target_date: guarded.target_date || targetDate,
+            headline: guarded.headline,
+            staff_report_summary: guarded.staff_report_summary,
+            highlights: guarded.highlights,
+            notes_for_owner: guarded.notes_for_owner,
+            data_status: guarded.data_status,
+            guardrail_reason: guarded.guardrail_reason,
+          };
+          metadata = {
+            ...upstreamMeta,
+            guardrail_triggered: guarded.guardrail_triggered,
+          };
+        }
+      }
+
+      if (!responseData) {
+        const fallback = buildStatisticalXaiFinance({
+          targetDate,
+          context: financeContext,
+        });
+        responseData = {
+          target_date: fallback.target_date,
+          headline: fallback.headline,
+          staff_report_summary: fallback.staff_report_summary,
+          highlights: fallback.highlights,
+          notes_for_owner: fallback.notes_for_owner,
+          data_status: fallback.data_status,
+          guardrail_reason: fallback.guardrail_reason,
+        };
+        metadata = {
+          ...fallback.metadata,
+          guardrail_triggered: fallback.guardrail_triggered,
+        };
+      }
+
+      const latencyMs =
+        metadata.latency_ms !== undefined
+          ? Math.max(0, Math.round(Number(metadata.latency_ms)))
+          : Math.max(0, Date.now() - startedAt);
+
+      return repository.saveHistoryRecord({
+        userId: req.user.id,
+        requestType: 'xai_finance',
+        inputPayload: {
+          cache_key: cacheKey,
+          scope: 'finance_daily',
+          target_date: targetDate,
+          data_status: responseData.data_status,
+        },
+        responseData,
+        source,
+        modelName: metadata.model_name || null,
+        provider: metadata.provider || null,
+        promptVersion: metadata.prompt_version || null,
+        latencyMs,
+        guardrailTriggered: Boolean(metadata.guardrail_triggered),
+        status: 'succeeded',
+        isValid: true,
+      });
+    })();
+
+    inFlightFinance.set(cacheKey, workPromise);
+    let savedRow;
+    try {
+      savedRow = await workPromise;
+    } finally {
+      inFlightFinance.delete(cacheKey);
+    }
+
+    return sendSuccess(res, {
+      statusCode: 200,
+      message: 'Rekap XAI keuangan harian berhasil dihasilkan',
+      data: formatFinanceXaiResponse(savedRow, { cached: false }),
+    });
+  }
+
   async function listHistory(req, res) {
     const {
       page,
@@ -683,6 +843,7 @@ function createAiController({
     predict,
     getLatestPrediction,
     xaiRecap,
+    xaiFinance,
     listHistory,
     uploadReceiptOcr,
     confirmReceiptOcr,

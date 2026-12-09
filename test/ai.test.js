@@ -15,6 +15,7 @@ const {
   buildStatisticalPredictions,
   buildStatisticalXaiRecap,
   evaluateXaiGuardrail,
+  buildStatisticalXaiFinance,
 } = require('../src/utils/statisticalFallback');
 
 const OWNER_ID = '11111111-1111-4111-8111-111111111111';
@@ -22,7 +23,7 @@ const STAFF_ID = '22222222-2222-4222-8222-222222222222';
 const KENTANG_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1';
 const BUNCIS_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2';
 
-function createFakeAiRepository({ nowFn }) {
+function createFakeAiRepository({ nowFn, financeContextOverride = null }) {
   const history = [];
   const ingredients = [
     {
@@ -105,6 +106,43 @@ function createFakeAiRepository({ nowFn }) {
             base_unit: 'kg',
           },
         ],
+      };
+    },
+    async getFinanceXaiContext({ targetDate } = {}) {
+      if (typeof financeContextOverride === 'function') {
+        return financeContextOverride(targetDate);
+      }
+      if (financeContextOverride) {
+        return financeContextOverride;
+      }
+      return {
+        target_date: targetDate,
+        timezone: 'Asia/Makassar',
+        daily_summary: {
+          total_income: 2450000,
+          total_expense: 850000,
+          net_cashflow: 1600000,
+          income_tx_count: 18,
+          expense_tx_count: 3,
+          avg_income_per_tx: 136111.11,
+          avg_expense_per_tx: 283333.33,
+          income_by_category: [{ category: 'Penjualan', amount: 2450000, tx_count: 18, share_pct: 100 }],
+          expense_by_category: [{ category: 'Bahan baku', amount: 850000, tx_count: 3, share_pct: 100 }],
+          by_payment_method: [
+            { payment_method: 'QRIS', type: 'income', amount: 1500000, tx_count: 11, share_pct: 61.2 },
+          ],
+        },
+        baseline_7d: {
+          window_start: '2026-11-29',
+          window_end: '2026-12-05',
+          active_days_count: 7,
+          avg_daily_income: 2100000,
+          avg_daily_expense: 900000,
+          avg_daily_net_cashflow: 1200000,
+          income_delta_pct: 16.67,
+          expense_delta_pct: -5.56,
+          net_delta_pct: 33.33,
+        },
       };
     },
     async findValidCache({ requestType, cacheKey }) {
@@ -202,7 +240,12 @@ function createFakeAiRepository({ nowFn }) {
   };
 }
 
-function createTestContext({ aiClient, aiRateLimiter, scheduleDays = 1 } = {}) {
+function createTestContext({
+  aiClient,
+  aiRateLimiter,
+  scheduleDays = 1,
+  financeContextOverride = null,
+} = {}) {
   let currentTimeMs = new Date('2026-12-06T09:00:00+08:00').getTime();
   const nowFn = () => new Date(currentTimeMs);
 
@@ -225,7 +268,7 @@ function createTestContext({ aiClient, aiRateLimiter, scheduleDays = 1 } = {}) {
     },
   ];
 
-  const aiRepo = createFakeAiRepository({ nowFn });
+  const aiRepo = createFakeAiRepository({ nowFn, financeContextOverride });
   const authenticateMiddleware = createAuthenticate({
     findUserById: async (id) => users.find((u) => u.id === id) || null,
   });
@@ -588,5 +631,141 @@ describe('AI & Jobs Endpoints (Phase H)', () => {
       .set('Authorization', `Bearer ${ownerToken}`);
     assert.equal(missingJob.statusCode, 404);
     assert.equal(missingJob.body.code, 'JOB_NOT_FOUND');
+  });
+
+  it('Batch 1 (XAI Finance): enforces RBAC, caches FastAPI output, and handles fallback & cold-start sparse data', async () => {
+    let upstreamCalls = 0;
+    const mockClient = createFastApiClient({
+      baseUrl: 'http://127.0.0.1:8000',
+      apiKey: 'internal-secret-key-minimum-32-chars-ok',
+      fetchImpl: async (url) => {
+        if (url.endsWith('/internal/v1/xai/finance')) {
+          upstreamCalls += 1;
+          return {
+            ok: true,
+            status: 200,
+            text: async () =>
+              JSON.stringify({
+                target_date: '2026-12-06',
+                headline: 'Arus kas harian surplus Rp1.600.000, lebih tinggi 33,33% dibanding rata-rata 7 hari.',
+                staff_report_summary: 'Total pemasukan Rp2.450.000 dan pengeluaran Rp850.000.',
+                highlights: [
+                  {
+                    topic: 'income',
+                    label: 'Pemasukan Harian',
+                    value_formatted: 'Rp2.450.000',
+                    comparison_to_7d: '+16,67% vs rata-rata 7 hari',
+                    direction: 'up',
+                    detail: 'Didominasi Penjualan via QRIS (61,2%).',
+                  },
+                ],
+                notes_for_owner: ['Periksa settlement QRIS harian.'],
+                data_status: 'sufficient',
+                guardrail_triggered: false,
+                guardrail_reason: null,
+                metadata: {
+                  model_name: 'gemini-3.5-flash-lite',
+                  provider: 'google',
+                  prompt_version: 'xai-finance-v1.0',
+                  latency_ms: 510,
+                },
+              }),
+          };
+        }
+        throw new Error('Unexpected URL');
+      },
+    });
+
+    const { app, staffToken, ownerToken } = createTestContext({ aiClient: mockClient });
+
+    const staffDenied = await request(app)
+      .post('/api/v1/ai/xai/finance')
+      .set('Authorization', `Bearer ${staffToken}`)
+      .send({});
+    assert.equal(staffDenied.statusCode, 403);
+
+    const futureRejected = await request(app)
+      .post('/api/v1/ai/xai/finance')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ target_date: '2026-12-08' });
+    assert.equal(futureRejected.statusCode, 400);
+    assert.equal(futureRejected.body.code, 'VALIDATION_ERROR');
+
+    const first = await request(app)
+      .post('/api/v1/ai/xai/finance')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({});
+    assert.equal(first.statusCode, 200);
+    assert.equal(first.body.data.source, 'ai_model');
+    assert.equal(first.body.data.cached, false);
+    assert.equal(first.body.data.data_status, 'sufficient');
+    assert.equal(upstreamCalls, 1);
+
+    const secondCached = await request(app)
+      .post('/api/v1/ai/xai/finance')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({});
+    assert.equal(secondCached.statusCode, 200);
+    assert.equal(secondCached.body.data.cached, true);
+    assert.equal(secondCached.body.data.history_id, first.body.data.history_id);
+    assert.equal(upstreamCalls, 1);
+
+    const refreshed = await request(app)
+      .post('/api/v1/ai/xai/finance')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ force_refresh: true });
+    assert.equal(refreshed.statusCode, 200);
+    assert.equal(refreshed.body.data.cached, false);
+    assert.equal(upstreamCalls, 2);
+
+    const offlineCtx = createTestContext({
+      financeContextOverride: (targetDate) => ({
+        target_date: targetDate,
+        timezone: 'Asia/Makassar',
+        daily_summary: {
+          total_income: 500000,
+          total_expense: 0,
+          net_cashflow: 500000,
+          income_tx_count: 1,
+          expense_tx_count: 0,
+          avg_income_per_tx: 500000,
+          avg_expense_per_tx: 0,
+          income_by_category: [{ category: 'Penjualan', amount: 500000, tx_count: 1, share_pct: 100 }],
+          expense_by_category: [],
+          by_payment_method: [],
+        },
+        baseline_7d: {
+          window_start: '2026-11-29',
+          window_end: '2026-12-05',
+          active_days_count: 1,
+          avg_daily_income: 0,
+          avg_daily_expense: 0,
+          avg_daily_net_cashflow: 0,
+          income_delta_pct: null,
+          expense_delta_pct: null,
+          net_delta_pct: null,
+        },
+      }),
+    });
+
+    const sparseRes = await request(offlineCtx.app)
+      .post('/api/v1/ai/xai/finance')
+      .set('Authorization', `Bearer ${offlineCtx.ownerToken}`)
+      .send({});
+    assert.equal(sparseRes.statusCode, 200);
+    assert.equal(sparseRes.body.data.source, 'statistical_fallback');
+    assert.equal(sparseRes.body.data.data_status, 'sparse');
+    assert.equal(sparseRes.body.data.guardrail_triggered, true);
+    assert.equal(sparseRes.body.data.guardrail_reason, 'insufficient_context');
+
+    const emptyFallback = buildStatisticalXaiFinance({
+      targetDate: '2026-12-06',
+      context: {
+        daily_summary: { income_tx_count: 0, expense_tx_count: 0 },
+        baseline_7d: { active_days_count: 0 },
+      },
+    });
+    assert.equal(emptyFallback.data_status, 'empty');
+    assert.equal(emptyFallback.guardrail_triggered, true);
   });
 });

@@ -19,12 +19,19 @@ const xaiRecapBodySchema = Joi.object({
   force_refresh: Joi.boolean().default(false),
 }).default({});
 
+const xaiFinanceBodySchema = Joi.object({
+  target_date: Joi.string().custom(validateCalendarDate).optional(),
+  force_refresh: Joi.boolean().default(false),
+}).default({});
+
 const listAiHistoryQuerySchema = Joi.object({
   page: Joi.number().integer().min(1).default(1),
   limit: Joi.number().integer().min(1).max(100).default(20),
   start_date: Joi.string().custom(validateCalendarDate).optional(),
   end_date: Joi.string().custom(validateCalendarDate).optional(),
-  request_type: Joi.string().valid('prediction', 'xai_recap', 'ocr').optional(),
+  request_type: Joi.string()
+    .valid('prediction', 'xai_recap', 'ocr', 'xai_finance', 'xai_timeseries')
+    .optional(),
   status: Joi.string().valid('queued', 'processing', 'succeeded', 'failed').optional(),
   sort: Joi.string()
     .valid(...AI_HISTORY_SORT_WHITELIST)
@@ -61,6 +68,7 @@ module.exports = {
   predictBodySchema,
   latestPredictQuerySchema,
   xaiRecapBodySchema,
+  xaiFinanceBodySchema,
   listAiHistoryQuerySchema,
   jobIdParamSchema,
   receiptIdParamSchema,

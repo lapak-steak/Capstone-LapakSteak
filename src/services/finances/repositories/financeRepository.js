@@ -119,30 +119,48 @@ async function createRecord({
   userId,
 }) {
   const pool = requirePool();
+  const client = await pool.connect();
   const effectiveRecordedAt = recordedAt ? new Date(recordedAt) : new Date();
 
-  const { rows } = await pool.query(
-    `INSERT INTO financial_records (
-       type, category, amount, description, payment_method, counterparty,
-       source, recorded_at, created_by
-     )
-     VALUES ($1, $2, $3, $4, $5, $6, 'manual', $7, $8)
-     RETURNING
-       id, type, category, amount, description, payment_method, counterparty,
-       source, reference_type, reference_id, recorded_at, created_by, created_at`,
-    [
-      type,
-      category,
-      formatMoney(amount),
-      description,
-      paymentMethod,
-      counterparty,
-      effectiveRecordedAt.toISOString(),
-      userId,
-    ],
-  );
+  try {
+    await client.query('BEGIN');
+    const { rows } = await client.query(
+      `INSERT INTO financial_records (
+         type, category, amount, description, payment_method, counterparty,
+         source, recorded_at, created_by
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, 'manual', $7, $8)
+       RETURNING
+         id, type, category, amount, description, payment_method, counterparty,
+         source, reference_type, reference_id, recorded_at, created_by, created_at`,
+      [
+        type,
+        category,
+        formatMoney(amount),
+        description,
+        paymentMethod,
+        counterparty,
+        effectiveRecordedAt.toISOString(),
+        userId,
+      ],
+    );
 
-  return formatFinanceRow(rows[0]);
+    await client.query(
+      `UPDATE ai_recommendations_history
+       SET is_valid = false,
+           invalidated_at = NOW()
+       WHERE is_valid = true
+         AND request_type IN ('xai_finance', 'xai_timeseries')`,
+    );
+
+    await client.query('COMMIT');
+    return formatFinanceRow(rows[0]);
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
 }
 
 async function getSummary({ startDate, endDate } = {}) {

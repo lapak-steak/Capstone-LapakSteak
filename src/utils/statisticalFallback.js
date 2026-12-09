@@ -387,9 +387,214 @@ function evaluateXaiGuardrail({ aiResponse, allowedIngredientNames = [], hasCont
   };
 }
 
+const ID_MONTHS = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];
+
+function formatRupiahId(amount) {
+  const value = Number(amount) || 0;
+  const neg = value < 0;
+  const rounded = Math.round(Math.abs(value) * 100) / 100;
+  const whole = Math.floor(rounded);
+  const cents = Math.round((rounded - whole) * 100);
+  const wholeStr = new Intl.NumberFormat('id-ID').format(whole);
+  const body = cents > 0 ? `Rp${wholeStr},${String(cents).padStart(2, '0')}` : `Rp${wholeStr}`;
+  return neg ? `-${body}` : body;
+}
+
+function formatDateId(dateStr) {
+  const [year, month, day] = String(dateStr).split('-').map(Number);
+  const monthName = ID_MONTHS[(month || 1) - 1] || '';
+  return `${day} ${monthName} ${year}`;
+}
+
+function formatPctId(value, signed = false) {
+  const num = Number(value) || 0;
+  const sign = signed && num > 0 ? '+' : num < 0 ? '-' : '';
+  const body = Math.abs(num).toFixed(2).replace(/\.?0+$/, '').replace('.', ',');
+  return `${sign}${body}%`;
+}
+
+function directionFromDelta(deltaPct) {
+  if (deltaPct === null || deltaPct === undefined || Math.abs(Number(deltaPct)) < 0.01) {
+    return 'flat';
+  }
+  return Number(deltaPct) > 0 ? 'up' : 'down';
+}
+
+function buildStatisticalXaiFinance({ targetDate, context = {} }) {
+  const ds = context.daily_summary || {};
+  const b7 = context.baseline_7d || {};
+  const totalIncome = Number(ds.total_income) || 0;
+  const totalExpense = Number(ds.total_expense) || 0;
+  const netCashflow = Number(ds.net_cashflow) || 0;
+  const incomeTx = Number(ds.income_tx_count) || 0;
+  const expenseTx = Number(ds.expense_tx_count) || 0;
+  const activeDays = Number(b7.active_days_count) || 0;
+  const dateLabel = formatDateId(targetDate);
+
+  if (incomeTx === 0 && expenseTx === 0) {
+    return {
+      target_date: targetDate,
+      headline: `Belum ada transaksi keuangan yang tercatat pada ${dateLabel}.`,
+      staff_report_summary:
+        `Pada ${dateLabel} belum terdapat pemasukan maupun pengeluaran di catatan keuangan, sehingga ringkasan tren harian belum dapat disusun.`,
+      highlights: [],
+      notes_for_owner: [
+        'Catat transaksi kasir, pemasukan manual, atau pengeluaran pada tanggal target agar laporan harian dapat dianalisis.',
+      ],
+      data_status: 'empty',
+      guardrail_triggered: true,
+      guardrail_reason: 'insufficient_context',
+      metadata: {
+        model_name: 'xai-finance-statistical-fallback-v1',
+        provider: 'express-local',
+        prompt_version: 'fallback-finance-v1.0',
+      },
+    };
+  }
+
+  const isSparse = activeDays < 2;
+  const dataStatus = isSparse ? 'sparse' : 'sufficient';
+  const netLabel = netCashflow > 0 ? 'surplus' : netCashflow < 0 ? 'defisit' : 'impas';
+  const incomeCategories = Array.isArray(ds.income_by_category) ? ds.income_by_category : [];
+  const expenseCategories = Array.isArray(ds.expense_by_category) ? ds.expense_by_category : [];
+  const paymentMethods = Array.isArray(ds.by_payment_method) ? ds.by_payment_method : [];
+
+  const topIncomeCat = incomeCategories[0];
+  const topExpenseCat = expenseCategories[0];
+  const topIncomePm = paymentMethods.find((item) => item.type === 'income');
+  const topExpensePm = paymentMethods.find((item) => item.type === 'expense');
+
+  const incomeCmp =
+    isSparse || b7.income_delta_pct === null || b7.income_delta_pct === undefined
+      ? 'Histori pembanding 7 hari belum memadai'
+      : `${formatPctId(b7.income_delta_pct, true)} vs rata-rata 7 hari (${formatRupiahId(b7.avg_daily_income)}/hari)`;
+  const expenseCmp =
+    isSparse || b7.expense_delta_pct === null || b7.expense_delta_pct === undefined
+      ? 'Histori pembanding 7 hari belum memadai'
+      : `${formatPctId(b7.expense_delta_pct, true)} vs rata-rata 7 hari (${formatRupiahId(b7.avg_daily_expense)}/hari)`;
+
+  let incomeDetail = `Tercatat ${incomeTx} transaksi pemasukan`;
+  if (topIncomeCat) {
+    incomeDetail += `, didominasi kategori ${topIncomeCat.category} (${formatRupiahId(topIncomeCat.amount)}, ${formatPctId(topIncomeCat.share_pct)})`;
+  }
+  if (topIncomePm) {
+    incomeDetail += ` dengan metode utama ${topIncomePm.payment_method} (${formatPctId(topIncomePm.share_pct)})`;
+  }
+  incomeDetail += '.';
+
+  let expenseDetail = `Tercatat ${expenseTx} transaksi pengeluaran`;
+  if (topExpenseCat) {
+    expenseDetail += `, terbesar pada kategori ${topExpenseCat.category} (${formatRupiahId(topExpenseCat.amount)}, ${formatPctId(topExpenseCat.share_pct)})`;
+  }
+  if (topExpensePm) {
+    expenseDetail += ` melalui ${topExpensePm.payment_method}`;
+  }
+  expenseDetail += '.';
+
+  const highlights = [
+    {
+      topic: 'income',
+      label: 'Pemasukan Harian',
+      value_formatted: formatRupiahId(totalIncome),
+      comparison_to_7d: incomeCmp,
+      direction: isSparse ? 'flat' : directionFromDelta(b7.income_delta_pct),
+      detail: incomeDetail,
+    },
+    {
+      topic: 'expense',
+      label: 'Pengeluaran Harian',
+      value_formatted: formatRupiahId(totalExpense),
+      comparison_to_7d: expenseCmp,
+      direction: isSparse ? 'flat' : directionFromDelta(b7.expense_delta_pct),
+      detail: expenseDetail,
+    },
+  ];
+
+  const notes = [];
+  let headline;
+  if (isSparse) {
+    headline = `Arus kas ${dateLabel} tercatat ${netLabel} ${formatRupiahId(netCashflow)} (pembanding 7 hari belum memadai).`;
+    notes.push(
+      `Data pembanding 7 hari baru tersedia ${activeDays} hari aktif, sehingga perbandingan tren mingguan belum ditampilkan.`,
+    );
+  } else {
+    const netDeltaText =
+      b7.net_delta_pct === null || b7.net_delta_pct === undefined
+        ? 'belum memiliki pembanding arus kas 7 hari'
+        : `${formatPctId(Math.abs(b7.net_delta_pct))} ${Number(b7.net_delta_pct) >= 0 ? 'lebih tinggi' : 'lebih rendah'} dibanding rata-rata 7 hari terakhir`;
+    headline = `Arus kas harian ${netLabel} ${formatRupiahId(netCashflow)}, ${netDeltaText}.`;
+    if (topIncomePm) {
+      notes.push(
+        `Metode penerimaan terbesar hari ini adalah ${topIncomePm.payment_method} sebesar ${formatRupiahId(topIncomePm.amount)} (${formatPctId(topIncomePm.share_pct)}).`,
+      );
+    }
+    if (topExpenseCat) {
+      notes.push(
+        `Pos pengeluaran terbesar berasal dari ${topExpenseCat.category} sebesar ${formatRupiahId(topExpenseCat.amount)} (${formatPctId(topExpenseCat.share_pct)}).`,
+      );
+    }
+    if (notes.length === 0) {
+      notes.push('Seluruh transaksi harian sudah dirangkum sesuai catatan keuangan.');
+    }
+  }
+
+  return {
+    target_date: targetDate,
+    headline,
+    staff_report_summary:
+      `Laporan keuangan ${dateLabel} mencatat total pemasukan ${formatRupiahId(totalIncome)} ` +
+      `dari ${incomeTx} transaksi dan pengeluaran ${formatRupiahId(totalExpense)} ` +
+      `dari ${expenseTx} transaksi, dengan arus kas bersih ${formatRupiahId(netCashflow)}.`,
+    highlights,
+    notes_for_owner: notes,
+    data_status: dataStatus,
+    guardrail_triggered: isSparse,
+    guardrail_reason: isSparse ? 'insufficient_context' : null,
+    metadata: {
+      model_name: 'xai-finance-statistical-fallback-v1',
+      provider: 'express-local',
+      prompt_version: 'fallback-finance-v1.0',
+    },
+  };
+}
+
+function evaluateFinanceXaiGuardrail({ aiResponse }) {
+  const hasEmoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
+  const serialized = JSON.stringify(aiResponse || {});
+  const emojiFound = hasEmoji.test(serialized);
+
+  return {
+    target_date: aiResponse?.target_date || null,
+    headline: String(aiResponse?.headline || ''),
+    staff_report_summary: String(aiResponse?.staff_report_summary || ''),
+    highlights: Array.isArray(aiResponse?.highlights) ? aiResponse.highlights : [],
+    notes_for_owner: Array.isArray(aiResponse?.notes_for_owner) ? aiResponse.notes_for_owner : [],
+    data_status: aiResponse?.data_status || 'sufficient',
+    guardrail_triggered: Boolean(aiResponse?.guardrail_triggered) || emojiFound,
+    guardrail_reason: emojiFound
+      ? 'out_of_domain'
+      : aiResponse?.guardrail_reason || null,
+  };
+}
+
 module.exports = {
   roundRecommendedBuyQty,
   buildStatisticalPredictions,
   buildStatisticalXaiRecap,
   evaluateXaiGuardrail,
+  buildStatisticalXaiFinance,
+  evaluateFinanceXaiGuardrail,
 };

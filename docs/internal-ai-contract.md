@@ -175,6 +175,13 @@ Layanan **1 arah**: Express kirim ringkasan stok aktual, batch FIFO, waste 7 har
 
 ---
 
+### 3.3b `POST /internal/v1/xai/finance` — XAI Keuangan Harian *(Batch 1 — Stateless JSON)*
+Layanan **1 arah**: Express mengirim ringkasan `financial_records` pada `target_date` WITA dan baseline rata-rata harian 7 hari sebelumnya (`baseline_7d`); FastAPI membalas laporan staf keuangan virtual (`headline`, `staff_report_summary`, `highlights`, `notes_for_owner`, `data_status`, `guardrail_triggered`, `guardrail_reason`, `metadata`).
+
+- Jika tidak ada transaksi pada `target_date` (`data_status: "empty"`) atau `baseline_7d.active_days_count < 2` (`data_status: "sparse"`), FastAPI melakukan short-circuit tanpa memanggil LLM dengan `guardrail_triggered: true` dan `guardrail_reason: "insufficient_context"`.
+
+---
+
 ### 3.4 `POST /internal/v1/ocr` — Baca Foto Struk *(Opsional Fase I — Foto-Only)*
 Dipanggil di latar belakang oleh Express (`202 Accepted` + `job_id`). **Hanya menerima foto** (`image/jpeg`, `image/png`, `image/webp`, maks. 5 MB); **PDF tidak didukung (`OCR-02 = N/A`)**.
 

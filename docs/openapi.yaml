@@ -1376,6 +1376,39 @@ paths:
         '429':
           $ref: '#/components/responses/TooManyRequests'
 
+  /api/v1/ai/xai/finance:
+    post:
+      tags: ['AI & Jobs']
+      summary: Rekap XAI Keuangan Harian 1 arah dengan pembanding rata-rata 7 hari WITA (khusus `owner`)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                target_date:
+                  type: string
+                  format: date
+                  description: Tanggal target evaluasi keuangan (WITA, tidak boleh di masa depan); default hari ini WITA
+                  example: '2026-11-23'
+                force_refresh:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: Rekap XAI keuangan harian berhasil dihasilkan
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
   /api/v1/ai/history:
     get:
       tags: ['AI & Jobs']
@@ -1391,7 +1424,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [prediction, xai_recap, ocr]
+            enum: [prediction, xai_recap, ocr, xai_finance, xai_timeseries]
         - name: status
           in: query
           schema:

@@ -203,6 +203,10 @@ function createFastApiClient({
     return postJson('/internal/v1/xai-recap', payload, { requestId });
   }
 
+  async function xaiFinance({ payload, requestId } = {}) {
+    return postJson('/internal/v1/xai/finance', payload, { requestId });
+  }
+
   async function extractOcr({ payload, requestId } = {}) {
     return postJson('/internal/v1/ocr', payload, {
       requestId,
@@ -233,6 +237,7 @@ function createFastApiClient({
   return {
     predict,
     xaiRecap,
+    xaiFinance,
     extractOcr,
     checkHealth,
     getCircuitState: breaker.getState,
