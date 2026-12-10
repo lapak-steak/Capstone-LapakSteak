@@ -1,4 +1,4 @@
-﻿const express = require('express');
+const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
 const env = require('./config/env');
@@ -38,6 +38,7 @@ function createApp({
   dashboardRepository,
   aiRepository,
   menuRepository,
+  menuImageStorage,
   cashierRepository,
   financeRepository,
   aiClient,
@@ -75,6 +76,7 @@ function createApp({
       dashboardRepository,
       aiRepository,
       menuRepository,
+      menuImageStorage,
       cashierRepository,
       financeRepository,
       aiClient,
