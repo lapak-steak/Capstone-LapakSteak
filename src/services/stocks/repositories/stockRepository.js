@@ -14,6 +14,8 @@ const {
   witaStartOfDayIso,
 } = require('../../../utils/expiry');
 
+const MAX_FINANCE_AMOUNT_CENTS = 999999999999n; // NUMERIC(12,2) max: 9,999,999,999.99
+
 const BATCH_ORDER_BY_MAP = Object.freeze({
   'received_at:asc': 'b.received_at ASC, b.id ASC',
   'received_at:desc': 'b.received_at DESC, b.id DESC',
@@ -50,6 +52,58 @@ function requirePool() {
     throw new Error('DATABASE_URL is not configured');
   }
   return pool;
+}
+
+function formatCentsBigInt(cents) {
+  const str = cents.toString().padStart(3, '0');
+  const intPart = str.slice(0, -2);
+  const fracPart = str.slice(-2);
+  return `${intPart}.${fracPart}`;
+}
+
+function calculateStockInExpenseAmount(milliUnits, unitCost) {
+  if (unitCost === null || unitCost === undefined || unitCost === '') {
+    return null;
+  }
+
+  const formattedUnitCost = formatMoney(unitCost);
+  if (!formattedUnitCost) {
+    return null;
+  }
+
+  const unitCostCents = BigInt(formattedUnitCost.replace('.', ''));
+  if (unitCostCents <= 0n || milliUnits <= 0) {
+    return null;
+  }
+
+  // milliUnits (skala 10^3) * unitCostCents (skala 10^2) / 1000 dengan pembulatan half-up
+  const totalCents = (BigInt(milliUnits) * unitCostCents + 500n) / 1000n;
+  if (totalCents <= 0n) {
+    return null;
+  }
+
+  if (totalCents > MAX_FINANCE_AMOUNT_CENTS) {
+    throw new InvariantError(
+      'Total biaya belanja stok masuk melebihi batas maksimum nominal keuangan',
+      {
+        code: 'VALIDATION_ERROR',
+        errors: [
+          {
+            field: 'unit_cost',
+            message: 'Total biaya (qty x unit_cost) melebihi batas maksimum',
+          },
+        ],
+      },
+    );
+  }
+
+  return formatCentsBigInt(totalCents);
+}
+
+function buildStockInExpenseDescription({ ingredientName, normalizedQty, baseUnit, notes }) {
+  const base = `Belanja stok masuk: ${normalizedQty} ${baseUnit} ${ingredientName}`;
+  const trimmedNotes = typeof notes === 'string' ? notes.trim() : '';
+  return trimmedNotes ? `${base} (${trimmedNotes})` : base;
 }
 
 function formatBatchRow(row) {
@@ -344,6 +398,7 @@ async function recordManualMutation({
 
     const { milliUnits, normalizedQty } = normalizeQuantity(qty, ingredient.base_unit, inputUnit);
     let createdMutations = [];
+    let recordedExpenseAmount = null;
 
     if (type === 'in') {
       const effectiveReceivedAt = receivedAt ? new Date(receivedAt) : new Date();
@@ -357,6 +412,8 @@ async function recordManualMutation({
           errors: [{ field: 'expired_at', message: 'expired_at harus lebih besar dari received_at' }],
         });
       }
+
+      const expenseAmount = calculateStockInExpenseAmount(milliUnits, unitCost);
 
       const { rows: batchRows } = await client.query(
         `INSERT INTO stock_batches (
@@ -384,6 +441,31 @@ async function recordManualMutation({
            reference_type, reference_id, notes, created_by, created_at`,
         [ingredient.id, batchRows[0].id, normalizedQty, notes, userId],
       );
+
+      if (expenseAmount) {
+        const expenseDescription = buildStockInExpenseDescription({
+          ingredientName: ingredient.name,
+          normalizedQty,
+          baseUnit: ingredient.base_unit,
+          notes,
+        });
+
+        await client.query(
+          `INSERT INTO financial_records (
+             type, category, amount, description,
+             source, reference_type, reference_id, recorded_at, created_by
+           )
+           VALUES ('expense', 'Bahan baku', $1, $2, 'manual', 'stock_batch', $3, $4, $5)`,
+          [
+            expenseAmount,
+            expenseDescription,
+            batchRows[0].id,
+            effectiveReceivedAt.toISOString(),
+            userId,
+          ],
+        );
+        recordedExpenseAmount = expenseAmount;
+      }
 
       createdMutations = [formatMutationRow(mutationRows[0], ingredient.name, actorName)];
     } else if (type === 'used') {
@@ -496,11 +578,17 @@ async function recordManualMutation({
 
     await client.query('COMMIT');
 
-    return {
+    const response = {
       ingredient_id: ingredient.id,
       new_total_stock: formatDecimal(totalRows[0]?.total_stock ?? '0', 3),
       mutations: createdMutations,
     };
+
+    if (recordedExpenseAmount) {
+      response.expense_recorded = recordedExpenseAmount;
+    }
+
+    return response;
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;
@@ -510,6 +598,8 @@ async function recordManualMutation({
 }
 
 module.exports = {
+  buildStockInExpenseDescription,
+  calculateStockInExpenseAmount,
   invalidateAiSmartCache,
   listBatches,
   listMutations,
