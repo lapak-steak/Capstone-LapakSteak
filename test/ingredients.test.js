@@ -298,7 +298,7 @@ function createTestContext() {
 }
 
 describe('Ingredients Endpoints & Idempotency (Phase G)', () => {
-  it('LOGIN-02: blocks unauthenticated (401) and staff role (403 FORBIDDEN) on all ingredient routes', async () => {
+  it('RBAC (Variasi 1B): blocks unauthenticated (401) and allows staff operational access on ingredient routes', async () => {
     const { app, staffToken } = createTestContext();
 
     const unauth = await request(app).get('/api/v1/ingredients');
@@ -308,32 +308,30 @@ describe('Ingredients Endpoints & Idempotency (Phase G)', () => {
     const staffList = await request(app)
       .get('/api/v1/ingredients')
       .set('Authorization', `Bearer ${staffToken}`);
-    assert.equal(staffList.statusCode, 403);
-    assert.equal(staffList.body.code, 'FORBIDDEN');
+    assert.equal(staffList.statusCode, 200);
 
     const staffCreate = await request(app)
       .post('/api/v1/ingredients')
       .set('Authorization', `Bearer ${staffToken}`)
       .set('Idempotency-Key', '11111111-1111-4111-8111-111111111101')
       .send({ name: 'Wortel', base_unit: 'kg', shelf_life_days: 5 });
-    assert.equal(staffCreate.statusCode, 403);
-    assert.equal(staffCreate.body.code, 'FORBIDDEN');
+    assert.equal(staffCreate.statusCode, 201);
 
     const staffDetail = await request(app)
       .get(`/api/v1/ingredients/${KENTANG_ID}`)
       .set('Authorization', `Bearer ${staffToken}`);
-    assert.equal(staffDetail.statusCode, 403);
+    assert.equal(staffDetail.statusCode, 200);
 
     const staffUpdate = await request(app)
       .put(`/api/v1/ingredients/${KENTANG_ID}`)
       .set('Authorization', `Bearer ${staffToken}`)
       .send({ name: 'Kentang Diubah', base_unit: 'kg', shelf_life_days: 7 });
-    assert.equal(staffUpdate.statusCode, 403);
+    assert.equal(staffUpdate.statusCode, 200);
 
     const staffDelete = await request(app)
       .delete(`/api/v1/ingredients/${KENTANG_ID}`)
       .set('Authorization', `Bearer ${staffToken}`);
-    assert.equal(staffDelete.statusCode, 403);
+    assert.equal(staffDelete.statusCode, 200);
   });
 
   it('SEC-01: GET /api/v1/ingredients blocks SQLi sort payload and supports low_stock_only filter', async () => {

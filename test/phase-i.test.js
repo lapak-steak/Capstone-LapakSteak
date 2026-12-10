@@ -364,7 +364,7 @@ function createPhaseITestContext() {
 }
 
 describe('Phase I Endpoints: Menus, Cashier, & Finances', () => {
-  it('LOGIN-02 (Menus): allows staff GET & availability toggle, blocks write/recipe with 403', async () => {
+  it('RBAC (Variasi 1B - Menus): blocks unauthenticated (401) and allows staff full menu & recipe operations', async () => {
     const { app, staffToken } = createPhaseITestContext();
 
     const noAuth = await request(app).get('/api/v1/menus');
@@ -383,19 +383,18 @@ describe('Phase I Endpoints: Menus, Cashier, & Finances', () => {
     assert.equal(availRes.status, 200);
     assert.equal(availRes.body.data.is_active, false);
 
-    const postDenied = await request(app)
+    const postAllowed = await request(app)
       .post('/api/v1/menus')
       .set('Authorization', `Bearer ${staffToken}`)
       .set('Idempotency-Key', crypto.randomUUID())
       .send({ name: 'Menu Staf', price: 15000 });
-    assert.equal(postDenied.status, 403);
-    assert.equal(postDenied.body.code, 'FORBIDDEN');
+    assert.equal(postAllowed.status, 201);
 
-    const recipeDenied = await request(app)
+    const recipeAllowed = await request(app)
       .put(`/api/v1/menus/${MENU_STEAK_ID}/recipes`)
       .set('Authorization', `Bearer ${staffToken}`)
       .send({ recipes: [{ ingredient_id: KENTANG_ID, qty_per_portion: 0.2 }] });
-    assert.equal(recipeDenied.status, 403);
+    assert.equal(recipeAllowed.status, 200);
   });
 
   it('Menus CRUD & BOM: supports owner create/replay/duplicate/update/recipes/delete', async () => {
@@ -544,25 +543,28 @@ describe('Phase I Endpoints: Menus, Cashier, & Finances', () => {
     assert.equal(historyRes.body.meta.total, 0);
   });
 
-  it('LOGIN-02 & SEC-01 (Finances): blocks staff with 403 and rejects SQLi sort or non-positive amount', async () => {
+  it('RBAC (Variasi 1B) & SEC-01 (Finances): blocks unauth (401), allows staff append-only access, and rejects SQLi/invalid amount', async () => {
     const { app, ownerToken, staffToken } = createPhaseITestContext();
+
+    const noAuthGet = await request(app).get('/api/v1/finances');
+    assert.equal(noAuthGet.status, 401);
 
     const staffGet = await request(app)
       .get('/api/v1/finances')
       .set('Authorization', `Bearer ${staffToken}`);
-    assert.equal(staffGet.status, 403);
+    assert.equal(staffGet.status, 200);
 
     const staffPost = await request(app)
       .post('/api/v1/finances')
       .set('Authorization', `Bearer ${staffToken}`)
       .set('Idempotency-Key', crypto.randomUUID())
       .send({ type: 'expense', category: 'Operasional', amount: 10000, description: 'Tes staf' });
-    assert.equal(staffPost.status, 403);
+    assert.equal(staffPost.status, 201);
 
     const staffSum = await request(app)
       .get('/api/v1/finances/summary')
       .set('Authorization', `Bearer ${staffToken}`);
-    assert.equal(staffSum.status, 403);
+    assert.equal(staffSum.status, 200);
 
     const sqliSort = await request(app)
       .get('/api/v1/finances?sort=amount;DROP%20TABLE%20users;--')

@@ -20,7 +20,7 @@ function createStockRouter({
   router.get(
     '/stocks/batches',
     authenticateMiddleware,
-    authorize('owner'),
+    authorize('owner', 'staff'),
     validate(listBatchesQuerySchema, 'query'),
     controller.listBatches,
   );
@@ -28,7 +28,7 @@ function createStockRouter({
   router.get(
     '/stocks/mutations',
     authenticateMiddleware,
-    authorize('owner'),
+    authorize('owner', 'staff'),
     validate(listMutationsQuerySchema, 'query'),
     controller.listMutations,
   );
@@ -36,7 +36,7 @@ function createStockRouter({
   router.post(
     '/stocks/mutations',
     authenticateMiddleware,
-    authorize('owner'),
+    authorize('owner', 'staff'),
     validate(createMutationSchema, 'body'),
     idempotencyMiddleware,
     controller.createMutation,

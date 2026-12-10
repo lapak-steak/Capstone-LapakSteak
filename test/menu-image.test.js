@@ -121,7 +121,7 @@ function createMenuImageTestContext({ storageConfig = {}, fetchImpl } = {}) {
 }
 
 describe('Menu Image Upload Endpoint (Supabase Storage)', () => {
-  it('LOGIN-02: blocks unauthenticated (401) and staff role (403 FORBIDDEN)', async () => {
+  it('RBAC (Variasi 1B): blocks unauthenticated (401) and allows staff menu image upload', async () => {
     const { app, staffToken, uploadCalls } = createMenuImageTestContext();
 
     const unauthRes = await request(app).post('/api/v1/menus/upload-image');
@@ -132,9 +132,8 @@ describe('Menu Image Upload Endpoint (Supabase Storage)', () => {
       .set('Authorization', `Bearer ${staffToken}`)
       .set('Idempotency-Key', crypto.randomUUID())
       .attach('menu_image', VALID_WEBP, { filename: 'steak.webp', contentType: 'image/webp' });
-    assert.equal(staffRes.status, 403);
-    assert.equal(staffRes.body.code, 'FORBIDDEN');
-    assert.equal(uploadCalls.length, 0);
+    assert.equal(staffRes.status, 201);
+    assert.equal(uploadCalls.length, 1);
   });
 
   it('SEC-03: rejects missing file, PDF, spoofed magic bytes, > 512 KB, and missing Idempotency-Key', async () => {

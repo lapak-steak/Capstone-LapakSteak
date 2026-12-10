@@ -2,7 +2,7 @@
 
 Backend REST API untuk proyek capstone **Asah 2026 — Tim A26-CS033**, mitra UMKM **Lapak Steak** (Kota Mataram, NTB).
 
-Status saat ini: **Seluruh 29 path OpenAPI (Fase A–I + Hardening 3 View XAI + Upload Foto Menu ke Supabase Storage) aktif di `main`** (`npm run lint` 0/0, **`60/60` tes otomatis lulus**, `0` kerentanan *high/critical*, serta **0 Security ERROR & 0 Security WARN** pada Supabase Security Advisor).
+Status saat ini: **Seluruh 29 path OpenAPI (Fase A–I + Hardening 3 View XAI + Upload Foto Menu ke Supabase Storage) aktif di `main`** (`npm run lint` 0/0, **`61/61` tes otomatis lulus**, `0` kerentanan *high/critical*, serta **0 Security ERROR & 0 Security WARN** pada Supabase Security Advisor).
 
 ## Arsitektur 4 Layanan
 
@@ -61,7 +61,7 @@ npm run dev
 | Peran | Username | Kata Sandi Default | Hak Akses |
 |---|---|---|---|
 | `owner` (Pemilik Usaha) | `yulia` | `LapakSteak123!` *(override via `SEED_OWNER_PASSWORD`)* | Akses penuh seluruh modul (stok, dasbor, kasir, menu/resep, keuangan, AI/XAI, OCR, pengguna) |
-| `staff` (Karyawan Kasir) | `budi` | `LapakSteak123!` *(override via `SEED_STAFF_PASSWORD`)* | Hanya Display Menu Kasir (`GET /menus`, `PATCH /menus/:id/availability`, `POST/GET /cashier/transactions`) & Panduan |
+| `staff` (Karyawan) | `budi` | `LapakSteak123!` *(override via `SEED_STAFF_PASSWORD`)* | Seluruh operasional harian (Kasir, Menu/Resep, Bahan, Stok FIFO, Prediksi/XAI, OCR, Keuangan *append-only*, Panduan); manajemen akun `/api/v1/users` tetap `403 Forbidden` (`LOGIN-02`) |
 
 Tidak ada registrasi publik: akun `owner` dibuat via seed, akun `staff` dikelola oleh `owner`.
 

@@ -400,7 +400,7 @@ describe('AI Statistical Fallback & Circuit Breaker Units (Phase H)', () => {
 });
 
 describe('AI & Jobs Endpoints (Phase H)', () => {
-  it('LOGIN-02: blocks unauthenticated (401) and staff role (403 FORBIDDEN) on all AI & Jobs routes', async () => {
+  it('RBAC (Variasi 1B): blocks unauthenticated (401) and allows staff operational access on AI & Jobs routes', async () => {
     const { app, staffToken } = createTestContext();
 
     const unauth = await request(app).post('/api/v1/ai/predict').send({});
@@ -411,29 +411,34 @@ describe('AI & Jobs Endpoints (Phase H)', () => {
       .post('/api/v1/ai/predict')
       .set('Authorization', `Bearer ${staffToken}`)
       .send({});
-    assert.equal(staffPredict.statusCode, 403);
-    assert.equal(staffPredict.body.code, 'FORBIDDEN');
+    assert.equal(staffPredict.statusCode, 200);
 
     const staffLatest = await request(app)
       .get('/api/v1/ai/predict/latest')
       .set('Authorization', `Bearer ${staffToken}`);
-    assert.equal(staffLatest.statusCode, 403);
+    assert.equal(staffLatest.statusCode, 200);
 
     const staffXai = await request(app)
       .post('/api/v1/ai/xai-recap')
       .set('Authorization', `Bearer ${staffToken}`)
       .send({});
-    assert.equal(staffXai.statusCode, 403);
+    assert.equal(staffXai.statusCode, 200);
+
+    const staffXaiFinance = await request(app)
+      .post('/api/v1/ai/xai/finance')
+      .set('Authorization', `Bearer ${staffToken}`)
+      .send({});
+    assert.equal(staffXaiFinance.statusCode, 200);
 
     const staffHistory = await request(app)
       .get('/api/v1/ai/history')
       .set('Authorization', `Bearer ${staffToken}`);
-    assert.equal(staffHistory.statusCode, 403);
+    assert.equal(staffHistory.statusCode, 200);
 
     const staffJob = await request(app)
       .get('/api/v1/jobs/99999999-9999-4999-8999-999999999999')
       .set('Authorization', `Bearer ${staffToken}`);
-    assert.equal(staffJob.statusCode, 403);
+    assert.equal(staffJob.statusCode, 404);
   });
 
   it('AI-03 & Scheduled Refresh: falls back cleanly, serves Smart Cache, respects 1-day schedule with is_stale, and auto-refreshes after 24h', async () => {
@@ -676,13 +681,12 @@ describe('AI & Jobs Endpoints (Phase H)', () => {
       },
     });
 
-    const { app, staffToken, ownerToken } = createTestContext({ aiClient: mockClient });
+    const { app, ownerToken } = createTestContext({ aiClient: mockClient });
 
-    const staffDenied = await request(app)
+    const unauthFinance = await request(app)
       .post('/api/v1/ai/xai/finance')
-      .set('Authorization', `Bearer ${staffToken}`)
       .send({});
-    assert.equal(staffDenied.statusCode, 403);
+    assert.equal(unauthFinance.statusCode, 401);
 
     const futureRejected = await request(app)
       .post('/api/v1/ai/xai/finance')

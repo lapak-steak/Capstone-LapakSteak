@@ -27,7 +27,7 @@ function createDashboardRouter({
   router.get(
     '/dashboard/summary',
     authenticateMiddleware,
-    authorize('owner'),
+    authorize('owner', 'staff'),
     validate(dashboardSummaryQuerySchema, 'query'),
     controller.getSummary,
   );
@@ -35,7 +35,7 @@ function createDashboardRouter({
   router.get(
     '/dashboard/analytics',
     authenticateMiddleware,
-    authorize('owner'),
+    authorize('owner', 'staff'),
     validate(dashboardAnalyticsQuerySchema, 'query'),
     controller.getAnalytics,
   );
@@ -43,7 +43,7 @@ function createDashboardRouter({
   router.get(
     '/dashboard/ds-token',
     authenticateMiddleware,
-    authorize('owner'),
+    authorize('owner', 'staff'),
     controller.getDsToken,
   );
 

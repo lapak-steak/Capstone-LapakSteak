@@ -109,7 +109,7 @@ function createTestContext({
 }
 
 describe('Dashboard Endpoints (Phase G & H)', () => {
-  it('LOGIN-02: blocks unauthenticated (401) and staff role (403 FORBIDDEN) on dashboard routes', async () => {
+  it('RBAC (Variasi 1B): blocks unauthenticated (401) and allows staff operational access on dashboard routes', async () => {
     const { app, staffToken } = createTestContext();
 
     const unauthSummary = await request(app).get('/api/v1/dashboard/summary');
@@ -119,20 +119,17 @@ describe('Dashboard Endpoints (Phase G & H)', () => {
     const staffSummary = await request(app)
       .get('/api/v1/dashboard/summary')
       .set('Authorization', `Bearer ${staffToken}`);
-    assert.equal(staffSummary.statusCode, 403);
-    assert.equal(staffSummary.body.code, 'FORBIDDEN');
+    assert.equal(staffSummary.statusCode, 200);
 
     const staffAnalytics = await request(app)
       .get('/api/v1/dashboard/analytics')
       .set('Authorization', `Bearer ${staffToken}`);
-    assert.equal(staffAnalytics.statusCode, 403);
-    assert.equal(staffAnalytics.body.code, 'FORBIDDEN');
+    assert.equal(staffAnalytics.statusCode, 200);
 
     const staffDsToken = await request(app)
       .get('/api/v1/dashboard/ds-token')
       .set('Authorization', `Bearer ${staffToken}`);
-    assert.equal(staffDsToken.statusCode, 403);
-    assert.equal(staffDsToken.body.code, 'FORBIDDEN');
+    assert.equal(staffDsToken.statusCode, 200);
   });
 
   it('DASH-01: GET /api/v1/dashboard/summary returns KPIs and validates calendar date ranges', async () => {
