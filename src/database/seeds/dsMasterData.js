@@ -84,7 +84,7 @@ const RAW_DS_INGREDIENTS = [
   ['Teh Celup', 'Minuman', 'kg', 365, 100000, 0.5, 'Suhu ruang, kering'],
   ['Fanta', 'Minuman', 'pcs', 180, 4500, 5.0, 'Suhu ruang'],
   ['Frestea', 'Minuman', 'pcs', 20, 3500, 10.0, 'Suhu ruang'],
-  ['Kunyit', 'Rempah', 'pcs', 14, 20000, 10.0, 'Chiller'],
+  ['Kunyit', 'Rempah', 'kg', 14, 20000, 10.0, 'Chiller'],
   ['Jahe', 'Rempah', 'kg', 14, 30000, 1.0, 'Chiller'],
   ['Asam Jawa', 'Rempah', 'kg', 180, 30000, 0.5, 'Suhu ruang, kering'],
   ['Gula Merah', 'Pemanis', 'kg', 180, 25000, 1.0, 'Suhu ruang'],
