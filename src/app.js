@@ -23,6 +23,7 @@ function createCorsOptions() {
       );
     },
     credentials: true,
+    exposedHeaders: ['Retry-After', 'X-Request-Id', 'Idempotency-Replayed'],
     optionsSuccessStatus: 204,
   };
 }
