@@ -1,8 +1,12 @@
-﻿const { NotFoundError } = require('../../../exceptions');
-const { sendSuccess } = require('../../../utils/response');
+const { InvariantError, NotFoundError } = require('../../../exceptions');
+const { sendSuccess, sendError } = require('../../../utils/response');
 const menuRepository = require('../repositories/menuRepository');
+const menuImageStorage = require('../../../storage/menuImageStorage');
 
-function createMenuController({ repository = menuRepository } = {}) {
+function createMenuController({
+  repository = menuRepository,
+  imageStorage = menuImageStorage,
+} = {}) {
   async function listMenus(req, res) {
     const { category, is_active: isActive } = req.query;
     const menus = await repository.findAll({ category, isActive });
@@ -12,6 +16,43 @@ function createMenuController({ repository = menuRepository } = {}) {
       message: 'Daftar menu berhasil diambil',
       data: menus,
     });
+  }
+
+  async function uploadMenuImage(req, res) {
+    const upload = req.menuImageUpload;
+    if (!upload) {
+      throw new InvariantError('Foto menu wajib diunggah pada field menu_image', {
+        code: 'VALIDATION_ERROR',
+      });
+    }
+
+    try {
+      const stored = await imageStorage.uploadMenuImage({
+        buffer: upload.buffer,
+        mimeType: upload.mimeType,
+        objectPath: upload.objectPath,
+        requestId: req.requestId,
+      });
+
+      return sendSuccess(res, {
+        statusCode: 201,
+        message: 'Foto menu berhasil diunggah',
+        data: {
+          image_url: stored.imageUrl,
+          mime_type: upload.mimeType,
+          file_size_bytes: upload.sizeBytes,
+        },
+      });
+    } catch (err) {
+      if (err && err.isStorageError) {
+        return sendError(res, {
+          statusCode: err.statusCode || 502,
+          code: err.code || 'STORAGE_UPLOAD_FAILED',
+          message: err.message,
+        });
+      }
+      throw err;
+    }
   }
 
   async function createMenu(req, res) {
@@ -140,6 +181,7 @@ function createMenuController({ repository = menuRepository } = {}) {
 
   return {
     listMenus,
+    uploadMenuImage,
     createMenu,
     updateMenu,
     deleteMenu,

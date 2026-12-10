@@ -1,4 +1,4 @@
-const path = require('node:path');
+﻿const path = require('node:path');
 const dotenv = require('dotenv');
 const Joi = require('joi');
 
@@ -35,6 +35,7 @@ const schema = Joi.object({
   SUPABASE_URL: Joi.string().uri().allow('').optional(),
   SUPABASE_SERVICE_ROLE_KEY: Joi.string().allow('').optional(),
   SUPABASE_STORAGE_BUCKET: Joi.string().default('receipts'),
+  SUPABASE_MENU_IMAGES_BUCKET: Joi.string().trim().min(1).default('menu-images'),
 }).unknown(true);
 
 const { value, error } = schema.validate(process.env, {
@@ -77,6 +78,7 @@ const env = Object.freeze({
   supabaseUrl: value.SUPABASE_URL || '',
   supabaseServiceRoleKey: value.SUPABASE_SERVICE_ROLE_KEY || '',
   supabaseStorageBucket: value.SUPABASE_STORAGE_BUCKET,
+  supabaseMenuImagesBucket: value.SUPABASE_MENU_IMAGES_BUCKET,
   isProduction: value.NODE_ENV === 'production',
   isTest: value.NODE_ENV === 'test',
 });

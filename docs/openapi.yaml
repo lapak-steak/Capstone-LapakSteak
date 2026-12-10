@@ -1749,6 +1749,86 @@ paths:
         '409':
           $ref: '#/components/responses/Conflict'
 
+  /api/v1/menus/upload-image:
+    post:
+      tags: ['Menus & Recipes']
+      summary: Unggah foto thumbnail menu ke Supabase Storage (khusus `owner`)
+      description: |
+        Menerima tepat 1 berkas foto pada field `menu_image` (`image/jpeg`, `image/png`, atau `image/webp`) maksimal **512 KB** dengan validasi *binary magic bytes*.
+        Foto disimpan secara permanen ke bucket publik Supabase Storage (`menu-images`) dengan nama acak UUID dan mengembalikan `image_url` (maks. 255 karakter) siap dikirim ke `POST /api/v1/menus` atau `PUT /api/v1/menus/{id}`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [menu_image]
+              properties:
+                menu_image:
+                  type: string
+                  format: binary
+                  description: Foto menu (`image/jpeg`, `image/png`, atau `image/webp`, maks. 512 KB)
+      responses:
+        '201':
+          description: Foto menu berhasil diunggah
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Foto menu berhasil diunggah
+                  data:
+                    type: object
+                    properties:
+                      image_url:
+                        type: string
+                        format: uri
+                        maxLength: 255
+                        example: https://gukpnvdflccihhmyexcb.supabase.co/storage/v1/object/public/menu-images/9a5d3b2c-1e4f-4a7c-9b8d-0c1e2f3a4b5c.webp
+                      mime_type:
+                        type: string
+                        enum: [image/jpeg, image/png, image/webp]
+                        example: image/webp
+                      file_size_bytes:
+                        type: integer
+                        example: 14820
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '502':
+          description: Gagal menyimpan foto menu ke penyimpanan cloud
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Penyimpanan foto menu belum dikonfigurasi pada server
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '504':
+          description: Permintaan unggah foto menu melewati batas waktu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /api/v1/menus/{id}:
     put:
       tags: ['Menus & Recipes']

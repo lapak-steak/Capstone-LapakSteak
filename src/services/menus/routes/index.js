@@ -1,6 +1,7 @@
-﻿const express = require('express');
+const express = require('express');
 const { authenticate, authorize } = require('../../../middlewares/auth');
 const { requireIdempotencyKey } = require('../../../middlewares/idempotency');
+const { uploadMenuImageMiddleware } = require('../../../middlewares/uploadMenuImage');
 const { validate } = require('../../../middlewares/validate');
 const {
   menuIdParamSchema,
@@ -11,13 +12,26 @@ const {
 } = require('../validator/schema');
 const { createMenuController } = require('../controller/menuController');
 
+function bindMenuImageMetaForIdempotency(req, _res, next) {
+  if (req.menuImageUpload) {
+    req.body = {
+      image_hash: req.menuImageUpload.imageHash,
+      mime_type: req.menuImageUpload.mimeType,
+      file_size_bytes: req.menuImageUpload.sizeBytes,
+    };
+  }
+  return next();
+}
+
 function createMenuRouter({
   repository,
+  imageStorage,
   authenticateMiddleware = authenticate,
   idempotencyMiddleware = requireIdempotencyKey,
+  uploadMiddleware = uploadMenuImageMiddleware,
 } = {}) {
   const router = express.Router();
-  const controller = createMenuController({ repository });
+  const controller = createMenuController({ repository, imageStorage });
 
   router.get(
     '/menus',
@@ -25,6 +39,16 @@ function createMenuRouter({
     authorize('owner', 'staff'),
     validate(listMenusQuerySchema, 'query'),
     controller.listMenus,
+  );
+
+  router.post(
+    '/menus/upload-image',
+    authenticateMiddleware,
+    authorize('owner'),
+    uploadMiddleware,
+    bindMenuImageMetaForIdempotency,
+    idempotencyMiddleware,
+    controller.uploadMenuImage,
   );
 
   router.post(
