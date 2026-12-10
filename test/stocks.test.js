@@ -565,4 +565,43 @@ describe('Stocks & FIFO Endpoints (Phase G)', () => {
     assert.equal(historyRes.body.meta.total, 5);
     assert.equal(stockRepo.getAiCacheInvalidations(), 5);
   });
+
+  it('computes exact BigInt auto-expense on stock-in with unit_cost and skips null/zero/sub-cent', () => {
+    const {
+      buildStockInExpenseDescription,
+      calculateStockInExpenseAmount,
+    } = require('../src/services/stocks/repositories/stockRepository');
+
+    assert.equal(calculateStockInExpenseAmount(5000, 48000), '240000.00');
+    assert.equal(calculateStockInExpenseAmount(500, 120000), '60000.00');
+    assert.equal(calculateStockInExpenseAmount(333, 10000), '3330.00');
+    assert.equal(calculateStockInExpenseAmount(5000, null), null);
+    assert.equal(calculateStockInExpenseAmount(5000, ''), null);
+    assert.equal(calculateStockInExpenseAmount(5000, 0), null);
+    assert.equal(calculateStockInExpenseAmount(1, 1), null);
+
+    assert.throws(
+      () => calculateStockInExpenseAmount(9999999000, 9999999999),
+      (err) => err && err.statusCode === 400 && err.code === 'VALIDATION_ERROR',
+    );
+
+    assert.equal(
+      buildStockInExpenseDescription({
+        ingredientName: 'Ayam Fillet',
+        normalizedQty: '5.000',
+        baseUnit: 'kg',
+        notes: 'Pasar pagi',
+      }),
+      'Belanja stok masuk: 5.000 kg Ayam Fillet (Pasar pagi)',
+    );
+    assert.equal(
+      buildStockInExpenseDescription({
+        ingredientName: 'Kentang',
+        normalizedQty: '2.000',
+        baseUnit: 'kg',
+        notes: null,
+      }),
+      'Belanja stok masuk: 2.000 kg Kentang',
+    );
+  });
 });
