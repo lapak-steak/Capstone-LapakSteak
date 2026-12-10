@@ -1,5 +1,5 @@
-import { Download, Eye, ArrowLeft } from 'lucide-react'
-import { useCallback, useRef, useState } from 'react'
+import { Download, Eye, ArrowLeft, Sparkles, RefreshCw, Info } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useDemo } from '../context/DemoContext.js'
 import { Heading, Panel, Badge } from '../components/ui/Screen'
@@ -12,7 +12,7 @@ import RecordEditor from '../components/ui/RecordEditor'
 import ApiStatus from '../components/ui/ApiStatus'
 import { Trend } from '../components/charts/Charts'
 import { useApiQuery, useRequestKey } from '../hooks/useApiQuery'
-import { expenseCategories, getFinance, getFinances, incomeCategories, receiptMethods, saveFinance } from '../services/financeService'
+import { expenseCategories, getFinance, getFinances, getFinanceXaiRecap, incomeCategories, receiptMethods, saveFinance } from '../services/financeService'
 import { apiError, dateOffset } from '../services/inventoryService'
 import { contains, dateLabel, money, total } from '../utils/format'
 import { exportFinanceReport } from '../utils/exportReport'
@@ -29,6 +29,119 @@ function periodStart(preset, today) {
     return year + '-' + String(firstMonth).padStart(2, '0') + '-01'
   }
   return today.slice(0, 7) + '-01'
+}
+
+function FinanceXaiPanel({ today }) {
+  const [targetDate, setTargetDate] = useState(today)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [report, setReport] = useState(null)
+  const lockRef = useRef(false)
+  const abortRef = useRef(null)
+
+  useEffect(() => () => abortRef.current?.abort(), [])
+
+  async function runAnalysis(forceRefresh = false) {
+    if (lockRef.current) return
+    const selected = targetDate && targetDate <= today ? targetDate : today
+    lockRef.current = true
+    setLoading(true)
+    setError('')
+    abortRef.current?.abort()
+    const controller = new AbortController()
+    abortRef.current = controller
+    try {
+      const data = await getFinanceXaiRecap(selected, controller.signal, forceRefresh)
+      setReport(data)
+    } catch (err) {
+      if (err?.name !== 'CanceledError' && err?.code !== 'ERR_CANCELED') {
+        setError(apiError(err))
+      }
+    } finally {
+      lockRef.current = false
+      setLoading(false)
+    }
+  }
+
+  const isDefisit = Boolean(report?.headline?.toLowerCase().includes('defisit'))
+  const isSurplus = Boolean(report?.headline?.toLowerCase().includes('surplus'))
+  const netMatch = report?.headline?.match(/-?Rp[\d.,]+/)?.[0]
+  const netDisplay = netMatch
+    ? (isSurplus && !netMatch.startsWith('-') ? '+ ' + netMatch : netMatch)
+    : null
+  const heroBoxClass = isDefisit
+    ? 'border-[#f4cdd2] bg-[#fff5f6]'
+    : isSurplus
+      ? 'border-[#cbe9d7] bg-[#f2fbf6]'
+      : 'border-[var(--line)] bg-[#f8f9fb]'
+
+  return <Panel className="grid gap-4">
+    <div className="heading">
+      <div>
+        <div className="actions">
+          <h2>Analisis XAI Harian</h2>
+          {report && <Badge tone={report.source === 'statistical_fallback' ? 'orange' : 'green'}>
+            {report.source === 'statistical_fallback' ? 'Estimasi statistik' : 'Ringkasan AI'}
+          </Badge>}
+          {report?.cached && <Badge tone="neutral">Tersimpan</Badge>}
+        </div>
+        <small>Ringkasan otomatis kondisi kas harian (WITA)</small>
+      </div>
+      <div className="actions">
+        <Input className="w-auto" aria-label="Tanggal analisis (WITA)" type="date" max={today} value={targetDate} onChange={event => setTargetDate(event.target.value)} />
+        <Button loading={loading} onClick={() => runAnalysis(false)}><Sparkles size={16} aria-hidden="true" />Analisis XAI Harian</Button>
+        {report && <Button variant="secondary" disabled={loading} onClick={() => runAnalysis(true)}><RefreshCw size={16} aria-hidden="true" />Perbarui</Button>}
+      </div>
+    </div>
+
+    {error && <p className="danger" role="alert">{error}</p>}
+    {!report && !error && !loading && <p>Tekan tombol Analisis XAI Harian untuk melihat ringkasan pemasukan, pengeluaran, dan perbandingan 7 hari terakhir.</p>}
+
+    {report && <div className="grid gap-4" aria-live="polite">
+      {(report.data_status === 'empty' || report.data_status === 'sparse' || report.guardrail_triggered) && <div className="flex items-center gap-2 rounded-lg border border-[#f2d4ba] bg-[#fff7ef] px-3.5 py-2.5 text-[13px]">
+        <Info size={16} className="orange shrink-0" aria-hidden="true" />
+        <span>
+          {report.data_status === 'empty'
+            ? 'Belum ada catatan transaksi pada tanggal ini.'
+            : report.data_status === 'sparse'
+              ? `Perbandingan 7 hari belum tersedia — Data pembanding masih terbatas, sehingga ringkasan hanya membaca tanggal ${report.target_date ? dateLabel(report.target_date) : dateLabel(targetDate)}.`
+              : 'Guardrail validasi aktif untuk menjaga akurasi angka.'}
+        </span>
+      </div>}
+
+      <div className={`flex flex-wrap items-center justify-between gap-4 rounded-xl border p-4 ${heroBoxClass}`}>
+        <div className="grid gap-1 max-w-2xl">
+          <span className={`text-[11px] font-bold tracking-wide uppercase ${isDefisit ? 'danger' : isSurplus ? 'green' : ''}`}>
+            Kondisi Kas Hari Ini{isSurplus ? ': Surplus' : isDefisit ? ': Defisit' : ''}
+          </span>
+          <h3 className="text-[17px] font-bold">{report.headline}</h3>
+          <p>{report.staff_report_summary}</p>
+        </div>
+        {netDisplay && <div className="text-right">
+          <small>Selisih Arus Kas</small>
+          <strong className={`text-2xl font-bold ${isDefisit ? 'danger' : isSurplus ? 'green' : ''}`}>{netDisplay}</strong>
+        </div>}
+      </div>
+
+      {report.highlights?.length > 0 && <div className="grid gap-4 md:grid-cols-2">
+        {report.highlights.map((item, idx) => <div key={item.topic + '-' + idx} className="grid gap-2 rounded-xl border border-[var(--line)] bg-white p-4">
+          <div className="heading">
+            <strong>{item.label}</strong>
+            <Badge tone="neutral">{item.comparison_to_7d}</Badge>
+          </div>
+          <strong className={`text-2xl font-bold ${item.topic === 'income' ? 'green' : ''}`}>{item.value_formatted}</strong>
+          <small>{item.detail}</small>
+        </div>)}
+      </div>}
+
+      {report.notes_for_owner?.length > 0 && <div className="grid gap-2 rounded-xl border border-[var(--line)] bg-[#f8f9fb] p-4">
+        <span className="text-[11px] font-bold tracking-wide uppercase text-[var(--muted)]">Catatan untuk Pemilik</span>
+        <ul className="grid gap-1 list-disc pl-5">
+          {report.notes_for_owner.map((note, idx) => <li key={idx}><small>{note}</small></li>)}
+        </ul>
+      </div>}
+    </div>}
+  </Panel>
 }
 
 export default function Keuangan() {
@@ -91,6 +204,7 @@ export default function Keuangan() {
       </div>
       {isCustom && <div className="toolbar"><Period period={custom} /></div>}
     </Panel>
+    <FinanceXaiPanel today={today} />
     {!finance.value ? <ApiStatus {...finance} label="Memuat transaksi keuangan…" /> : <>
     <div className="grid gap-4 sm:grid-cols-3"><StatCard label="Uang masuk" value={money(finance.value.income)} tone="green" /><StatCard label="Uang keluar" value={money(costs)} /><StatCard label="Selisih arus kas" value={money(finance.value.balance)} tone={finance.value.balance >= 0 ? 'green' : 'danger'} /></div>
     <div className="grid gap-6 xl:grid-cols-[1.9fr_1fr]">

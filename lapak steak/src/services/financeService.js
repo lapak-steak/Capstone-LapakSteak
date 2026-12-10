@@ -39,3 +39,12 @@ export function saveFinance(values, type, requestKey) {
     recorded_at: values.date + 'T00:00:00+08:00',
   }, requestKey)
 }
+
+export function getFinanceXaiRecap(targetDate, signal, forceRefresh = false) {
+  return request('/api/v1/ai/xai/finance', {
+    method: 'post',
+    data: { target_date: targetDate || undefined, force_refresh: Boolean(forceRefresh) },
+    signal,
+    timeout: 40000,
+  })
+}
