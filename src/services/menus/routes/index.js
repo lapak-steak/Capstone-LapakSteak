@@ -44,7 +44,7 @@ function createMenuRouter({
   router.post(
     '/menus/upload-image',
     authenticateMiddleware,
-    authorize('owner'),
+    authorize('owner', 'staff'),
     uploadMiddleware,
     bindMenuImageMetaForIdempotency,
     idempotencyMiddleware,
@@ -54,7 +54,7 @@ function createMenuRouter({
   router.post(
     '/menus',
     authenticateMiddleware,
-    authorize('owner'),
+    authorize('owner', 'staff'),
     validate(menuBodySchema, 'body'),
     idempotencyMiddleware,
     controller.createMenu,
@@ -63,7 +63,7 @@ function createMenuRouter({
   router.put(
     '/menus/:id',
     authenticateMiddleware,
-    authorize('owner'),
+    authorize('owner', 'staff'),
     validate(menuIdParamSchema, 'params'),
     validate(menuBodySchema, 'body'),
     controller.updateMenu,
@@ -72,7 +72,7 @@ function createMenuRouter({
   router.delete(
     '/menus/:id',
     authenticateMiddleware,
-    authorize('owner'),
+    authorize('owner', 'staff'),
     validate(menuIdParamSchema, 'params'),
     controller.deleteMenu,
   );
@@ -89,7 +89,7 @@ function createMenuRouter({
   router.put(
     '/menus/:id/recipes',
     authenticateMiddleware,
-    authorize('owner'),
+    authorize('owner', 'staff'),
     validate(menuIdParamSchema, 'params'),
     validate(updateMenuRecipesBodySchema, 'body'),
     controller.updateMenuRecipes,

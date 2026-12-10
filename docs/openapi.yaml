@@ -17,7 +17,7 @@ info:
 
     ### Aturan Hak Akses (RBAC — Terkunci untuk MVP & Demo)
     - **Pemilik Usaha (`owner`):** Akses penuh ke seluruh endpoint aktif (Stok, Bahan Baku, FIFO, Dasbor, Prediksi & Rekap XAI, Analitik DS, Keuangan, OCR Foto Struk, Kasir + Atur Menu/Harga/Resep BOM, dan Manajemen Pengguna).
-    - **Staf (`staff`):** Hanya mengakses Auth/Profil (`/api/v1/authentications`, `/api/v1/users/me`), daftar menu (`GET /api/v1/menus`), toggle status ketersediaan menu habis (`PATCH /api/v1/menus/{id}/availability`), serta transaksi Display Menu Kasir (`GET/POST /api/v1/cashier/transactions`) dan halaman Panduan. Seluruh endpoint Bahan Baku, Stok/FIFO, Keuangan, AI/XAI, Analitik DS, Pengguna, serta Tambah/Ubah Harga/Resep Menu ditolak **`403 Forbidden`** (`LOGIN-02`).
+    - **Staf (`staff`):** Berdasarkan hasil validasi ke-2 bersama UMKM Lapak Steak, staf dapat mengakses seluruh modul operasional harian & Keuangan (*append-only*, tanpa ubah/hapus riwayat), namun seluruh endpoint manajemen akun (`GET/POST /api/v1/users`, `PATCH /api/v1/users/{id}`) tetap ditolak **`403 Forbidden`** (`LOGIN-02`).
     - **Kebijakan Login & Email:** Login seluruh peran menggunakan `username` + `password`. Kolom `email` bersifat opsional (`nullable`) khusus `owner` sebagai persiapan fitur reset sandi OTP email pada Fase I/v2 (`staff` tidak wajib memiliki email).
 
 servers:
@@ -464,7 +464,7 @@ paths:
       summary: Daftar master bahan baku beserta total stok aktif
       description: |
         Mengembalikan daftar bahan baku lengkap dengan kalkulasi `current_stock` (jumlah `remaining_qty` seluruh batch aktif).
-        Khusus peran `owner` (`staff` ditolak `403 Forbidden` sesuai `LOGIN-02`).
+        Dapat diakses peran `owner` dan `staff` (memerlukan token autentikasi valid).
       security:
         - bearerAuth: []
       parameters:
@@ -524,7 +524,7 @@ paths:
 
     post:
       tags: [Ingredients]
-      summary: Tambah master bahan baku baru (khusus `owner`)
+      summary: Tambah master bahan baku baru (`owner` & `staff`)
       security:
         - bearerAuth: []
       parameters:
@@ -600,7 +600,7 @@ paths:
 
     put:
       tags: [Ingredients]
-      summary: Perbarui master bahan baku (khusus `owner`)
+      summary: Perbarui master bahan baku (`owner` & `staff`)
       security:
         - bearerAuth: []
       parameters:
@@ -640,7 +640,7 @@ paths:
 
     delete:
       tags: [Ingredients]
-      summary: Nonaktifkan bahan baku / soft delete (khusus `owner`)
+      summary: Nonaktifkan bahan baku / soft delete (`owner` & `staff`)
       security:
         - bearerAuth: []
       parameters:
@@ -787,7 +787,7 @@ paths:
       tags: [Stocks]
       summary: Catat mutasi stok manual (`in`, `used`, atau `wasted`) dengan FIFO atomik
       description: |
-        - `type: "in"` (khusus `owner`): membuat batch baru di `stock_batches` + 1 baris mutasi `in`. Jika `unit_cost` diisi dan `record_expense: true`, opsional otomatis mencatat pengeluaran keuangan.
+        - `type: "in"` (`owner` & `staff`): membuat batch baru di `stock_batches` + 1 baris mutasi `in`. Jika `unit_cost > 0` diisi, otomatis mencatat 1 baris pengeluaran kategori `Bahan baku` ke `financial_records` (mengikuti tanggal `received_at`) dalam 1 transaksi DB yang sama.
         - `type: "used"`: memotong batch **non-expired** tertua dulu (`SELECT ... FOR UPDATE`, FIFO). Jika stok layak pakai kurang → `409 INSUFFICIENT_STOCK` (`STOK-04`).
         - `type: "wasted"`: dapat memotong batch `EXPIRED` maupun batch tertentu (`batch_id` opsional; jika kosong, potong batch tertua termasuk `EXPIRED`).
         - Setiap mutasi berhasil otomatis menginvalidasi **Smart Cache** prediksi AI.
@@ -887,7 +887,7 @@ paths:
   /api/v1/dashboard/summary:
     get:
       tags: [Dashboard]
-      summary: Ringkasan beranda stok, peringatan FIFO, & aktivitas terbaru (khusus `owner`)
+      summary: Ringkasan beranda stok, peringatan FIFO, & aktivitas terbaru (`owner` & `staff`)
       security:
         - bearerAuth: []
       parameters:
@@ -951,7 +951,7 @@ paths:
   /api/v1/dashboard/analytics:
     get:
       tags: [Dashboard]
-      summary: Data agregasi tren pemakaian & waste (untuk grafik FE & Dasbor DS Streamlit — khusus `owner`)
+      summary: Data agregasi tren pemakaian & waste (untuk grafik FE & Dasbor DS Streamlit — `owner` & `staff`)
       security:
         - bearerAuth: []
       parameters:
@@ -1014,7 +1014,7 @@ paths:
   /api/v1/dashboard/ds-token:
     get:
       tags: [Dashboard]
-      summary: Ambil signed token (<= 5 menit) & cek kesehatan Dasbor Streamlit DS (DASH-02, khusus `owner`)
+      summary: Ambil signed token (<= 5 menit) & cek kesehatan Dasbor Streamlit DS (DASH-02, `owner` & `staff`)
       description: |
         Mengecek `/_stcore/health` Streamlit dengan timeout 2 detik secara non-kritis.
         Jika Streamlit sedang sleep/down, endpoint ini tetap membalas `200 OK` dengan `streamlit_status: "degraded"` agar FE menampilkan kartu fallback tanpa memblokir aplikasi utama.
@@ -1059,7 +1059,7 @@ paths:
   /api/v1/ai/predict:
     post:
       tags: ['AI & Jobs']
-      summary: Prediksi kebutuhan belanja harian (Smart Cache + FastAPI + Statistical Fallback — khusus `owner`)
+      summary: Prediksi kebutuhan belanja harian (Smart Cache + FastAPI + Statistical Fallback — `owner` & `staff`)
       description: |
         1. Express memeriksa **Smart Cache** valid pada `ai_recommendations_history` terlebih dahulu.
         2. Jika belum ada / sudah terinvalidasi mutasi stok, Express meneruskan ke FastAPI `/internal/v1/predict` (timeout 25 detik).
@@ -1170,7 +1170,7 @@ paths:
   /api/v1/ai/predict/latest:
     get:
       tags: ['AI & Jobs']
-      summary: Ambil prediksi belanja terjadwal terbaru (Lazy Scheduled Refresh - khusus `owner`)
+      summary: Ambil prediksi belanja terjadwal terbaru (Lazy Scheduled Refresh - `owner` & `staff`)
       description: |
         Mengembalikan hasil prediksi terakhir yang masih berada dalam jadwal (`AI_PREDICT_SCHEDULE_DAYS`, default 1 hari WITA) langsung dari Supabase tanpa membebani komputasi AI.
         Jika belum ada prediksi atau jadwal telah lewat, Express otomatis memperbarui prediksi (FastAPI -> Statistical Fallback) dengan *in-flight deduplication* dan menyertakan stempel `last_refreshed_at` serta `next_scheduled_refresh_at`.
@@ -1239,7 +1239,7 @@ paths:
   /api/v1/ai/xai-recap:
     post:
       tags: ['AI & Jobs']
-      summary: Rekap & Penjelasan Explainable AI 1 arah (AI-01 / AI-02 / AI-03, khusus `owner`)
+      summary: Rekap & Penjelasan Explainable AI 1 arah (AI-01 / AI-02 / AI-03, `owner` & `staff`)
       description: |
         Menghasilkan rekap operasional harian dan penjelasan transparan (*Explainable AI* 1 arah — bukan chatbot 2 arah) berbasis data stok aktual, batch FIFO, riwayat pemakaian 7 hari, dan prediksi belanja.
         1. Express memeriksa **Smart Cache** valid pada `ai_recommendations_history` (`request_type = 'xai_recap'`) selama stok belum berubah.
@@ -1379,7 +1379,7 @@ paths:
   /api/v1/ai/xai/finance:
     post:
       tags: ['AI & Jobs']
-      summary: Rekap XAI Keuangan Harian 1 arah dengan pembanding rata-rata 7 hari WITA (khusus `owner`)
+      summary: Rekap XAI Keuangan Harian 1 arah dengan pembanding rata-rata 7 hari WITA (`owner` & `staff`)
       security:
         - bearerAuth: []
       requestBody:
@@ -1412,7 +1412,7 @@ paths:
   /api/v1/ai/history:
     get:
       tags: ['AI & Jobs']
-      summary: Riwayat prediksi, Rekap XAI, & OCR AI (khusus `owner`)
+      summary: Riwayat prediksi, Rekap XAI, & OCR AI (`owner` & `staff`)
       security:
         - bearerAuth: []
       parameters:
@@ -1614,7 +1614,7 @@ paths:
   /api/v1/jobs/{job_id}:
     get:
       tags: ['AI & Jobs']
-      summary: Polling status pekerjaan asinkron (OCR / AI berat — khusus `owner`)
+      summary: Polling status pekerjaan asinkron (OCR / AI berat — `owner` & `staff`)
       security:
         - bearerAuth: []
       parameters:
@@ -1713,7 +1713,7 @@ paths:
 
     post:
       tags: ['Menus & Recipes']
-      summary: Tambah menu jual baru (khusus `owner`)
+      summary: Tambah menu jual baru (`owner` & `staff`)
       security:
         - bearerAuth: []
       parameters:
@@ -1752,7 +1752,7 @@ paths:
   /api/v1/menus/upload-image:
     post:
       tags: ['Menus & Recipes']
-      summary: Unggah foto thumbnail menu ke Supabase Storage (khusus `owner`)
+      summary: Unggah foto thumbnail menu ke Supabase Storage (`owner` & `staff`)
       description: |
         Menerima tepat 1 berkas foto pada field `menu_image` (`image/jpeg`, `image/png`, atau `image/webp`) maksimal **512 KB** dengan validasi *binary magic bytes*.
         Foto disimpan secara permanen ke bucket publik Supabase Storage (`menu-images`) dengan nama acak UUID dan mengembalikan `image_url` (maks. 255 karakter) siap dikirim ke `POST /api/v1/menus` atau `PUT /api/v1/menus/{id}`.
@@ -1832,7 +1832,7 @@ paths:
   /api/v1/menus/{id}:
     put:
       tags: ['Menus & Recipes']
-      summary: Perbarui menu jual (khusus `owner`)
+      summary: Perbarui menu jual (`owner` & `staff`)
       security:
         - bearerAuth: []
       parameters:
@@ -1872,7 +1872,7 @@ paths:
 
     delete:
       tags: ['Menus & Recipes']
-      summary: Nonaktifkan menu / soft delete (khusus `owner`)
+      summary: Nonaktifkan menu / soft delete (`owner` & `staff`)
       security:
         - bearerAuth: []
       parameters:
@@ -1937,7 +1937,7 @@ paths:
   /api/v1/menus/{id}/recipes:
     put:
       tags: ['Menus & Recipes']
-      summary: Tetapkan/perbarui takaran resep BOM per porsi menu (khusus `owner`)
+      summary: Tetapkan/perbarui takaran resep BOM per porsi menu (`owner` & `staff`)
       security:
         - bearerAuth: []
       parameters:
@@ -2128,7 +2128,7 @@ paths:
   /api/v1/finances:
     get:
       tags: [Finances]
-      summary: Daftar catatan keuangan (khusus `owner`)
+      summary: Daftar catatan keuangan (`owner` & `staff`)
       security:
         - bearerAuth: []
       parameters:
@@ -2185,7 +2185,7 @@ paths:
 
     post:
       tags: [Finances]
-      summary: Catat pemasukan atau pengeluaran manual (KEU-01, khusus `owner`)
+      summary: Catat pemasukan atau pengeluaran manual (KEU-01, `owner` & `staff`)
       security:
         - bearerAuth: []
       parameters:
@@ -2258,7 +2258,7 @@ paths:
   /api/v1/finances/summary:
     get:
       tags: [Finances]
-      summary: Rekap pemasukan, pengeluaran, & selisih bersih per periode WITA (khusus `owner`)
+      summary: Rekap pemasukan, pengeluaran, & selisih bersih per periode WITA (`owner` & `staff`)
       security:
         - bearerAuth: []
       parameters:
@@ -2569,7 +2569,7 @@ components:
           type: number
           minimum: 0
           nullable: true
-          description: Harga beli acuan per satuan dasar (Rupiah, khusus `owner`)
+          description: Harga beli acuan per satuan dasar (Rupiah, `owner` & `staff`)
           example: 28000
         storage_location:
           type: string

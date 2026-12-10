@@ -20,7 +20,7 @@ function createIngredientRouter({
   router.get(
     '/ingredients',
     authenticateMiddleware,
-    authorize('owner'),
+    authorize('owner', 'staff'),
     validate(listIngredientsQuerySchema, 'query'),
     controller.listIngredients,
   );
@@ -28,7 +28,7 @@ function createIngredientRouter({
   router.post(
     '/ingredients',
     authenticateMiddleware,
-    authorize('owner'),
+    authorize('owner', 'staff'),
     validate(ingredientBodySchema, 'body'),
     idempotencyMiddleware,
     controller.createIngredient,
@@ -37,7 +37,7 @@ function createIngredientRouter({
   router.get(
     '/ingredients/:id',
     authenticateMiddleware,
-    authorize('owner'),
+    authorize('owner', 'staff'),
     validate(ingredientIdParamSchema, 'params'),
     controller.getIngredientById,
   );
@@ -45,7 +45,7 @@ function createIngredientRouter({
   router.put(
     '/ingredients/:id',
     authenticateMiddleware,
-    authorize('owner'),
+    authorize('owner', 'staff'),
     validate(ingredientIdParamSchema, 'params'),
     validate(ingredientBodySchema, 'body'),
     controller.updateIngredient,
@@ -54,7 +54,7 @@ function createIngredientRouter({
   router.delete(
     '/ingredients/:id',
     authenticateMiddleware,
-    authorize('owner'),
+    authorize('owner', 'staff'),
     validate(ingredientIdParamSchema, 'params'),
     controller.deleteIngredient,
   );
