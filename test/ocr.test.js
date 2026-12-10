@@ -308,7 +308,7 @@ async function waitForOcrJob(app, token, jobId, maxAttempts = 30) {
 }
 
 describe('Phase I-B: OCR Photo Upload & Atomic Confirm Endpoints', () => {
-  it('LOGIN-02: blocks unauthenticated (401) and staff role (403) on OCR upload and confirm', async () => {
+  it('RBAC (Variasi 1B): blocks unauthenticated (401) and allows staff operational access on OCR upload and confirm', async () => {
     const { app, staffToken } = createOcrTestContext();
     const dummyReceiptId = crypto.randomUUID();
 
@@ -317,17 +317,18 @@ describe('Phase I-B: OCR Photo Upload & Atomic Confirm Endpoints', () => {
 
     const staffUpload = await request(app)
       .post('/api/v1/ai/ocr')
-      .set('Authorization', `Bearer ${staffToken}`);
-    assert.equal(staffUpload.status, 403);
-    assert.equal(staffUpload.body.code, 'FORBIDDEN');
+      .set('Authorization', `Bearer ${staffToken}`)
+      .set('Idempotency-Key', crypto.randomUUID())
+      .attach('receipt_image', VALID_PNG_1, { filename: 'struk-staf.png', contentType: 'image/png' });
+    assert.equal(staffUpload.status, 202);
 
     const staffConfirm = await request(app)
       .post(`/api/v1/ai/ocr/${dummyReceiptId}/confirm`)
       .set('Authorization', `Bearer ${staffToken}`)
       .set('Idempotency-Key', crypto.randomUUID())
       .send({ items: [{ ingredient_id: KENTANG_ID, qty: 1, unit_cost: 18000 }] });
-    assert.equal(staffConfirm.status, 403);
-    assert.equal(staffConfirm.body.code, 'FORBIDDEN');
+    assert.equal(staffConfirm.status, 404);
+    assert.equal(staffConfirm.body.code, 'RECEIPT_NOT_FOUND');
   });
 
   it('SEC-03 & OCR-02 (N/A): rejects missing file, PDF, spoofed magic bytes, and > 5 MB file', async () => {

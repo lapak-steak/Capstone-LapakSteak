@@ -371,28 +371,29 @@ describe('Units & Expiry Utilities (Phase G)', () => {
 });
 
 describe('Stocks & FIFO Endpoints (Phase G)', () => {
-  it('LOGIN-02: blocks staff role with 403 FORBIDDEN on all stock endpoints', async () => {
+  it('RBAC (Variasi 1B): blocks unauthenticated (401) and allows staff operational access on stock endpoints', async () => {
     const { app, staffToken } = createTestContext();
+
+    const unauthRes = await request(app).get('/api/v1/stocks/batches');
+    assert.equal(unauthRes.statusCode, 401);
+    assert.equal(unauthRes.body.code, 'UNAUTHORIZED');
 
     const batchesRes = await request(app)
       .get('/api/v1/stocks/batches')
       .set('Authorization', `Bearer ${staffToken}`);
-    assert.equal(batchesRes.statusCode, 403);
-    assert.equal(batchesRes.body.code, 'FORBIDDEN');
+    assert.equal(batchesRes.statusCode, 200);
 
     const mutationsRes = await request(app)
       .get('/api/v1/stocks/mutations')
       .set('Authorization', `Bearer ${staffToken}`);
-    assert.equal(mutationsRes.statusCode, 403);
-    assert.equal(mutationsRes.body.code, 'FORBIDDEN');
+    assert.equal(mutationsRes.statusCode, 200);
 
     const createRes = await request(app)
       .post('/api/v1/stocks/mutations')
       .set('Authorization', `Bearer ${staffToken}`)
       .set('Idempotency-Key', '22222222-2222-4222-8222-222222222201')
       .send({ ingredient_id: KENTANG_ID, type: 'in', qty: 5 });
-    assert.equal(createRes.statusCode, 403);
-    assert.equal(createRes.body.code, 'FORBIDDEN');
+    assert.equal(createRes.statusCode, 201);
   });
 
   it('SEC-01 & Validation: rejects SQLi sort, impossible calendar dates, inverted ranges, and invalid mutation fields', async () => {
