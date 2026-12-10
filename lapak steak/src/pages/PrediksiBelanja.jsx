@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom'
 import { useDemo } from '../context/DemoContext.js'
 import { Badge, Heading, Panel } from '../components/ui/Screen'
 import StatCard from '../components/ui/StatCard'
@@ -37,8 +36,6 @@ export default function PrediksiBelanja() {
           ['Stok saat dihitung', row => number(row.stock) + ' ' + row.unit],
           ['Perkiraan terpakai', row => number(row.usage) + ' ' + row.unit],
           ['Saran beli', row => <Badge tone="orange">+{number(row.recommended)} {row.unit}</Badge>],
-          ['Tindakan', row => items.get(row.id)?.active &&
-            <Link className="button secondary" to="/catat-stok/baru/masuk" state={{ itemId: row.id }}>Catat stok masuk<span className="sr-only"> untuk {row.name}</span></Link>],
         ]} />
       </Panel>
     </>}

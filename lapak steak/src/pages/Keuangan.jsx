@@ -15,7 +15,7 @@ import { useApiQuery, useRequestKey } from '../hooks/useApiQuery'
 import { expenseCategories, getFinance, getFinances, incomeCategories, receiptMethods, saveFinance } from '../services/financeService'
 import { apiError, dateOffset } from '../services/inventoryService'
 import { contains, dateLabel, money, total } from '../utils/format'
-import { exportExcel } from '../utils/exportReport'
+import { exportFinanceReport } from '../utils/exportReport'
 
 const back = '/keuangan'
 const periods = ['Bulan ini', '30 Hari', 'Kuartal', 'Rentang tanggal']
@@ -61,14 +61,11 @@ export default function Keuangan() {
   const transactions = records.filter(row => matchesCategory(row) && contains(query, row.name, row.category, row.method, row.counterparty, row.origin))
   const categories = new Set(records.map(row => row.category === 'Penjualan Kasir' ? 'Penjualan' : row.category))
   async function exportReport() {
-    if (exportLock.current) return
+    if (exportLock.current || !finance.value) return
     exportLock.current = true
     setExporting(true)
     try {
-      await exportExcel('laporan-keuangan', 'Laporan Keuangan', [
-        ['Tanggal', 15, 'dd/mm/yyyy'], ['Keterangan', 32], ['Kategori', 20], ['Metode', 17],
-        ['Diterima dari', 24], ['Jenis', 17], ['Nominal (Rp)', 21, '"Rp" #,##0'],
-      ], transactions.map(row => [row.date, row.name, row.category, row.method, row.counterparty, transactionLabel[row.type], row.amount]))
+      await exportFinanceReport({ start, end, records })
     } catch {
       notify('Laporan Excel gagal dibuat.', true)
     } finally {
@@ -89,7 +86,7 @@ export default function Keuangan() {
         <div><strong>Periode laporan</strong><small>{start ? dateLabel(start) : 'Awal'} – {end ? dateLabel(end) : 'Sekarang'}</small></div>
         <div className="actions">
           {periods.map(value => <Button key={value} variant={preset === value ? 'primary' : 'secondary'} aria-pressed={preset === value} onClick={() => setPreset(value)}>{value}</Button>)}
-          <Button variant="secondary" loading={exporting} disabled={!transactions.length} onClick={exportReport}><Download size={16} aria-hidden="true" />Unduh Excel</Button>
+          <Button variant="secondary" loading={exporting} disabled={!finance.value} onClick={exportReport}><Download size={16} aria-hidden="true" />Unduh Excel</Button>
         </div>
       </div>
       {isCustom && <div className="toolbar"><Period period={custom} /></div>}

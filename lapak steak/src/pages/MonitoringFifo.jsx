@@ -8,7 +8,6 @@ import { Badge, Heading, Panel } from '../components/ui/Screen'
 import { useDemo } from '../context/DemoContext.js'
 import { useApiQuery } from '../hooks/useApiQuery'
 import ApiStatus from '../components/ui/ApiStatus'
-import { OWNER } from '../services/access'
 import { apiError, listBatches, oldestFirst, recordedTime, saveMovement } from '../services/inventoryService'
 import { money, number } from '../utils/format'
 
@@ -20,7 +19,7 @@ const filters = [
   ['expired', 'Kedaluwarsa', ['danger']],
 ]
 export default function MonitoringFifo() {
-  const { ingredients, session, notify, stockVersion, reloadStock } = useDemo()
+  const { ingredients, notify, stockVersion, reloadStock } = useDemo()
   const [params, setParams] = useSearchParams()
   const [selected, , tones] = filters.find(([value]) => value === params.get('status')) ?? filters[0]
   const [action, setAction] = useState(null)
@@ -93,7 +92,7 @@ export default function MonitoringFifo() {
               <div><dt>Tanggal masuk</dt><dd>{recordedTime(row.receivedAt)}</dd></div>
               <div><dt>Jumlah awal</dt><dd>{number(row.initial)} {row.unit}</dd></div>
               {row.item?.location && <div><dt>Lokasi</dt><dd>{row.item.location}</dd></div>}
-              {session.role === OWNER && <div><dt>Harga modal</dt><dd>{row.price == null ? '—' : money(row.price) + ' / ' + row.unit}</dd></div>}
+              <div><dt>Harga modal</dt><dd>{row.price == null ? '—' : money(row.price) + ' / ' + row.unit}</dd></div>
             </dl>
           </details>
         </div>],

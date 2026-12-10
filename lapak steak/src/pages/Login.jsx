@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react'
 import { Eye, EyeOff, LockKeyhole, LogIn, User } from 'lucide-react'
 import { Navigate } from 'react-router-dom'
-import { EMPLOYEE } from '../services/access'
 import Button from '../components/ui/Button'
 import Modal from '../components/ui/Modal'
 import { useDemo } from '../context/DemoContext.js'
@@ -13,7 +12,7 @@ export default function Login() {
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   const loginLock = useRef(false)
-  if (session) return <Navigate to={session.role === EMPLOYEE ? '/kasir' : '/'} replace />
+  if (session) return <Navigate to="/" replace />
   async function submit(event) {
     event.preventDefault()
     if (loginLock.current) return
