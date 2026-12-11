@@ -14,6 +14,10 @@ import ApiStatus from '../components/ui/ApiStatus'
 import { contains, money, number } from '../utils/format'
 
 const back = '/bahan-baku'
+const newCategoryOption = 'new'
+const categoryPrefix = 'category:'
+const categoryNames = (inventory, current = '') => [...new Set([...inventory.map(row => row.category), current].filter(Boolean))]
+  .sort((a, b) => a.localeCompare(b, 'id'))
 const fields = [
   { key: 'name', label: 'Nama bahan baku', required: true, minLength: 2, maxLength: 100, wide: true },
   { key: 'category', label: 'Kategori', maxLength: 50 },
@@ -54,7 +58,7 @@ export default function BahanBaku({ embedded = false }) {
   })
   return <>
     {!embedded && <Heading title="Bahan baku"><Link to="baru" className="button primary min-w-40">Tambah bahan</Link></Heading>}
-    <Panel className="toolbar"><Input type="search" aria-label="Cari bahan" placeholder="Cari nama bahan..." {...change('search')} /><Input aria-label="Kategori" options={['Semua Kategori', ...new Set(inventory.map(row => row.category).filter(Boolean))]} {...change('category')} /><Input aria-label="Status" options={statusOptions} value={statusFilter} onChange={changeStatus} /></Panel>
+    <Panel className="toolbar"><Input type="search" aria-label="Cari bahan" placeholder="Cari nama bahan..." {...change('search')} /><Input aria-label="Kategori" options={['Semua Kategori', ...categoryNames(inventory)]} {...change('category')} /><Input aria-label="Status" options={statusOptions} value={statusFilter} onChange={changeStatus} /></Panel>
     <Panel title="Daftar bahan baku"><DataTable key={JSON.stringify([filters.search, filters.category, statusFilter])} rows={rows} columns={[
       ['Nama bahan', row => <strong>{row.name}</strong>],
       ['Sisa / batas aman', row => <><strong className={status(row) === 'Aman' ? 'green' : 'danger'}>{number(row.stock)} {row.unit}</strong><small>Batas {row.minimum} {row.unit}</small></>],
@@ -70,13 +74,18 @@ export default function BahanBaku({ embedded = false }) {
 
 export function BahanEditor({ create = false }) {
   const { id, mode } = useParams()
+  return <IngredientEditor key={id + '/' + mode} create={create} id={id} mode={mode} />
+}
+
+function IngredientEditor({ create, id, mode }) {
   const navigate = useNavigate()
-  const { notify, reloadStock } = useDemo()
+  const { ingredients, notify, reloadStock } = useDemo()
   const load = useCallback(signal => getIngredient(id, signal), [id])
   const detail = useApiQuery(create ? null : load)
   const requestKey = useRequestKey()
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [categoryChoice, setCategoryChoice] = useState(null)
   const lock = useRef(false)
   const record = detail.value
 
@@ -84,9 +93,28 @@ export function BahanEditor({ create = false }) {
   if (!create && !record) return <ApiStatus {...detail} label="Memuat detail bahan…" />
 
   const edit = mode === 'edit' || create
+  const categories = categoryNames(ingredients.value ?? [], record?.category)
+  const category = categoryChoice ?? (record?.category ? categoryPrefix + record.category : '')
+  const categoryOptions = [
+    { id: '', name: 'Pilih kategori (opsional)' },
+    ...categories.map(name => ({ id: categoryPrefix + name, name })),
+    { id: newCategoryOption, name: '+ Tambah kategori baru' },
+  ]
+  const editFields = fields.filter(field => field.key !== 'stock').flatMap(field => {
+    if (field.key !== 'category') return [field]
+    const select = { key: field.key, label: field.label, options: categoryOptions, value: category, onChange: event => setCategoryChoice(event.target.value) }
+    return category === newCategoryOption
+      ? [select, { key: 'newCategory', label: 'Nama kategori baru', required: true, maxLength: 50 }]
+      : [select]
+  })
+
   async function submit(values) {
+    const selected = values.category === newCategoryOption ? values.newCategory.trim() : values.category.slice(categoryPrefix.length)
+    if (values.category === newCategoryOption && !selected) return notify('Isi nama kategori baru.', true)
+    const categoryName = values.category === newCategoryOption
+      ? categories.find(name => name.toLocaleLowerCase('id') === selected.toLocaleLowerCase('id')) ?? selected : selected
     try {
-      await saveIngredient(values, id, requestKey)
+      await saveIngredient({ ...values, category: categoryName }, id, requestKey)
       reloadStock()
       notify('Bahan baku disimpan.')
       navigate(back)
@@ -113,8 +141,8 @@ export function BahanEditor({ create = false }) {
     }
   }
 
-  return <><RecordEditor key={id + mode} title={create ? 'Tambah bahan baku' : edit ? 'Edit bahan baku' : 'Detail bahan baku'} section="Informasi bahan baku" back={back}
-    fields={edit ? fields.filter(field => field.key !== 'stock') : fields} record={record} onSave={edit ? submit : undefined} summary={!edit && statusBadge(record)} submitLabel="Simpan bahan">
+  return <><RecordEditor title={create ? 'Tambah bahan baku' : edit ? 'Edit bahan baku' : 'Detail bahan baku'} section="Informasi bahan baku" back={back}
+    fields={edit ? editFields : fields} record={record} onSave={edit ? submit : undefined} summary={!edit && statusBadge(record)} submitLabel="Simpan bahan">
     <div className="actions mt-5"><Link className="button secondary" to={back + '/' + id + '/edit'}><Pencil size={16} aria-hidden="true" />Ubah</Link>
       {record?.active && <Button variant="danger-button" onClick={() => setConfirm(true)}>Nonaktifkan bahan</Button>}
     </div>

@@ -9,7 +9,7 @@ import Modal from '../components/ui/Modal'
 import ApiStatus from '../components/ui/ApiStatus'
 import MenuPhoto from '../components/ui/MenuPhoto'
 import { useApiQuery, useRequestKey } from '../hooks/useApiQuery'
-import { drinkTemperature, listMenus, listOrders, orderTypes, saveOrder } from '../services/orderService'
+import { drinkTemperature, listMenus, listOrders, menuCategory, orderTypes, saveOrder } from '../services/orderService'
 import { apiError, recordedTime } from '../services/inventoryService'
 import { contains, money, total } from '../utils/format'
 
@@ -20,7 +20,7 @@ const temperatureLabel = value => ({ Panas: 'Hot', Es: 'Ice', Dingin: 'Ice' })[v
 const selectionLabel = (key, value) => key === drinkTemperature.key ? temperatureLabel(value) : value
 
 function MenuRow({ product, onAdd, onChooseOptions }) {
-  const hasOptions = product.options.length > 0
+  const hasOptions = Boolean(product.options?.length)
   return <li className="menu-row">
     <MenuPhoto url={product.imageUrl} />
     <span className="menu-row-text"><strong>{product.name}</strong>
@@ -131,10 +131,10 @@ export default function Kasir() {
     return () => running.forEach(clearTimeout)
   }, [])
   const catalog = menu.value ?? []
-  const categories = [...new Set(catalog.map(row => row.category))]
+  const categories = [...new Set(catalog.map(menuCategory))]
   const activeCategory = categories.includes(category) ? category : ''
   const products = catalog.filter(row => {
-    if (activeCategory && row.category !== activeCategory) return false
+    if (activeCategory && menuCategory(row) !== activeCategory) return false
     const variants = (row.options ?? []).flatMap(option => option.key === drinkTemperature.key
       ? option.values.flatMap(value => [value, temperatureLabel(value)])
         .flatMap(label => [row.name + ' ' + label, label + ' ' + row.name])

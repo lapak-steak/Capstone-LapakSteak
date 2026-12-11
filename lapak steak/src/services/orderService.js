@@ -8,18 +8,19 @@ const serviceNames = { dine_in: 'Makan di tempat', takeaway: 'Bungkus' }
 export const menuCategories = ['Makanan', 'Minuman', 'Add-ons']
 export const orderTypes = Object.keys(serviceTypes)
 export const drinkTemperature = { key: 'temperature', name: 'Penyajian', values: ['Hot', 'Ice'] }
+export const menuCategory = row => row.category || 'Lainnya'
 
 function mapMenu(row) {
   return {
-    id: row.id, name: row.name, category: row.category || 'Lainnya', price: Number(row.price),
-    active: row.is_active, imageUrl: row.image_url, options: row.options ?? [], recipes: row.recipes ?? [],
+    id: row.id, name: row.name, category: row.category ?? null, price: Number(row.price),
+    active: row.is_active, imageUrl: row.image_url, options: row.options ?? null, recipes: row.recipes ?? [],
   }
 }
 
 export async function listMenus(signal) {
   const groups = await Promise.all([true, false].map(is_active => request(menusPath, { params: { is_active }, signal })))
   return [...new Map(groups.flat().map(row => [row.id, mapMenu(row)])).values()]
-    .sort((a, b) => a.category.localeCompare(b.category, 'id') || a.name.localeCompare(b.name, 'id'))
+    .sort((a, b) => menuCategory(a).localeCompare(menuCategory(b), 'id') || a.name.localeCompare(b.name, 'id'))
 }
 
 export function addMenuItem(values, requestKey, imageUrl) {
@@ -31,6 +32,15 @@ export function addMenuItem(values, requestKey, imageUrl) {
 
 export function setMenuAvailability(id, active) {
   return request(menusPath + '/' + encodeURIComponent(id) + '/availability', { method: 'patch', data: { is_active: active } })
+}
+
+export async function updateMenuDetails(id, { name, price, imageUrl }) {
+  const menu = (await listMenus()).find(row => row.id === id)
+  if (!menu) throw new Error('Menu tidak ditemukan. Muat ulang daftar menu.')
+  return request(menusPath + '/' + encodeURIComponent(id), {
+    method: 'put',
+    data: { name: name ?? menu.name, category: menu.category, price: price ?? menu.price, options: menu.options, image_url: imageUrl ?? menu.imageUrl ?? null },
+  })
 }
 
 export function saveMenuRecipes(id, recipes) {

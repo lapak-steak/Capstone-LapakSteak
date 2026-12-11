@@ -1,23 +1,21 @@
 import { recordedTime } from '../services/inventoryService'
 import { dateLabel } from './format'
 
-export async function exportExcel(name, sheetName, columns, rows) {
+async function exportExcel(name, sheetName, columns, rows) {
   const { default: ExcelJS } = await import('exceljs')
   const workbook = new ExcelJS.Workbook()
   const sheet = workbook.addWorksheet(sheetName, {
-    views: [{ state: 'frozen', ySplit: 1 }],
+    views: [{ state: 'frozen', ySplit: 1, showGridLines: false }],
   })
 
-  sheet.addTable({
-    name: 'TabelLaporan',
-    ref: 'A1',
-    style: { theme: 'TableStyleMedium2', showRowStripes: true },
-    columns: columns.map(([label]) => ({ name: label, filterButton: true })),
-    rows: rows.map(([date, ...values]) => [
+  sheet.addRow(columns.map(([label]) => label))
+  for (const [date, ...values] of rows) {
+    sheet.addRow([
       /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(date + 'T00:00:00Z') : date,
       ...values,
-    ]),
-  })
+    ])
+  }
+  sheet.autoFilter = { from: { row: 1, column: 1 }, to: { row: rows.length + 1, column: columns.length } }
 
   columns.forEach(([, width, numFmt], index) => {
     const column = sheet.getColumn(index + 1)
@@ -25,7 +23,18 @@ export async function exportExcel(name, sheetName, columns, rows) {
     column.alignment = { vertical: 'middle', wrapText: true }
     if (numFmt) column.numFmt = numFmt
   })
-  sheet.getRow(1).height = 24
+  sheet.getRow(1).height = 26
+  sheet.eachRow(row => {
+    const header = row.number === 1
+    const fill = header ? reportColors.title : row.number % 2 ? reportColors.soft : 'FFFFFFFF'
+    columns.forEach((_, index) => {
+      const cell = row.getCell(index + 1)
+      cell.fill = reportFill(fill)
+      cell.border = reportBorder
+      cell.font = { bold: header, color: { argb: header ? 'FFFFFFFF' : reportColors.text } }
+      cell.alignment = { vertical: 'middle', horizontal: typeof cell.value === 'number' ? 'right' : 'left', indent: 1, wrapText: true }
+    })
+  })
 
   await downloadWorkbook(name, workbook)
 }
@@ -44,6 +53,7 @@ async function downloadWorkbook(name, workbook) {
 
 const financeLabels = { income: 'Pemasukan', expense: 'Pengeluaran' }
 const rupiah = '"Rp" #,##0.00;[Red]-"Rp" #,##0.00'
+const reportColors = { title: 'FF713B25', text: 'FF502F23', soft: 'FFFFFCF9' }
 const reportFill = color => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: color } })
 const reportLine = { style: 'thin', color: { argb: 'FFD8C9BF' } }
 const reportBorder = { top: reportLine, bottom: reportLine, left: reportLine, right: reportLine }
@@ -80,10 +90,10 @@ export async function exportFinanceReport({ start, end, records }) {
     cell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 }
     if (kind === 'title' || kind === 'section') {
       const title = kind === 'title'
-      cell.fill = reportFill(title ? 'FF713B25' : 'FFF3E4DB')
-      cell.font = { bold: true, size: title ? 14 : 11, color: { argb: title ? 'FFFFFFFF' : 'FF502F23' } }
+      cell.fill = reportFill(title ? reportColors.title : 'FFF3E4DB')
+      cell.font = { bold: true, size: title ? 14 : 11, color: { argb: title ? 'FFFFFFFF' : reportColors.text } }
     } else if (kind === 'empty') {
-      cell.fill = reportFill('FFFFFCF9')
+      cell.fill = reportFill(reportColors.soft)
       cell.font = { italic: true, color: { argb: 'FF68594F' } }
       cell.border = reportBorder
     }
@@ -96,7 +106,7 @@ export async function exportFinanceReport({ start, end, records }) {
       const cell = row.getCell(index + 1)
       cell.border = reportBorder
       cell.fill = reportFill(fill)
-      cell.font = { bold, color: { argb: 'FF502F23' } }
+      cell.font = { bold, color: { argb: reportColors.text } }
       cell.alignment = { vertical: 'middle', horizontal: index + 1 >= numbersFrom ? 'right' : 'left', indent: 1 }
     })
     return row
@@ -118,7 +128,7 @@ export async function exportFinanceReport({ start, end, records }) {
   banner('Ringkasan Utama', 'section')
   const summaryLabels = headers(['Total Pemasukan', 'Total Pengeluaran', 'Selisih Arus Kas Bersih', 'Jumlah Transaksi'])
   const summaryValues = tableRow([totals.income / 100, totals.expense / 100, (totals.income - totals.expense) / 100, records.length],
-    { fill: 'FFFFFCF9', bold: true })
+    { fill: reportColors.soft, bold: true })
   for (const row of [summaryLabels, summaryValues]) {
     row.height = 30
     row.eachCell(cell => { cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true } })
