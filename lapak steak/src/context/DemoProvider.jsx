@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { DemoContext } from './DemoContext.js'
 import * as auth from '../services/authService'
-import { OWNER } from '../services/access'
 import { listIngredients } from '../services/inventoryService'
 import { useApiQuery } from '../hooks/useApiQuery'
 import LoadingState from '../components/ui/LoadingState'
@@ -14,9 +13,9 @@ export function DemoProvider({ children }) {
   const [restoring, setRestoring] = useState(true)
   const [feedback, setFeedback] = useState(null)
   const [stockVersion, setStockVersion] = useState(0)
-  const ownerId = session?.role === OWNER ? session.accountId : null
-  const loadIngredients = useCallback(signal => listIngredients(signal), [ownerId, stockVersion])
-  const ingredients = useApiQuery(ownerId ? loadIngredients : null)
+  const accountId = session?.accountId ?? null
+  const loadIngredients = useCallback(signal => listIngredients(signal), [accountId, stockVersion])
+  const ingredients = useApiQuery(accountId ? loadIngredients : null)
   const reloadStock = () => setStockVersion(version => version + 1)
   const feedbackId = useRef(0)
   function notify(message, type = 'success') {

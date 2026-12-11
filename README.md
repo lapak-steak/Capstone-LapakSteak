@@ -1,6 +1,6 @@
 # Lapak Steak — Frontend (A26-CS033)
 
-Frontend aplikasi web untuk proyek capstone **Asah 2026 — Tim A26-CS033**, dengan mitra UMKM **Lapak Steak**. Aplikasi menyediakan Kasir untuk pemilik dan karyawan, serta pengelolaan persediaan dan laporan operasional untuk pemilik usaha.
+Frontend aplikasi web untuk proyek capstone **Asah 2026 — Tim A26-CS033**, dengan mitra UMKM **Lapak Steak**. Aplikasi menyediakan Kasir, pengelolaan persediaan, dan laporan operasional untuk pemilik dan karyawan.
 
 **Status saat ini.** Login, pengguna, bahan baku, stok FIFO, laporan stok, dasbor, prediksi belanja, Rekap XAI, menu, Kasir, Keuangan, dan Scan Struk menggunakan API backend.
 
@@ -46,7 +46,7 @@ Kata sandi seed dapat berbeda jika dikonfigurasi oleh tim backend.
 - **Pemantauan persediaan.** Pemantauan usia simpan per batch dan pemakaian stok dengan metode FIFO.
 - **Perencanaan belanja.** Prediksi dan alasan saran beli dari backend. Interval pembaruan mengikuti konfigurasi backend.
 - **Keuangan dan laporan.** Pencatatan pemasukan dan pengeluaran, riwayat pemasukan otomatis dari Kasir, serta unduhan laporan stok dan keuangan dalam format Excel (`.xlsx`).
-- **Akses pengguna.** Pemilik usaha dapat mengakses seluruh fitur dan menambah menu. Karyawan hanya dapat mengakses Kasir, termasuk mengaktifkan dan menonaktifkan menu.
+- **Akses pengguna.** Pemilik dan karyawan masuk dengan akun masing-masing dan dapat mengakses fitur operasional, laporan, serta pencatatan transaksi keuangan baru. Kelola Akun khusus pemilik usaha.
 
 ## Teknologi
 

@@ -10,7 +10,6 @@ import Modal from '../components/ui/Modal'
 import ApiStatus from '../components/ui/ApiStatus'
 import MenuPhoto from '../components/ui/MenuPhoto'
 import { useApiQuery, useRequestKey } from '../hooks/useApiQuery'
-import { OWNER } from '../services/access'
 import { addMenuItem, drinkTemperature, listMenus, menuCategories, saveMenuRecipes, setMenuAvailability } from '../services/orderService'
 import { apiError } from '../services/inventoryService'
 import { menuImageTypes, uploadMenuImage } from '../services/menuImage'
@@ -156,9 +155,8 @@ function RecipeEditor({ menu, ingredients, onClose, onSaved }) {
 }
 
 export default function MenuKasir() {
-  const { session, ingredients, notify } = useDemo()
+  const { ingredients, notify } = useDemo()
   const menus = useApiQuery(listMenus)
-  const owner = session.role === OWNER
   const [adding, setAdding] = useState(false)
   const [recipe, setRecipe] = useState(null)
   const [changing, setChanging] = useState(null)
@@ -188,19 +186,19 @@ export default function MenuKasir() {
   }
 
   return <div className="subscreen"><Heading title="Atur menu pesanan">
-    <div className="actions"><Link className="button secondary" to="/kasir"><ArrowLeft size={16} aria-hidden="true" />Kembali ke Kasir</Link>{owner && <Button onClick={() => setAdding(true)}>Tambah menu</Button>}</div>
+    <div className="actions"><Link className="button secondary" to="/kasir"><ArrowLeft size={16} aria-hidden="true" />Kembali ke Kasir</Link><Button onClick={() => setAdding(true)}>Tambah menu</Button></div>
   </Heading>
     {!menus.value ? <ApiStatus {...menus} label="Memuat menu…" /> : <Panel title="Ketersediaan menu"><DataTable rows={menus.value} columns={[
       ['Menu', row => <div className="flex min-w-0 items-center gap-3"><MenuPhoto url={row.imageUrl} /><span>{row.name}
         {row.options.filter(option => option.key === drinkTemperature.key).map(option => <small key={option.key}>{option.values.join(' / ')}</small>)}</span></div>],
       ['Kategori', row => row.category], ['Harga', row => money(row.price)],
       ['Status', row => <Badge tone={row.active ? 'green' : 'neutral'}>{row.active ? 'Tersedia' : 'Nonaktif'}</Badge>],
-      ...(owner ? [['Resep', row => <Button variant="secondary" onClick={() => setRecipe(row)}>{row.recipes.length ? 'Atur resep' : 'Tambah resep'}</Button>]] : []),
+      ['Resep', row => <Button variant="secondary" onClick={() => setRecipe(row)}>{row.recipes.length ? 'Atur resep' : 'Tambah resep'}</Button>],
       ['Pilihan', row => <Button variant="secondary" className="table-action-icon" loading={changing === row.id} disabled={changing !== null}
         aria-label={(row.active ? 'Nonaktifkan ' : 'Aktifkan ') + row.name} title={row.active ? 'Nonaktifkan' : 'Aktifkan'}
         onClick={() => toggle(row)}>{row.active ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}</Button>],
     ]} /></Panel>}
-    {owner && adding && <NewMenu onClose={() => setAdding(false)} onSaved={saved} />}
-    {owner && recipe && <RecipeEditor menu={recipe} ingredients={ingredients} onClose={() => setRecipe(null)} onSaved={saved} />}
+    {adding && <NewMenu onClose={() => setAdding(false)} onSaved={saved} />}
+    {recipe && <RecipeEditor menu={recipe} ingredients={ingredients} onClose={() => setRecipe(null)} onSaved={saved} />}
   </div>
 }

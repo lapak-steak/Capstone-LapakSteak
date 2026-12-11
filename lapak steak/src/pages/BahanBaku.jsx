@@ -11,7 +11,6 @@ import Confirm from '../components/ui/Confirm'
 import { useApiQuery, useRequestKey } from '../hooks/useApiQuery'
 import { apiError, disableIngredient, getIngredient, saveIngredient } from '../services/inventoryService'
 import ApiStatus from '../components/ui/ApiStatus'
-import { OWNER } from '../services/access'
 import { contains, money, number } from '../utils/format'
 
 const back = '/bahan-baku'
@@ -34,8 +33,7 @@ const statusOptions = [
 ]
 
 export default function BahanBaku({ embedded = false }) {
-  const { ingredients, session } = useDemo()
-  const owner = session.role === OWNER
+  const { ingredients } = useDemo()
   const [filters, setFilters] = useState({ search: '', category: 'Semua Kategori' })
   const [params, setParams] = useSearchParams()
   const change = key => ({ value: filters[key], onChange: event => setFilters({ ...filters, [key]: event.target.value }) })
@@ -55,17 +53,17 @@ export default function BahanBaku({ embedded = false }) {
     return !statusFilter || (statusFilter === 'aktif' ? row.active : status(row).toLowerCase() === statusFilter)
   })
   return <>
-    {!embedded && <Heading title="Bahan baku">{owner && <Link to="baru" className="button primary min-w-40">Tambah bahan</Link>}</Heading>}
+    {!embedded && <Heading title="Bahan baku"><Link to="baru" className="button primary min-w-40">Tambah bahan</Link></Heading>}
     <Panel className="toolbar"><Input type="search" aria-label="Cari bahan" placeholder="Cari nama bahan..." {...change('search')} /><Input aria-label="Kategori" options={['Semua Kategori', ...new Set(inventory.map(row => row.category).filter(Boolean))]} {...change('category')} /><Input aria-label="Status" options={statusOptions} value={statusFilter} onChange={changeStatus} /></Panel>
     <Panel title="Daftar bahan baku"><DataTable key={JSON.stringify([filters.search, filters.category, statusFilter])} rows={rows} columns={[
       ['Nama bahan', row => <strong>{row.name}</strong>],
       ['Sisa / batas aman', row => <><strong className={status(row) === 'Aman' ? 'green' : 'danger'}>{number(row.stock)} {row.unit}</strong><small>Batas {row.minimum} {row.unit}</small></>],
-      ...(owner ? [['Harga beli', row => row.price == null ? '—' : money(row.price) + ' /' + row.unit]] : []),
+      ['Harga beli', row => row.price == null ? '—' : money(row.price) + ' /' + row.unit],
       ['Status', statusBadge],
-      ...(owner ? [['Pilihan', row => <span className="actions table-record-actions">
+      ['Pilihan', row => <span className="actions table-record-actions">
         <Link className="button table-action-icon table-action-edit" to={row.id + '/edit'} aria-label={'Ubah ' + row.name} title="Ubah"><Pencil size={16} aria-hidden="true" /></Link>
         <Link className="button table-action-icon table-action-detail" to={row.id} aria-label={'Detail ' + row.name} title="Detail"><Eye size={16} aria-hidden="true" /></Link>
-      </span>]] : []),
+      </span>],
     ]} /></Panel>
   </>
 }

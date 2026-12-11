@@ -75,7 +75,8 @@ function StockRecord({ create, state }) {
     ...(type === 'masuk' ? [
       { key: 'date', label: 'Tanggal penerimaan (WITA)', type: 'date', max: dateOffset() },
       { key: 'useBy', label: 'Batas simpan (kosongkan untuk otomatis)', type: 'date' },
-      { key: 'unitCost', label: 'Harga per satuan dasar (Rp, opsional)', type: 'number', min: 0, max: 9999999999, step: '0.01' },
+      { key: 'unitCost', label: 'Harga per satuan dasar (Rp, opsional)', type: 'number', min: 0, max: 9999999999, step: '0.01',
+        hint: 'Harga di atas Rp0 otomatis dicatat sebagai pengeluaran di Keuangan.' },
     ] : []),
     { key: 'note', label: 'Catatan (opsional)', multiline: true, maxLength: 500 },
   ] : [
