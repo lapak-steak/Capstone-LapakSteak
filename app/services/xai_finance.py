@@ -15,6 +15,9 @@ from app.guardrails.text_grounding import (
     find_external_causes,
     find_prompt_injection,
     find_ungrounded_numbers,
+    format_id_date,
+    format_pct,
+    format_rp,
 )
 from app.llm.client import LLMResult, call_repair_once, call_split_llm
 from app.prompts.xai_finance import PROMPT_VERSION, SYSTEM_PROMPT, build_user_prompt
@@ -27,21 +30,6 @@ from app.schemas.xai_finance import (
     XaiFinanceResponse,
 )
 
-
-ID_MONTHS = (
-    "Januari",
-    "Februari",
-    "Maret",
-    "April",
-    "Mei",
-    "Juni",
-    "Juli",
-    "Agustus",
-    "September",
-    "Oktober",
-    "November",
-    "Desember",
-)
 
 KNOWN_FINANCE_TERMS = (
     "penjualan",
@@ -68,34 +56,15 @@ KNOWN_FINANCE_TERMS = (
 )
 
 
-def _format_id_date(d: date) -> str:
-    return f"{d.day} {ID_MONTHS[d.month - 1]} {d.year}"
-
-
-def _format_rp(amount: float) -> str:
-    neg = amount < 0
-    abs_val = abs(amount)
-    rounded = round(abs_val, 2)
-    whole = int(rounded)
-    cents = round((rounded - whole) * 100)
-    if cents == 100:
-        whole += 1
-        cents = 0
-    whole_str = f"{whole:,}".replace(",", ".")
-    body = f"Rp{whole_str},{cents:02d}" if cents else f"Rp{whole_str}"
-    return f"-{body}" if neg else body
-
-
-def _format_pct(value: float, signed: bool = False) -> str:
-    sign = "+" if signed and value > 0 else ("-" if value < 0 else "")
-    formatted = f"{abs(value):.2f}".rstrip("0").rstrip(".").replace(".", ",")
-    return f"{sign}{formatted}%"
-
-
 def _direction_from_delta(delta_pct: float | None) -> str:
     if delta_pct is None or abs(delta_pct) < 0.01:
         return "flat"
     return "up" if delta_pct > 0 else "down"
+
+
+_format_id_date = format_id_date
+_format_rp = format_rp
+_format_pct = format_pct
 
 
 def _allowed_numbers(req: XaiFinanceRequest) -> set[float]:

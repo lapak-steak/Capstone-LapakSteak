@@ -1,5 +1,21 @@
+from datetime import date
 import re
 
+
+ID_MONTHS = (
+    "Januari",
+    "Februari",
+    "Maret",
+    "April",
+    "Mei",
+    "Juni",
+    "Juli",
+    "Agustus",
+    "September",
+    "Oktober",
+    "November",
+    "Desember",
+)
 
 EMOJI_RE = re.compile(
     "["
@@ -124,3 +140,31 @@ def find_ungrounded_numbers(
         if not matched:
             ungrounded.append(num)
     return ungrounded
+
+
+def format_id_date(d: date) -> str:
+    return f"{d.day} {ID_MONTHS[d.month - 1]} {d.year}"
+
+
+def format_rp(amount: float) -> str:
+    neg = amount < 0
+    rounded = round(abs(amount), 2)
+    whole = int(rounded)
+    cents = round((rounded - whole) * 100)
+    if cents == 100:
+        whole += 1
+        cents = 0
+    whole_str = f"{whole:,}".replace(",", ".")
+    body = f"Rp{whole_str},{cents:02d}" if cents else f"Rp{whole_str}"
+    return f"-{body}" if neg else body
+
+
+def format_pct(value: float, signed: bool = False) -> str:
+    sign = "+" if signed and value > 0 else ("-" if value < 0 else "")
+    formatted = f"{abs(value):.2f}".rstrip("0").rstrip(".").replace(".", ",")
+    return f"{sign}{formatted}%"
+
+
+def format_qty(value: float) -> str:
+    formatted = f"{value:.3f}".rstrip("0").rstrip(".")
+    return formatted.replace(".", ",") if formatted else "0"

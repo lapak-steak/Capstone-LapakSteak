@@ -125,6 +125,7 @@ def call_split_llm(
     user_prompt: str,
     json_schema: dict[str, Any],
     settings: Settings,
+    max_tokens: int = 900,
 ) -> LLMResult:
     """Single-shot split-model call with at most one cross-provider failover."""
     if role == "sql":
@@ -147,6 +148,7 @@ def call_split_llm(
         messages=messages,
         json_schema=json_schema,
         timeout_s=settings.llm_primary_timeout_s,
+        max_tokens=max_tokens,
     )
     if primary_result.ok:
         return primary_result
@@ -164,6 +166,7 @@ def call_split_llm(
         messages=messages,
         json_schema=json_schema,
         timeout_s=failover_timeout,
+        max_tokens=max_tokens,
     )
     return LLMResult(
         ok=failover_result.ok,
@@ -186,6 +189,7 @@ def call_repair_once(
     json_schema: dict[str, Any],
     settings: Settings,
     timeout_s: float,
+    max_tokens: int = 900,
 ) -> LLMResult:
     provider = _provider_for_model(model_name)
     repair_prompt = (
@@ -205,4 +209,5 @@ def call_repair_once(
         ],
         json_schema=json_schema,
         timeout_s=timeout_s,
+        max_tokens=max_tokens,
     )
