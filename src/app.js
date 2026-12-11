@@ -1,9 +1,10 @@
-﻿const express = require('express');
+const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
 const env = require('./config/env');
 const { AuthorizationError } = require('./exceptions');
 const requestLogger = require('./middlewares/requestLogger');
+const { createApiRateLimiter } = require('./middlewares/rateLimiter');
 const { notFoundHandler, errorHandler } = require('./middlewares/errorHandler');
 const { createHealthRouter } = require('./routes/health');
 const { createApiV1Router } = require('./routes');
@@ -23,6 +24,7 @@ function createCorsOptions() {
       );
     },
     credentials: true,
+    exposedHeaders: ['Retry-After', 'X-Request-Id', 'Idempotency-Replayed'],
     optionsSuccessStatus: 204,
   };
 }
@@ -38,11 +40,13 @@ function createApp({
   dashboardRepository,
   aiRepository,
   menuRepository,
+  menuImageStorage,
   cashierRepository,
   financeRepository,
   aiClient,
   authenticateMiddleware,
   idempotencyMiddleware,
+  apiRateLimiter,
   loginRateLimiter,
   aiRateLimiter,
   aiScheduleDays,
@@ -67,6 +71,7 @@ function createApp({
   app.use('/', createHealthRouter({ checkDb, checkAi, checkStreamlit }));
   app.use(
     '/api/v1',
+    apiRateLimiter || createApiRateLimiter(),
     createApiV1Router({
       authenticationRepository,
       userRepository,
@@ -75,6 +80,7 @@ function createApp({
       dashboardRepository,
       aiRepository,
       menuRepository,
+      menuImageStorage,
       cashierRepository,
       financeRepository,
       aiClient,

@@ -1,4 +1,4 @@
-﻿const express = require('express');
+const express = require('express');
 const { createDocsRouter } = require('./docs');
 const { createAuthenticationRouter } = require('../services/authentications/routes');
 const { createUserRouter } = require('../services/users/routes');
@@ -18,6 +18,7 @@ function createApiV1Router({
   dashboardRepository,
   aiRepository,
   menuRepository,
+  menuImageStorage,
   cashierRepository,
   financeRepository,
   aiClient,
@@ -87,6 +88,7 @@ function createApiV1Router({
   router.use(
     createMenuRouter({
       repository: menuRepository,
+      imageStorage: menuImageStorage,
       authenticateMiddleware,
       idempotencyMiddleware,
     }),

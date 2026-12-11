@@ -20,7 +20,7 @@ function createFinanceRouter({
   router.get(
     '/finances',
     authenticateMiddleware,
-    authorize('owner'),
+    authorize('owner', 'staff'),
     validate(listFinancesQuerySchema, 'query'),
     controller.listFinances,
   );
@@ -28,7 +28,7 @@ function createFinanceRouter({
   router.post(
     '/finances',
     authenticateMiddleware,
-    authorize('owner'),
+    authorize('owner', 'staff'),
     validate(createFinanceBodySchema, 'body'),
     idempotencyMiddleware,
     controller.createFinance,
@@ -37,7 +37,7 @@ function createFinanceRouter({
   router.get(
     '/finances/summary',
     authenticateMiddleware,
-    authorize('owner'),
+    authorize('owner', 'staff'),
     validate(financeSummaryQuerySchema, 'query'),
     controller.getFinanceSummary,
   );

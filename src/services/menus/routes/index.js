@@ -1,6 +1,7 @@
-﻿const express = require('express');
+const express = require('express');
 const { authenticate, authorize } = require('../../../middlewares/auth');
 const { requireIdempotencyKey } = require('../../../middlewares/idempotency');
+const { uploadMenuImageMiddleware } = require('../../../middlewares/uploadMenuImage');
 const { validate } = require('../../../middlewares/validate');
 const {
   menuIdParamSchema,
@@ -11,13 +12,26 @@ const {
 } = require('../validator/schema');
 const { createMenuController } = require('../controller/menuController');
 
+function bindMenuImageMetaForIdempotency(req, _res, next) {
+  if (req.menuImageUpload) {
+    req.body = {
+      image_hash: req.menuImageUpload.imageHash,
+      mime_type: req.menuImageUpload.mimeType,
+      file_size_bytes: req.menuImageUpload.sizeBytes,
+    };
+  }
+  return next();
+}
+
 function createMenuRouter({
   repository,
+  imageStorage,
   authenticateMiddleware = authenticate,
   idempotencyMiddleware = requireIdempotencyKey,
+  uploadMiddleware = uploadMenuImageMiddleware,
 } = {}) {
   const router = express.Router();
-  const controller = createMenuController({ repository });
+  const controller = createMenuController({ repository, imageStorage });
 
   router.get(
     '/menus',
@@ -28,9 +42,19 @@ function createMenuRouter({
   );
 
   router.post(
+    '/menus/upload-image',
+    authenticateMiddleware,
+    authorize('owner', 'staff'),
+    uploadMiddleware,
+    bindMenuImageMetaForIdempotency,
+    idempotencyMiddleware,
+    controller.uploadMenuImage,
+  );
+
+  router.post(
     '/menus',
     authenticateMiddleware,
-    authorize('owner'),
+    authorize('owner', 'staff'),
     validate(menuBodySchema, 'body'),
     idempotencyMiddleware,
     controller.createMenu,
@@ -39,7 +63,7 @@ function createMenuRouter({
   router.put(
     '/menus/:id',
     authenticateMiddleware,
-    authorize('owner'),
+    authorize('owner', 'staff'),
     validate(menuIdParamSchema, 'params'),
     validate(menuBodySchema, 'body'),
     controller.updateMenu,
@@ -48,7 +72,7 @@ function createMenuRouter({
   router.delete(
     '/menus/:id',
     authenticateMiddleware,
-    authorize('owner'),
+    authorize('owner', 'staff'),
     validate(menuIdParamSchema, 'params'),
     controller.deleteMenu,
   );
@@ -65,7 +89,7 @@ function createMenuRouter({
   router.put(
     '/menus/:id/recipes',
     authenticateMiddleware,
-    authorize('owner'),
+    authorize('owner', 'staff'),
     validate(menuIdParamSchema, 'params'),
     validate(updateMenuRecipesBodySchema, 'body'),
     controller.updateMenuRecipes,

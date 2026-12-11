@@ -52,7 +52,7 @@ function createAiRouter({
   router.post(
     '/ai/predict',
     authenticateMiddleware,
-    authorize('owner'),
+    authorize('owner', 'staff'),
     aiRateLimiter,
     validate(predictBodySchema, 'body'),
     controller.predict,
@@ -61,7 +61,7 @@ function createAiRouter({
   router.get(
     '/ai/predict/latest',
     authenticateMiddleware,
-    authorize('owner'),
+    authorize('owner', 'staff'),
     aiRateLimiter,
     validate(latestPredictQuerySchema, 'query'),
     controller.getLatestPrediction,
@@ -70,7 +70,7 @@ function createAiRouter({
   router.post(
     '/ai/xai-recap',
     authenticateMiddleware,
-    authorize('owner'),
+    authorize('owner', 'staff'),
     aiRateLimiter,
     validate(xaiRecapBodySchema, 'body'),
     controller.xaiRecap,
@@ -79,7 +79,7 @@ function createAiRouter({
   router.post(
     '/ai/xai/finance',
     authenticateMiddleware,
-    authorize('owner'),
+    authorize('owner', 'staff'),
     aiRateLimiter,
     validate(xaiFinanceBodySchema, 'body'),
     controller.xaiFinance,
@@ -88,7 +88,7 @@ function createAiRouter({
   router.get(
     '/ai/history',
     authenticateMiddleware,
-    authorize('owner'),
+    authorize('owner', 'staff'),
     validate(listAiHistoryQuerySchema, 'query'),
     controller.listHistory,
   );
@@ -96,7 +96,7 @@ function createAiRouter({
   router.post(
     '/ai/ocr',
     authenticateMiddleware,
-    authorize('owner'),
+    authorize('owner', 'staff'),
     aiRateLimiter,
     uploadMiddleware,
     bindReceiptMetaForIdempotency,
@@ -107,7 +107,7 @@ function createAiRouter({
   router.post(
     '/ai/ocr/:receipt_id/confirm',
     authenticateMiddleware,
-    authorize('owner'),
+    authorize('owner', 'staff'),
     validate(receiptIdParamSchema, 'params'),
     validate(confirmOcrBodySchema, 'body'),
     idempotencyMiddleware,
@@ -117,7 +117,7 @@ function createAiRouter({
   router.get(
     '/jobs/:job_id',
     authenticateMiddleware,
-    authorize('owner'),
+    authorize('owner', 'staff'),
     validate(jobIdParamSchema, 'params'),
     controller.getJobById,
   );

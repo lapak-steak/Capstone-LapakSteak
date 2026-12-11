@@ -371,28 +371,29 @@ describe('Units & Expiry Utilities (Phase G)', () => {
 });
 
 describe('Stocks & FIFO Endpoints (Phase G)', () => {
-  it('LOGIN-02: blocks staff role with 403 FORBIDDEN on all stock endpoints', async () => {
+  it('RBAC (Variasi 1B): blocks unauthenticated (401) and allows staff operational access on stock endpoints', async () => {
     const { app, staffToken } = createTestContext();
+
+    const unauthRes = await request(app).get('/api/v1/stocks/batches');
+    assert.equal(unauthRes.statusCode, 401);
+    assert.equal(unauthRes.body.code, 'UNAUTHORIZED');
 
     const batchesRes = await request(app)
       .get('/api/v1/stocks/batches')
       .set('Authorization', `Bearer ${staffToken}`);
-    assert.equal(batchesRes.statusCode, 403);
-    assert.equal(batchesRes.body.code, 'FORBIDDEN');
+    assert.equal(batchesRes.statusCode, 200);
 
     const mutationsRes = await request(app)
       .get('/api/v1/stocks/mutations')
       .set('Authorization', `Bearer ${staffToken}`);
-    assert.equal(mutationsRes.statusCode, 403);
-    assert.equal(mutationsRes.body.code, 'FORBIDDEN');
+    assert.equal(mutationsRes.statusCode, 200);
 
     const createRes = await request(app)
       .post('/api/v1/stocks/mutations')
       .set('Authorization', `Bearer ${staffToken}`)
       .set('Idempotency-Key', '22222222-2222-4222-8222-222222222201')
       .send({ ingredient_id: KENTANG_ID, type: 'in', qty: 5 });
-    assert.equal(createRes.statusCode, 403);
-    assert.equal(createRes.body.code, 'FORBIDDEN');
+    assert.equal(createRes.statusCode, 201);
   });
 
   it('SEC-01 & Validation: rejects SQLi sort, impossible calendar dates, inverted ranges, and invalid mutation fields', async () => {
@@ -564,5 +565,44 @@ describe('Stocks & FIFO Endpoints (Phase G)', () => {
     assert.equal(historyRes.statusCode, 200);
     assert.equal(historyRes.body.meta.total, 5);
     assert.equal(stockRepo.getAiCacheInvalidations(), 5);
+  });
+
+  it('computes exact BigInt auto-expense on stock-in with unit_cost and skips null/zero/sub-cent', () => {
+    const {
+      buildStockInExpenseDescription,
+      calculateStockInExpenseAmount,
+    } = require('../src/services/stocks/repositories/stockRepository');
+
+    assert.equal(calculateStockInExpenseAmount(5000, 48000), '240000.00');
+    assert.equal(calculateStockInExpenseAmount(500, 120000), '60000.00');
+    assert.equal(calculateStockInExpenseAmount(333, 10000), '3330.00');
+    assert.equal(calculateStockInExpenseAmount(5000, null), null);
+    assert.equal(calculateStockInExpenseAmount(5000, ''), null);
+    assert.equal(calculateStockInExpenseAmount(5000, 0), null);
+    assert.equal(calculateStockInExpenseAmount(1, 1), null);
+
+    assert.throws(
+      () => calculateStockInExpenseAmount(9999999000, 9999999999),
+      (err) => err && err.statusCode === 400 && err.code === 'VALIDATION_ERROR',
+    );
+
+    assert.equal(
+      buildStockInExpenseDescription({
+        ingredientName: 'Ayam Fillet',
+        normalizedQty: '5.000',
+        baseUnit: 'kg',
+        notes: 'Pasar pagi',
+      }),
+      'Belanja stok masuk: 5.000 kg Ayam Fillet (Pasar pagi)',
+    );
+    assert.equal(
+      buildStockInExpenseDescription({
+        ingredientName: 'Kentang',
+        normalizedQty: '2.000',
+        baseUnit: 'kg',
+        notes: null,
+      }),
+      'Belanja stok masuk: 2.000 kg Kentang',
+    );
   });
 });
