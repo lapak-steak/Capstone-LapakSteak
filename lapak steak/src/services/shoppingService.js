@@ -1,10 +1,32 @@
 import { request } from './apiData'
 
-export async function getXaiRecap(ingredientId, targetDate, signal) {
+export async function getXaiRecap(ingredientId, targetDate, signal, forceRefresh = false) {
   const data = await request('/api/v1/ai/xai-recap', {
-    method: 'post', data: { ingredient_id: ingredientId, target_date: targetDate || undefined }, signal, timeout: 40000,
+    method: 'post',
+    data: {
+      ingredient_id: ingredientId ?? null,
+      target_date: targetDate || undefined,
+      force_refresh: Boolean(forceRefresh),
+    },
+    signal,
+    timeout: 40000,
   })
-  return { reason: data.explanations.find(row => row.ingredient_id === ingredientId)?.narrative, source: data.source }
+  const explanations = Array.isArray(data.explanations) ? data.explanations : []
+  return {
+    reason: ingredientId
+      ? explanations.find(row => row.ingredient_id === ingredientId)?.narrative
+      : data.executive_summary,
+    source: data.source,
+    cached: Boolean(data.cached),
+    targetDate: data.target_date || targetDate || null,
+    executiveSummary: data.executive_summary || '',
+    budgetOverview: data.budget_overview || null,
+    shoppingBullets: Array.isArray(data.shopping_bullets) ? data.shopping_bullets : [],
+    priorityActions: Array.isArray(data.priority_actions) ? data.priority_actions : [],
+    explanations,
+    guardrailTriggered: Boolean(data.guardrail_triggered),
+    guardrailReason: data.guardrail_reason || null,
+  }
 }
 
 export async function getLatestPrediction(signal) {
