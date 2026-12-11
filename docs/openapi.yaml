@@ -1299,9 +1299,49 @@ paths:
                       last_refreshed_at:
                         type: string
                         format: date-time
+                      target_date:
+                        type: string
+                        format: date
+                        nullable: true
                       executive_summary:
                         type: string
                         example: "Terdapat 3 bahan yang perlu dibeli besok. Prioritaskan pemakaian batch Buncis Segar (sisa 1 hari) sesuai urutan FIFO dan sisihkan batch kedaluwarsa."
+                      budget_overview:
+                        type: object
+                        nullable: true
+                        properties:
+                          total_items_to_buy:
+                            type: integer
+                          total_estimated_budget:
+                            type: number
+                          has_unpriced_items:
+                            type: boolean
+                          note:
+                            type: string
+                      shopping_bullets:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            ingredient_id:
+                              type: string
+                              format: uuid
+                            ingredient_name:
+                              type: string
+                            recommended_buy_qty:
+                              type: number
+                            base_unit:
+                              type: string
+                            unit_cost:
+                              type: number
+                              nullable: true
+                            estimated_subtotal:
+                              type: number
+                              nullable: true
+                            price_available:
+                              type: boolean
+                            bullet_text:
+                              type: string
                       priority_actions:
                         type: array
                         items:

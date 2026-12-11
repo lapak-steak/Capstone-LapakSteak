@@ -119,7 +119,10 @@ function formatXaiResponse(row, { cached }) {
     cached,
     generated_at: generatedAt,
     last_refreshed_at: generatedAt,
+    target_date: data.target_date || row.input_payload?.target_date || null,
     executive_summary: data.executive_summary || '',
+    budget_overview: data.budget_overview || null,
+    shopping_bullets: Array.isArray(data.shopping_bullets) ? data.shopping_bullets : [],
     priority_actions: Array.isArray(data.priority_actions) ? data.priority_actions : [],
     explanations: Array.isArray(data.explanations) ? data.explanations : [],
     guardrail_triggered: Boolean(row.guardrail_triggered),
@@ -128,6 +131,86 @@ function formatXaiResponse(row, { cached }) {
       ? data.referenced_ingredients
       : [],
     created_at: row.created_at,
+  };
+}
+
+function buildRecapPredictionsAndBudget({
+  targetDate,
+  ingredientId,
+  predIngredients,
+  cachedPredictionRow,
+}) {
+  const baseline = buildStatisticalPredictions({
+    targetDate,
+    ingredients: predIngredients,
+  });
+  const ingById = new Map(predIngredients.map((item) => [item.ingredient_id, item]));
+  const baselineById = new Map(
+    baseline.recommendations.map((item) => [item.ingredient_id, item]),
+  );
+
+  const cachedRecs = Array.isArray(cachedPredictionRow?.response_data?.recommendations)
+    ? cachedPredictionRow.response_data.recommendations.filter(
+        (item) => (!ingredientId || item.ingredient_id === ingredientId) && ingById.has(item.ingredient_id),
+      )
+    : [];
+
+  const sourceRecs = cachedRecs.length > 0 ? cachedRecs : baseline.recommendations;
+  const enrichedPredictions = sourceRecs.map((item) => {
+    const ing = ingById.get(item.ingredient_id);
+    const base = baselineById.get(item.ingredient_id);
+    const rawCost = ing?.default_unit_cost ?? item.unit_cost ?? null;
+    const unitCost =
+      rawCost !== null && rawCost !== undefined && Number.isFinite(Number(rawCost)) && Number(rawCost) >= 0
+        ? Math.round(Number(rawCost) * 100) / 100
+        : null;
+    const buyQty = Math.max(0, Number(item.recommended_buy_qty) || 0);
+    const priceAvailable = unitCost !== null;
+    const estimatedSubtotal = priceAvailable
+      ? Math.round(buyQty * unitCost * 100) / 100
+      : null;
+
+    return {
+      ingredient_id: item.ingredient_id,
+      ingredient_name: item.ingredient_name || ing?.name || 'Bahan Baku',
+      base_unit: item.base_unit || ing?.base_unit || 'kg',
+      current_stock:
+        item.current_stock !== undefined && item.current_stock !== null
+          ? Number(item.current_stock)
+          : base
+            ? Number(base.current_stock)
+            : Number(ing?.current_stock) || 0,
+      predicted_usage: Math.max(0, Number(item.predicted_usage) || 0),
+      recommended_buy_qty: buyQty,
+      unit_cost: unitCost,
+      estimated_subtotal: estimatedSubtotal,
+      price_available: priceAvailable,
+      trend_pct:
+        item.trend_pct !== undefined && item.trend_pct !== null
+          ? Number(item.trend_pct)
+          : base
+            ? Number(base.trend_pct) || 0
+            : 0,
+    };
+  });
+
+  const buyItems = enrichedPredictions.filter((item) => item.recommended_buy_qty > 0);
+  const pricedItems = buyItems.filter((item) => item.price_available);
+  const totalEstimatedBudget =
+    Math.round(
+      pricedItems.reduce((sum, item) => sum + (item.estimated_subtotal || 0), 0) * 100,
+    ) / 100;
+  const unpricedCount = buyItems.length - pricedItems.length;
+
+  return {
+    predictions: enrichedPredictions,
+    budget_summary: {
+      total_items_to_buy: buyItems.length,
+      priced_items_count: pricedItems.length,
+      unpriced_items_count: unpricedCount,
+      total_estimated_budget: totalEstimatedBudget,
+      has_unpriced_items: unpricedCount > 0,
+    },
   };
 }
 
@@ -484,22 +567,32 @@ function createAiController({
       });
     }
 
-    const predIngredients = await repository.getPredictionIngredientsContext({
+    const [predIngredients, cachedPredictionRow] = await Promise.all([
+      repository.getPredictionIngredientsContext({
+        targetDate,
+        ingredientIds: ingredientId ? [ingredientId] : null,
+      }),
+      repository.findValidCache({
+        requestType: 'prediction',
+        cacheKey: `pred:${targetDate}:all`,
+      }),
+    ]);
+
+    const { predictions, budget_summary: budgetSummary } = buildRecapPredictionsAndBudget({
       targetDate,
-      ingredientIds: ingredientId ? [ingredientId] : null,
-    });
-    const baselinePredictions = buildStatisticalPredictions({
-      targetDate,
-      ingredients: predIngredients,
+      ingredientId,
+      predIngredients,
+      cachedPredictionRow,
     });
 
     const contextPayload = {
       timezone: env.businessTimezone,
       current_date_wita: todayWita,
+      budget_summary: budgetSummary,
       low_stock_ingredients: opContext.low_stock_ingredients,
       expiring_batches: opContext.expiring_batches,
       recent_waste_7d: opContext.recent_waste_7d,
-      predictions: baselinePredictions.recommendations,
+      predictions,
     };
 
     const hasContextData = opContext.allowedIngredientNames.length > 0;
@@ -518,14 +611,28 @@ function createAiController({
       });
 
       if (upstream.ok && typeof upstream.data?.executive_summary === 'string') {
-        source = 'ai_model';
+        const upstreamMeta = upstream.data.metadata || {};
+        source = upstreamMeta.provider === 'fastapi-local' ? 'statistical_fallback' : 'ai_model';
         const guarded = evaluateXaiGuardrail({
           aiResponse: upstream.data,
           allowedIngredientNames: opContext.allowedIngredientNames,
           hasContextData,
         });
+        const fallbackView = buildStatisticalXaiRecap({
+          targetDate,
+          ingredientId,
+          context: contextPayload,
+        });
         recapData = {
+          target_date: targetDate,
           executive_summary: guarded.executive_summary,
+          budget_overview:
+            guarded.budget_overview && typeof guarded.budget_overview === 'object'
+              ? guarded.budget_overview
+              : fallbackView.budget_overview,
+          shopping_bullets: Array.isArray(guarded.shopping_bullets)
+            ? guarded.shopping_bullets
+            : fallbackView.shopping_bullets,
           priority_actions: Array.isArray(guarded.priority_actions)
             ? guarded.priority_actions
             : [],
@@ -534,7 +641,7 @@ function createAiController({
           referenced_ingredients: guarded.referenced_ingredients,
         };
         metadata = {
-          ...(upstream.data.metadata || {}),
+          ...upstreamMeta,
           guardrail_triggered: guarded.guardrail_triggered,
         };
       }
@@ -547,7 +654,10 @@ function createAiController({
         context: contextPayload,
       });
       recapData = {
+        target_date: targetDate,
         executive_summary: fallback.executive_summary,
+        budget_overview: fallback.budget_overview,
+        shopping_bullets: fallback.shopping_bullets,
         priority_actions: fallback.priority_actions,
         explanations: fallback.explanations,
         guardrail_reason: fallback.guardrail_reason,

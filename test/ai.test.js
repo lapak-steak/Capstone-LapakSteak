@@ -768,4 +768,170 @@ describe('AI & Jobs Endpoints (Phase H)', () => {
     assert.equal(emptyFallback.data_status, 'empty');
     assert.equal(emptyFallback.guardrail_triggered, true);
   });
+
+  it('Batch 2 XAI Prediksi Belanja: computes deterministic default_unit_cost subtotals, enforces null-price guard, and reuses prediction cache', async () => {
+    const pricedIngredients = [
+      {
+        ingredient_id: KENTANG_ID,
+        name: 'Kentang Kupas',
+        base_unit: 'kg',
+        shelf_life_days: 7,
+        min_stock_threshold: 3,
+        default_unit_cost: 18000,
+        current_stock: 2,
+        expiring_soon_qty: 0.5,
+        daily_history: [
+          { date: '2026-11-30', used_qty: 4, wasted_qty: 0, in_qty: 10 },
+          { date: '2026-11-23', used_qty: 5, wasted_qty: 0, in_qty: 0 },
+        ],
+      },
+      {
+        ingredient_id: BUNCIS_ID,
+        name: 'Buncis Segar',
+        base_unit: 'kg',
+        shelf_life_days: 4,
+        min_stock_threshold: 2,
+        default_unit_cost: null,
+        current_stock: 0.5,
+        expiring_soon_qty: 0,
+        daily_history: [{ date: '2026-11-30', used_qty: 2, wasted_qty: 0, in_qty: 5 }],
+      },
+    ];
+
+    let capturedUpstreamPayload = null;
+    const mockClient = createFastApiClient({
+      baseUrl: 'http://127.0.0.1:8000',
+      apiKey: 'internal-secret-key-minimum-32-chars-ok',
+      fetchImpl: async (url, options) => {
+        if (url.endsWith('/internal/v1/xai-recap')) {
+          capturedUpstreamPayload = JSON.parse(options.body);
+          return {
+            ok: true,
+            status: 200,
+            text: async () =>
+              JSON.stringify({
+                executive_summary: 'Disarankan beli 2 bahan dengan anggaran parsial Rp81.000.',
+                budget_overview: {
+                  total_items_to_buy: 2,
+                  total_estimated_budget: 81000,
+                  has_unpriced_items: true,
+                  note: 'Sebagian bahan belum memiliki harga acuan.',
+                },
+                shopping_bullets: [
+                  {
+                    ingredient_id: KENTANG_ID,
+                    ingredient_name: 'Kentang Kupas',
+                    recommended_buy_qty: 4.5,
+                    base_unit: 'kg',
+                    unit_cost: 18000,
+                    estimated_subtotal: 81000,
+                    price_available: true,
+                    bullet_text: 'Kentang Kupas: beli 4,5 kg x Rp18.000/kg = Rp81.000.',
+                  },
+                  {
+                    ingredient_id: BUNCIS_ID,
+                    ingredient_name: 'Buncis Segar',
+                    recommended_buy_qty: 1.5,
+                    base_unit: 'kg',
+                    unit_cost: null,
+                    estimated_subtotal: null,
+                    price_available: false,
+                    bullet_text: 'Buncis Segar: beli 1,5 kg (Harga belum tersedia).',
+                  },
+                ],
+                priority_actions: [],
+                explanations: [
+                  {
+                    ingredient_id: KENTANG_ID,
+                    ingredient_name: 'Kentang Kupas',
+                    base_unit: 'kg',
+                    recommended_buy_qty: 4.5,
+                    narrative: 'Stok tipis.',
+                    factors: [],
+                  },
+                ],
+                guardrail_triggered: false,
+                guardrail_reason: null,
+                referenced_ingredients: ['Buncis Segar', 'Kentang Kupas'],
+                metadata: {
+                  model_name: 'xai-recap-deterministic-v2',
+                  provider: 'fastapi-local',
+                  prompt_version: 'xai-recap-v2.0',
+                  latency_ms: 15,
+                },
+              }),
+          };
+        }
+        return { ok: false, status: 503, text: async () => '' };
+      },
+    });
+
+    const ctx = createTestContext({ aiClient: mockClient });
+    ctx.aiRepo.getPredictionIngredientsContext = async ({ ingredientIds = null } = {}) =>
+      Array.isArray(ingredientIds) && ingredientIds.length > 0
+        ? pricedIngredients.filter((item) => ingredientIds.includes(item.ingredient_id))
+        : pricedIngredients;
+
+    await ctx.aiRepo.saveHistoryRecord({
+      userId: OWNER_ID,
+      requestType: 'prediction',
+      inputPayload: { cache_key: 'pred:2026-12-07:all', scope: 'all', target_date: '2026-12-07' },
+      responseData: {
+        target_date: '2026-12-07',
+        recommendations: [
+          {
+            ingredient_id: KENTANG_ID,
+            ingredient_name: 'Kentang Kupas',
+            base_unit: 'kg',
+            current_stock: 1.5,
+            predicted_usage: 5.8,
+            recommended_buy_qty: '4.500',
+          },
+          {
+            ingredient_id: BUNCIS_ID,
+            ingredient_name: 'Buncis Segar',
+            base_unit: 'kg',
+            current_stock: 0.5,
+            predicted_usage: 2,
+            recommended_buy_qty: '1.500',
+          },
+        ],
+      },
+      source: 'ai_model',
+      status: 'succeeded',
+      isValid: true,
+    });
+
+    const res = await request(ctx.app)
+      .post('/api/v1/ai/xai-recap')
+      .set('Authorization', `Bearer ${ctx.ownerToken}`)
+      .send({ target_date: '2026-12-07' });
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.data.source, 'statistical_fallback');
+    assert.equal(res.body.data.target_date, '2026-12-07');
+    assert.equal(res.body.data.budget_overview.total_estimated_budget, 81000);
+    assert.equal(res.body.data.budget_overview.has_unpriced_items, true);
+    assert.equal(res.body.data.shopping_bullets.length, 2);
+
+    assert.equal(capturedUpstreamPayload.context.budget_summary.total_items_to_buy, 2);
+    assert.equal(capturedUpstreamPayload.context.budget_summary.priced_items_count, 1);
+    assert.equal(capturedUpstreamPayload.context.budget_summary.unpriced_items_count, 1);
+    assert.equal(capturedUpstreamPayload.context.budget_summary.total_estimated_budget, 81000);
+    assert.equal(capturedUpstreamPayload.context.predictions[0].estimated_subtotal, 81000);
+    assert.equal(capturedUpstreamPayload.context.predictions[1].unit_cost, null);
+    assert.equal(capturedUpstreamPayload.context.predictions[1].estimated_subtotal, null);
+    assert.equal(capturedUpstreamPayload.context.predictions[1].price_available, false);
+
+    const offlineCtx = createTestContext();
+    offlineCtx.aiRepo.getPredictionIngredientsContext = ctx.aiRepo.getPredictionIngredientsContext;
+    const offlineRes = await request(offlineCtx.app)
+      .post('/api/v1/ai/xai-recap')
+      .set('Authorization', `Bearer ${offlineCtx.ownerToken}`)
+      .send({ target_date: '2026-12-07' });
+    assert.equal(offlineRes.statusCode, 200);
+    assert.equal(offlineRes.body.data.source, 'statistical_fallback');
+    assert.equal(offlineRes.body.data.budget_overview.has_unpriced_items, true);
+    assert.ok(offlineRes.body.data.shopping_bullets.length >= 1);
+  });
 });

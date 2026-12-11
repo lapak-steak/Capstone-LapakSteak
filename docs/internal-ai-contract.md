@@ -111,8 +111,15 @@ Layanan **1 arah**: Express kirim ringkasan stok aktual, batch FIFO, waste 7 har
   "context": {
     "timezone": "Asia/Makassar",
     "current_date_wita": "2026-11-23",
+    "budget_summary": {
+      "total_items_to_buy": 1,
+      "priced_items_count": 1,
+      "unpriced_items_count": 0,
+      "total_estimated_budget": 81000.00,
+      "has_unpriced_items": false
+    },
     "low_stock_ingredients": [
-      { "ingredient_id": "11111111-1111-4111-8111-111111111111", "name": "Kentang Kupas", "current_stock": 2.5, "min_stock_threshold": 3.0, "base_unit": "kg" }
+      { "ingredient_id": "11111111-1111-4111-8111-111111111111", "name": "Kentang Kupas", "current_stock": 2.5, "min_stock_threshold": 3.0, "base_unit": "kg", "unit_cost": 18000.00, "unit_cost_source": "ingredients.default_unit_cost" }
     ],
     "expiring_batches": [
       { "ingredient_id": "22222222-2222-4222-8222-222222222222", "ingredient_name": "Buncis Segar", "remaining_qty": 1.2, "base_unit": "kg", "remaining_days": 1, "expiry_status": "WARNING" }
@@ -127,18 +134,39 @@ Layanan **1 arah**: Express kirim ringkasan stok aktual, batch FIFO, waste 7 har
         "base_unit": "kg",
         "predicted_usage": 5.8,
         "recommended_buy_qty": 4.5,
+        "unit_cost": 18000.00,
+        "estimated_subtotal": 81000.00,
+        "price_available": true,
         "trend_pct": 15
       }
     ]
   }
 }
 ```
-> Jika `ingredient_id` diisi UUID, fokuskan `explanations` ke bahan tersebut; jika `null`, buat rekap menyeluruh.
+> Jika `ingredient_id` diisi UUID, fokuskan `explanations` ke bahan tersebut; jika `null`, buat rekap menyeluruh. Jika `ingredients.default_unit_cost` kosong (`null`), Express mengirim `unit_cost: null`, `estimated_subtotal: null`, dan `price_available: false` (null-price guard).
 
 **Response `200 OK` (FastAPI → Express):**
 ```json
 {
-  "executive_summary": "Disarankan beli Kentang Kupas (+4.5 kg) untuk besok. Prioritaskan pakai Buncis Segar (sisa 1.2 kg, batas simpan 1 hari lagi) hari ini.",
+  "executive_summary": "Disarankan beli Kentang Kupas (+4.5 kg) untuk besok dengan estimasi anggaran Rp81.000. Prioritaskan pakai Buncis Segar (sisa 1.2 kg, batas simpan 1 hari lagi) hari ini.",
+  "budget_overview": {
+    "total_items_to_buy": 1,
+    "total_estimated_budget": 81000.00,
+    "has_unpriced_items": false,
+    "note": "Estimasi anggaran dihitung dari harga satuan acuan bahan baku."
+  },
+  "shopping_bullets": [
+    {
+      "ingredient_id": "11111111-1111-4111-8111-111111111111",
+      "ingredient_name": "Kentang Kupas",
+      "recommended_buy_qty": 4.5,
+      "base_unit": "kg",
+      "unit_cost": 18000.00,
+      "estimated_subtotal": 81000.00,
+      "price_available": true,
+      "bullet_text": "Kentang Kupas: beli 4,5 kg x Rp18.000/kg = Rp81.000 — perkiraan pemakaian 5,8 kg (tren naik +15%)."
+    }
+  ],
   "priority_actions": [
     {
       "priority": "high",

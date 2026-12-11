@@ -92,7 +92,19 @@ function formatMutationRow(row, fallbackIngredientName, fallbackActorName) {
   };
 }
 
-async function invalidateAiSmartCache(client) {
+async function invalidateAiSmartCache(client, requestTypes = null) {
+  if (Array.isArray(requestTypes) && requestTypes.length > 0) {
+    await client.query(
+      `UPDATE ai_recommendations_history
+       SET is_valid = false,
+           invalidated_at = NOW()
+       WHERE is_valid = true
+         AND request_type = ANY($1::text[])`,
+      [requestTypes],
+    );
+    return;
+  }
+
   await client.query(
     `UPDATE ai_recommendations_history
      SET is_valid = false,

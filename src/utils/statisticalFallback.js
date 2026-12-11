@@ -191,6 +191,13 @@ function buildStatisticalXaiRecap({ targetDate, ingredientId = null, context = {
     return {
       executive_summary:
         'Belum terdapat data stok atau prediksi aktif yang cukup untuk menyusun rekap XAI pada tanggal target.',
+      budget_overview: {
+        total_items_to_buy: 0,
+        total_estimated_budget: 0,
+        has_unpriced_items: false,
+        note: 'Belum ada bahan yang disarankan dibeli pada tanggal target.',
+      },
+      shopping_bullets: [],
       priority_actions: [],
       explanations: [],
       guardrail_triggered: true,
@@ -199,7 +206,7 @@ function buildStatisticalXaiRecap({ targetDate, ingredientId = null, context = {
       metadata: {
         model_name: 'xai-statistical-fallback-v1',
         provider: 'express-local',
-        prompt_version: 'fallback-v1.0',
+        prompt_version: 'fallback-v2.0',
       },
     };
   }
@@ -300,14 +307,62 @@ function buildStatisticalXaiRecap({ targetDate, ingredientId = null, context = {
     };
   });
 
-  const toBuyCount = filteredPredictions.filter(
-    (item) => Number(item.recommended_buy_qty) > 0,
-  ).length;
+  const buyPredictions = [...filteredPredictions]
+    .filter((item) => Number(item.recommended_buy_qty) > 0)
+    .sort((a, b) => Number(b.recommended_buy_qty) - Number(a.recommended_buy_qty));
+
+  const shoppingBullets = buyPredictions.map((pred) => {
+    referencedSet.add(pred.ingredient_name);
+    const buyQty = Number(pred.recommended_buy_qty) || 0;
+    const isPriced =
+      Boolean(pred.price_available) &&
+      pred.unit_cost !== null &&
+      pred.unit_cost !== undefined &&
+      pred.estimated_subtotal !== null &&
+      pred.estimated_subtotal !== undefined;
+    const unitCost = isPriced ? Number(pred.unit_cost) : null;
+    const subtotal = isPriced ? Number(pred.estimated_subtotal) : null;
+    const qtyLabel = formatDecimal(buyQty, 3).replace(/\.?0+$/, '');
+    const pricePart = isPriced
+      ? `beli ${qtyLabel} ${pred.base_unit} x ${formatRupiahId(unitCost)}/${pred.base_unit} = ${formatRupiahId(subtotal)}`
+      : `beli ${qtyLabel} ${pred.base_unit} (Harga belum tersedia)`;
+    const usageLabel = formatDecimal(pred.predicted_usage, 3).replace(/\.?0+$/, '');
+
+    return {
+      ingredient_id: pred.ingredient_id,
+      ingredient_name: pred.ingredient_name,
+      recommended_buy_qty: buyQty,
+      base_unit: pred.base_unit,
+      unit_cost: unitCost,
+      estimated_subtotal: subtotal,
+      price_available: isPriced,
+      bullet_text: `${pred.ingredient_name}: ${pricePart} — perkiraan pemakaian ${usageLabel} ${pred.base_unit}.`,
+    };
+  });
+
+  const ctxBudget = !ingredientId && context.budget_summary ? context.budget_summary : null;
+  const pricedBullets = shoppingBullets.filter((item) => item.price_available);
+  const unpricedCount = ctxBudget
+    ? Number(ctxBudget.unpriced_items_count) || 0
+    : shoppingBullets.length - pricedBullets.length;
+  const totalBudget = ctxBudget
+    ? Number(ctxBudget.total_estimated_budget) || 0
+    : Math.round(pricedBullets.reduce((sum, item) => sum + (item.estimated_subtotal || 0), 0) * 100) /
+      100;
+  const hasUnpricedItems = ctxBudget ? Boolean(ctxBudget.has_unpriced_items) : unpricedCount > 0;
+  const toBuyCount = ctxBudget ? Number(ctxBudget.total_items_to_buy) || 0 : buyPredictions.length;
+  const budgetNote =
+    toBuyCount === 0
+      ? 'Tidak ada bahan yang perlu dibeli untuk tanggal target.'
+      : hasUnpricedItems
+        ? `Estimasi anggaran parsial ${formatRupiahId(totalBudget)} untuk ${pricedBullets.length} bahan; ${unpricedCount} bahan belum memiliki harga acuan.`
+        : 'Estimasi anggaran dihitung dari harga satuan acuan bahan baku.';
+
   const expiringCount = expiringBatches.length;
 
   const summarySentences = [
     toBuyCount > 0
-      ? `Terdapat ${toBuyCount} bahan yang disarankan dibeli untuk ${targetDate}.`
+      ? `Terdapat ${toBuyCount} bahan yang disarankan dibeli untuk ${targetDate}${totalBudget > 0 ? ` dengan estimasi anggaran ${hasUnpricedItems ? 'parsial ' : ''}${formatRupiahId(totalBudget)}` : ''}.`
       : `Seluruh bahan yang dipantau masih mencukupi untuk ${targetDate}.`,
   ];
 
@@ -322,6 +377,13 @@ function buildStatisticalXaiRecap({ targetDate, ingredientId = null, context = {
 
   return {
     executive_summary: summarySentences.join(' '),
+    budget_overview: {
+      total_items_to_buy: toBuyCount,
+      total_estimated_budget: totalBudget,
+      has_unpriced_items: hasUnpricedItems,
+      note: budgetNote,
+    },
+    shopping_bullets: shoppingBullets,
     priority_actions: priorityActions,
     explanations,
     guardrail_triggered: false,
@@ -330,7 +392,7 @@ function buildStatisticalXaiRecap({ targetDate, ingredientId = null, context = {
     metadata: {
       model_name: 'xai-statistical-fallback-v1',
       provider: 'express-local',
-      prompt_version: 'fallback-v1.0',
+      prompt_version: 'fallback-v2.0',
     },
   };
 }
@@ -349,6 +411,9 @@ function evaluateXaiGuardrail({ aiResponse, allowedIngredientNames = [], hasCont
   );
 
   const explanations = Array.isArray(aiResponse?.explanations) ? aiResponse.explanations : [];
+  const shoppingBullets = Array.isArray(aiResponse?.shopping_bullets)
+    ? aiResponse.shopping_bullets
+    : null;
   const referenced = Array.isArray(aiResponse?.referenced_ingredients)
     ? aiResponse.referenced_ingredients
     : [];
@@ -363,6 +428,17 @@ function evaluateXaiGuardrail({ aiResponse, allowedIngredientNames = [], hasCont
     }
     return true;
   });
+
+  const groundedBullets = shoppingBullets
+    ? shoppingBullets.filter((item) => {
+        const key = String(item?.ingredient_name || '').trim().toLowerCase();
+        if (!key || !allowedSet.has(key)) {
+          ungroundedFound = true;
+          return false;
+        }
+        return true;
+      })
+    : null;
 
   const groundedReferenced = referenced.filter((name) => {
     const key = String(name || '').trim().toLowerCase();
@@ -380,6 +456,7 @@ function evaluateXaiGuardrail({ aiResponse, allowedIngredientNames = [], hasCont
 
   return {
     ...aiResponse,
+    ...(groundedBullets !== null ? { shopping_bullets: groundedBullets } : {}),
     explanations: groundedExplanations,
     referenced_ingredients: groundedReferenced,
     guardrail_triggered: triggered,

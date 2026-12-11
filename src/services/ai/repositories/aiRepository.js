@@ -114,6 +114,7 @@ async function getPredictionIngredientsContext({ targetDate, ingredientIds = nul
          i.base_unit,
          i.shelf_life_days,
          i.min_stock_threshold,
+         i.default_unit_cost,
          COALESCE(
            SUM(CASE WHEN b.expired_at > NOW() THEN b.remaining_qty ELSE 0 END),
            0
@@ -173,6 +174,10 @@ async function getPredictionIngredientsContext({ targetDate, ingredientIds = nul
     base_unit: row.base_unit,
     shelf_life_days: Number(row.shelf_life_days),
     min_stock_threshold: Number(row.min_stock_threshold) || 0,
+    default_unit_cost:
+      row.default_unit_cost === null || row.default_unit_cost === undefined
+        ? null
+        : Number(row.default_unit_cost),
     current_stock: Number(row.current_stock) || 0,
     expiring_soon_qty: Number(row.expiring_soon_qty) || 0,
     daily_history: historyByIngredient.get(row.ingredient_id) || [],
@@ -200,6 +205,7 @@ async function getXaiOperationalContext({ currentDateWita, ingredientId = null }
          i.name,
          i.base_unit,
          i.min_stock_threshold,
+         i.default_unit_cost,
          COALESCE(
            SUM(CASE WHEN b.expired_at > NOW() THEN b.remaining_qty ELSE 0 END),
            0
@@ -264,13 +270,21 @@ async function getXaiOperationalContext({ currentDateWita, ingredientId = null }
   const allowedIngredientNames = ingredientsResult.rows.map((row) => row.name);
   const lowStockIngredients = ingredientsResult.rows
     .filter((row) => Number(row.current_stock) < Number(row.min_stock_threshold))
-    .map((row) => ({
-      ingredient_id: row.ingredient_id,
-      name: row.name,
-      current_stock: Number(row.current_stock) || 0,
-      min_stock_threshold: Number(row.min_stock_threshold) || 0,
-      base_unit: row.base_unit,
-    }));
+    .map((row) => {
+      const unitCost =
+        row.default_unit_cost === null || row.default_unit_cost === undefined
+          ? null
+          : Number(row.default_unit_cost);
+      return {
+        ingredient_id: row.ingredient_id,
+        name: row.name,
+        current_stock: Number(row.current_stock) || 0,
+        min_stock_threshold: Number(row.min_stock_threshold) || 0,
+        base_unit: row.base_unit,
+        unit_cost: unitCost,
+        unit_cost_source: unitCost !== null ? 'ingredients.default_unit_cost' : null,
+      };
+    });
 
   const expiringBatches = batchesResult.rows
     .map((row) => {

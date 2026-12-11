@@ -2,6 +2,7 @@ const { getPool } = require('../../../config/database');
 const { ConflictError } = require('../../../exceptions');
 const { formatDecimal, formatMoney, toMilliUnits } = require('../../../utils/units');
 const { getBatchExpiryInfo } = require('../../../utils/expiry');
+const { invalidateAiSmartCache } = require('../../stocks/repositories/stockRepository');
 
 const ORDER_BY_MAP = Object.freeze({
   'name:asc': 'LOWER(i.name) ASC, i.id ASC',
@@ -240,6 +241,8 @@ async function createIngredient({
       ],
     );
 
+    await invalidateAiSmartCache(pool, ['prediction', 'xai_recap']);
+
     return formatIngredientRow({
       ...rows[0],
       current_stock: '0.000',
@@ -301,7 +304,9 @@ async function updateIngredient({
       return null;
     }
 
-    return findById(id);
+    const updated = await findById(id);
+    await invalidateAiSmartCache(pool, ['prediction', 'xai_recap']);
+    return updated;
   } catch (err) {
     const conflict = mapUniqueViolation(err);
     if (conflict) {
@@ -322,6 +327,10 @@ async function softDeleteIngredient({ id, updatedBy }) {
      RETURNING id, is_active`,
     [id, updatedBy],
   );
+
+  if (rows[0]) {
+    await invalidateAiSmartCache(pool, ['prediction', 'xai_recap']);
+  }
 
   return rows[0] || null;
 }
