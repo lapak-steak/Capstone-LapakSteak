@@ -14,7 +14,7 @@ import { Trend } from '../components/charts/Charts'
 import { useApiQuery, useRequestKey } from '../hooks/useApiQuery'
 import { expenseCategories, getFinance, getFinances, getFinanceXaiRecap, incomeCategories, receiptMethods, saveFinance } from '../services/financeService'
 import { apiError, dateOffset } from '../services/inventoryService'
-import { contains, dateLabel, money, total } from '../utils/format'
+import { contains, dateLabel, money, number, total } from '../utils/format'
 import { exportFinanceReport } from '../utils/exportReport'
 
 const back = '/keuangan'
@@ -206,9 +206,9 @@ export default function Keuangan() {
     </Panel>
     <FinanceXaiPanel today={today} />
     {!finance.value ? <ApiStatus {...finance} label="Memuat transaksi keuangan…" /> : <>
-    <div className="grid gap-4 sm:grid-cols-3"><StatCard label="Uang masuk" value={money(finance.value.income)} tone="green" /><StatCard label="Uang keluar" value={money(costs)} /><StatCard label="Selisih arus kas" value={money(finance.value.balance)} tone={finance.value.balance >= 0 ? 'green' : 'danger'} /></div>
-    <div className="grid gap-6 xl:grid-cols-[1.9fr_1fr]">
-      <Panel title="Arus kas harian"><Trend data={trend} series={ [['gross', 'Uang masuk', '#fa7315'], ['costs', 'Uang keluar', '#64748b']] } /></Panel>
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3"><StatCard label="Uang masuk" value={money(finance.value.income)} tone="green" /><StatCard label="Uang keluar" value={money(costs)} /><StatCard label="Selisih arus kas" value={money(finance.value.balance)} tone={finance.value.balance >= 0 ? 'green' : 'danger'} /></div>
+    <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
+      <Panel title="Arus kas harian"><Trend data={trend} formatYAxis={number} series={ [['gross', 'Uang masuk', '#fa7315'], ['costs', 'Uang keluar', '#64748b']] } /></Panel>
       <Panel title="Uang dipakai untuk">
         {!distribution.length && <p className="empty">Belum ada pengeluaran untuk periode ini.</p>}
         <ul className="grid gap-4">{distribution.map(({ name, amount }) => <li key={name} className="grid gap-2">

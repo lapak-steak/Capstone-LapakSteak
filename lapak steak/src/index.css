@@ -223,14 +223,14 @@ dialog{border:0;background:transparent;margin:auto;width:min(94vw,560px);max-hei
 
 /* Menjaga isi tetap terbaca saat layar terbatas. */
 .route-content > *, .heading > *, .actions > *, .toolbar > * { min-width: 0; }
+.workspace main { grid-template-columns: minmax(0, 1fr); }
 .heading h1, .heading h2, .panel > h2 { overflow-wrap: break-word; }
 .button { max-width: 100%; overflow-wrap: break-word; }
 .badge { max-width: 100%; white-space: normal; overflow-wrap: break-word; }
 .table-scroll { max-width: 100%; }
 .table-scroll:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 8px; }
 .interactive-dialog { max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; }
-.skip-link { position: fixed; top: 8px; left: 8px; z-index: 100; padding: 12px 16px; background: #fff; color: #85300f; border: 2px solid #85300f; border-radius: 10px; transform: translateY(-150%); }
-.skip-link:focus { transform: translateY(0); }
+.skip-link:focus { position: fixed; top: 8px; left: 8px; z-index: 100; padding: 12px 16px; background: #fff; color: #85300f; border: 2px solid #85300f; border-radius: 10px; }
 .session-loading { min-height: 100dvh; display: grid; place-items: center; padding: 20px; }
 .loading-state { width: min(100%, 420px); display: grid; gap: 14px; color: var(--muted); }
 .loading-state-lines { display: grid; gap: 10px; }
@@ -251,6 +251,7 @@ dialog{border:0;background:transparent;margin:auto;width:min(94vw,560px);max-hei
   .table-scroll table { min-width: 760px; }
 }
 @media screen and (max-width: 40rem) {
+  .workspace { overflow-x: clip; }
   .topbar .date { min-width: 0; padding-inline: 9px; font-size: 11px; }
   .topbar .date svg { flex: none; }
   .actions .button { max-width: 100%; }
@@ -264,8 +265,9 @@ dialog{border:0;background:transparent;margin:auto;width:min(94vw,560px);max-hei
   .shell, .sidebar, .shell .sidebar { transition: none; }
 }
 
-.dashboard { display: grid; gap: 20px; min-width: 0; }
+.dashboard { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0; }
 .dashboard-metrics, .dashboard-grid { display: grid; gap: 16px; }
+.dashboard-grid { grid-template-columns: minmax(0, 1fr); }
 .dashboard-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .dashboard-metric { display: grid; align-content: space-between; gap: 12px; }
 .dashboard-metric .heading { flex-wrap: nowrap; gap: 6px; }

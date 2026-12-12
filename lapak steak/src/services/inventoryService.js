@@ -46,7 +46,8 @@ export async function listIngredients(signal) {
 }
 
 export async function getIngredient(id, signal) {
-  return ingredient(await request(ingredientsPath + '/' + encodeURIComponent(id), { signal }))
+  const row = await request(ingredientsPath + '/' + encodeURIComponent(id), { signal })
+  return { ...ingredient(row), activeBatches: (row.active_batches ?? []).map(stockBatch).sort(oldestFirst) }
 }
 
 export function saveIngredient(values, id, requestKey) {
@@ -75,15 +76,19 @@ const batchStatuses = {
   EXPIRED: { label: 'Kedaluwarsa', tone: 'danger' },
 }
 
-export async function listBatches(signal) {
-  return (await list(batchesPath, {}, signal)).map(row => ({
+function stockBatch(row) {
+  return {
     id: row.id, itemId: row.ingredient_id, name: row.ingredient_name, unit: row.base_unit,
     initial: Number(row.initial_qty), remaining: Number(row.remaining_qty),
     price: row.unit_cost == null ? null : Number(row.unit_cost),
     receivedAt: row.received_at, receivedOn: witaDay.format(new Date(row.received_at)),
     expiryAt: row.expired_at, useBy: witaDay.format(new Date(row.expired_at)),
     status: batchStatuses[row.expiry_status],
-  }))
+  }
+}
+
+export async function listBatches(signal) {
+  return (await list(batchesPath, {}, signal)).map(stockBatch)
 }
 
 function movement(row) {

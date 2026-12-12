@@ -139,7 +139,7 @@ export default function PrediksiBelanja() {
         <div><small>Jadwal berikutnya · tiap {prediction.intervalDays} hari</small><strong>{recordedTime(prediction.nextRefreshAt)}</strong></div>
         {prediction.stale && <p className="notice">Stok berubah sejak hasil ini dihitung. Gunakan stok aktual sebagai acuan sebelum belanja.</p>}
       </Panel>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <StatCard label="Bahan disarankan dibeli" value={recommendations.length + ' bahan'} />
         <StatCard label="Estimasi anggaran" value={hasPrices ? money(total(recommendations, row => row.recommended * items.get(row.id).price)) : '—'}
           detail={!hasPrices ? 'Harga sebagian bahan belum tersedia.' : undefined} tone="orange" />

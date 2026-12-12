@@ -9,7 +9,7 @@ import DataTable from '../components/ui/DataTable'
 import RecordEditor from '../components/ui/RecordEditor'
 import Confirm from '../components/ui/Confirm'
 import { useApiQuery, useRequestKey } from '../hooks/useApiQuery'
-import { apiError, disableIngredient, getIngredient, saveIngredient } from '../services/inventoryService'
+import { apiError, disableIngredient, getIngredient, recordedTime, saveIngredient } from '../services/inventoryService'
 import ApiStatus from '../components/ui/ApiStatus'
 import { contains, money, number } from '../utils/format'
 
@@ -61,7 +61,7 @@ export default function BahanBaku({ embedded = false }) {
     <Panel className="toolbar"><Input type="search" aria-label="Cari bahan" placeholder="Cari nama bahan..." {...change('search')} /><Input aria-label="Kategori" options={['Semua Kategori', ...categoryNames(inventory)]} {...change('category')} /><Input aria-label="Status" options={statusOptions} value={statusFilter} onChange={changeStatus} /></Panel>
     <Panel title="Daftar bahan baku"><DataTable key={JSON.stringify([filters.search, filters.category, statusFilter])} rows={rows} columns={[
       ['Nama bahan', row => <strong>{row.name}</strong>],
-      ['Sisa / batas aman', row => <><strong className={status(row) === 'Aman' ? 'green' : 'danger'}>{number(row.stock)} {row.unit}</strong><small>Batas {row.minimum} {row.unit}</small></>],
+      ['Sisa / batas aman', row => <><strong className={status(row) === 'Aman' ? 'green' : 'danger'}>{number(row.stock)} {row.unit}</strong><small>Batas {number(row.minimum)} {row.unit}</small></>],
       ['Harga beli', row => row.price == null ? '—' : money(row.price) + ' /' + row.unit],
       ['Status', statusBadge],
       ['Pilihan', row => <span className="actions table-record-actions">
@@ -146,5 +146,14 @@ function IngredientEditor({ create, id, mode }) {
     <div className="actions mt-5"><Link className="button secondary" to={back + '/' + id + '/edit'}><Pencil size={16} aria-hidden="true" />Ubah</Link>
       {record?.active && <Button variant="danger-button" onClick={() => setConfirm(true)}>Nonaktifkan bahan</Button>}
     </div>
-  </RecordEditor>{confirm && <Confirm title="Nonaktifkan bahan baku" busy={busy} onClose={() => setConfirm(false)} onConfirm={deactivate}>{record.name}. Riwayat pergerakan stok tetap tersedia.</Confirm>}</>
+  </RecordEditor>
+  {!edit && <Panel className="mx-auto w-full max-w-[960px]" title="Batch stok (FIFO)">
+    <DataTable rows={record.activeBatches} empty="Belum ada batch dengan sisa stok." columns={[
+      ['Tanggal masuk', row => recordedTime(row.receivedAt)],
+      ['Sisa stok', row => `${number(row.remaining)} ${row.unit}`],
+      ['Batas simpan', row => recordedTime(row.expiryAt)],
+      ['Status', row => <Badge tone={row.status.tone === 'orange' ? 'warning' : row.status.tone}>{row.status.label}</Badge>],
+    ]} />
+  </Panel>}
+  {confirm && <Confirm title="Nonaktifkan bahan baku" busy={busy} onClose={() => setConfirm(false)} onConfirm={deactivate}>{record.name}. Riwayat pergerakan stok tetap tersedia.</Confirm>}</>
 }

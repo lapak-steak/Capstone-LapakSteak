@@ -6,7 +6,7 @@
     description: 'Masukkan pesanan makan di tempat atau bungkus.',
     steps: [
       'Pilih Makan di tempat atau Bungkus.',
-      'Pilih menu, ketuk pilihan saus dan karbo bila ada, lalu tekan Tambah.',
+      'Pilih menu, ketuk pilihan karbo atau penyajian bila ada, lalu tekan Tambah.',
       'Periksa jumlah pesanan dan tambahkan catatan bila perlu.',
       'Tekan Simpan Pesanan.',
     ],

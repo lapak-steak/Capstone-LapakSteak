@@ -24,9 +24,9 @@ export default function MainLayout() {
   const content = usePageEntrance(pathname)
   const [cashierDraft, setCashierDraft] = useState(null)
   if (!session) return <Navigate to="/login" replace />
-  if (!canOpen(session, pathname)) return <Navigate to="/kasir" replace />
+  if (!canOpen(session, pathname)) return <Navigate to="/" replace />
   return <div className={`shell ${open ? 'sidebar-open' : 'sidebar-closed'}`}>
-    <a className="skip-link" href="#main-content">Lewati ke konten utama</a>
+    <a className="skip-link sr-only focus:not-sr-only" href="#main-content">Lewati ke konten utama</a>
     {open && <button className="scrim lg:hidden" aria-label="Tutup navigasi" onClick={() => setOpen(false)} />}
     <Sidebar open={open} onClose={() => setOpen(false)} onNavigate={() => { if (window.matchMedia('(max-width: 1023px)').matches) setOpen(false) }} session={session} onLogout={logout} />
     <div className="workspace">
