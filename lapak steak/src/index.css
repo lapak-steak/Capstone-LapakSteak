@@ -401,8 +401,6 @@ dialog{border:0;background:transparent;margin:auto;width:min(94vw,560px);max-hei
 .dashboard-stock-charts > .panel { background: linear-gradient(145deg, #fff 38%, #fff3e8); }
 .dashboard-flow .chart { height: 264px; }
 .dashboard-composition .chart-entrance { height: 176px; }
-.dashboard-composition .donut-legend { max-height: 112px; overflow-y: auto; padding-inline-end: 4px; scrollbar-width: thin; }
-.donut-legend:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
 /* Hirarki visual untuk ringkasan dan komponen yang dipakai lintas halaman. */
 .route-content > .heading:has(h1),
 .dashboard > .heading:has(h1) {

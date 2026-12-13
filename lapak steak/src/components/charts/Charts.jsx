@@ -32,7 +32,7 @@ export function Donut({ data, format, palette }) {
       </ResponsiveContainer>
       <strong className="pointer-events-none absolute inset-0 grid place-items-center text-center">{format(sum)}</strong>
     </div>
-    <ul className="donut-legend grid gap-2" aria-label="Daftar kategori pemakaian" tabIndex={rows.length > 4 ? 0 : undefined}>
+    <ul className="grid gap-2" aria-label="Daftar kategori pemakaian">
       {rows.map((row, index) => <li key={row.name} className="heading">
         <span><span className="mr-2 inline-block size-2.5 rounded-full" style={{ background: palette[index % palette.length] }} />{row.name}</span>
         <strong>{Math.round(row.value / sum * 100)}%</strong>
