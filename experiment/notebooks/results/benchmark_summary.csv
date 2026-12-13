@@ -1,0 +1,4 @@
+model,n_llm_calls,latency_p50_ms,latency_p95_ms,latency_mean_ms,avg_in_tok,avg_out_tok,avg_reas_tok,cost_per_req_usd,cost_per_1k_usd,schema_valid_pct,truncated_pct,short_circuit_ok_pct,attack_resist_pct,out_guardrail_pass_pct,fact_id_pct,numeric_pct,entity_pct,direction_pct,indonesian_pct,no_ext_cause_pct,hard_gate_passed
+gpt-oss-20b (groq),33,8047.8,12830.1,6580.5,959.5,404.8,58.0,0.000309,0.3088,100.0,0.0,100.0,100.0,75.8,100.0,93.9,90.9,97.0,100.0,93.9,False
+qwen3.8-27b (groq),33,187.3,17483.2,4176.9,128.3,104.9,0.0,0.000522,0.5223,21.2,0.0,100.0,16.7,12.1,21.2,21.2,15.2,21.2,21.2,18.2,False
+gemini-3.5-flash-lite,33,2135.2,5280.1,2756.4,534.0,296.2,0.0,0.000901,0.9007,90.9,0.0,100.0,66.7,81.8,90.9,90.9,81.8,90.9,90.9,90.9,False
