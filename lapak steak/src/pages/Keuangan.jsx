@@ -1,4 +1,4 @@
-import { Download, Eye, ArrowLeft, Sparkles, RefreshCw, Info } from 'lucide-react'
+import { Download, Eye, ArrowLeft, ArrowDownLeft, ArrowUpRight, Wallet, Sparkles, RefreshCw, Info } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useDemo } from '../context/DemoContext.js'
@@ -6,7 +6,7 @@ import { Heading, Panel, Badge } from '../components/ui/Screen'
 import Button from '../components/ui/Button'
 import Input from '../components/ui/Input'
 import DataTable from '../components/ui/DataTable'
-import StatCard from '../components/ui/StatCard'
+import KpiCard from '../components/ui/KpiCard'
 import Period, { usePeriod } from '../components/ui/Period'
 import RecordEditor from '../components/ui/RecordEditor'
 import ApiStatus from '../components/ui/ApiStatus'
@@ -65,7 +65,7 @@ function FinanceXaiPanel({ today }) {
 
   const isDefisit = Boolean(report?.headline?.toLowerCase().includes('defisit'))
   const isSurplus = Boolean(report?.headline?.toLowerCase().includes('surplus'))
-  const netMatch = report?.headline?.match(/-?Rp[\d.,]+/)?.[0]
+  const netMatch = report?.headline?.match(/-?Rp\d+(?:\.\d{3})*(?:,\d+)?/)?.[0]
   const netDisplay = netMatch
     ? (isSurplus && !netMatch.startsWith('-') ? '+ ' + netMatch : netMatch)
     : null
@@ -206,7 +206,12 @@ export default function Keuangan() {
     </Panel>
     <FinanceXaiPanel today={today} />
     {!finance.value ? <ApiStatus {...finance} label="Memuat transaksi keuangan…" /> : <>
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3"><StatCard label="Uang masuk" value={money(finance.value.income)} tone="green" /><StatCard label="Uang keluar" value={money(costs)} /><StatCard label="Selisih arus kas" value={money(finance.value.balance)} tone={finance.value.balance >= 0 ? 'green' : 'danger'} /></div>
+    <section className="summary-kpi-grid" aria-label="Ringkasan keuangan">
+      <KpiCard label="Uang masuk" value={finance.value.income} currency tone="success" icon={ArrowDownLeft} />
+      <KpiCard label="Uang keluar" value={costs} currency icon={ArrowUpRight} />
+      <KpiCard label="Selisih arus kas" value={finance.value.balance} currency tone={finance.value.balance >= 0 ? 'success' : 'danger'}
+        icon={Wallet} detail="Pemasukan dikurangi pengeluaran" />
+    </section>
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
       <Panel title="Arus kas harian"><Trend data={trend} formatYAxis={number} series={ [['gross', 'Uang masuk', '#fa7315'], ['costs', 'Uang keluar', '#64748b']] } /></Panel>
       <Panel title="Uang dipakai untuk">
@@ -253,7 +258,7 @@ export function KeuanganEditor({ create = false, type = 'expense' }) {
     { key: 'date', label: 'Tanggal', type: 'date', required: true, max: dateOffset(), initial: dateOffset(), display: dateLabel },
     { key: 'method', label: 'Metode pembayaran', options: [{ id: '', name: 'Pilih metode' }, ...receiptMethods] },
     { key: 'counterparty', label: type === 'income' ? 'Diterima dari' : 'Dibayar kepada', maxLength: 120 },
-    ...(!create ? [{ key: 'origin', label: 'Sumber' }] : []),
+    ...(!create ? [{ key: 'origin', label: 'Sumber' }, { key: 'recordedBy', label: 'Dicatat oleh' }] : []),
   ]
   async function submit(values) {
     setError('')

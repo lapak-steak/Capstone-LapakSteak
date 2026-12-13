@@ -11,7 +11,7 @@ function mapRecord(row) {
   return {
     id: row.id, type: row.type, name: row.description, category: row.category, amount: Number(row.amount),
     method: row.payment_method, counterparty: row.counterparty, origin: sourceNames[row.source] ?? row.source,
-    date: recordedDate(row.recorded_at),
+    date: recordedDate(row.recorded_at), recordedBy: row.created_by_name,
   }
 }
 

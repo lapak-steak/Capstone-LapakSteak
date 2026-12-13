@@ -53,7 +53,15 @@ export function DemoProvider({ children }) {
     catch { notify('Sesi lokal ditutup, tetapi server tidak dapat dihubungi.', true) }
     finally { setSession(null) }
   }
-  const context = { session, notify, login, logout, ingredients, stockVersion, reloadStock }
+  function endSession() {
+    auth.clearAuthSession()
+    setSession(null)
+  }
+  function updateSessionName(id, name) {
+    const updated = auth.updateSessionName(id, name)
+    if (updated) setSession(updated)
+  }
+  const context = { session, notify, login, logout, endSession, updateSessionName, ingredients, stockVersion, reloadStock }
   const FeedbackIcon = feedback && feedbackIcons[feedback.type]
   if (restoring) return <main className="session-loading"><LoadingState label="Memeriksa sesi…" /></main>
   return <DemoContext.Provider value={context}>{children}{feedback && <div key={feedback.id} className={`toast toast-${feedback.type}`} role={feedback.type === 'error' ? 'alert' : 'status'}>

@@ -1,9 +1,9 @@
-import { Sparkles, RefreshCw, Info } from 'lucide-react'
+import { Coins, ShoppingBasket, Sparkles, RefreshCw, Info } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useDemo } from '../context/DemoContext.js'
 import { Badge, Heading, Panel } from '../components/ui/Screen'
 import Button from '../components/ui/Button'
-import StatCard from '../components/ui/StatCard'
+import KpiCard from '../components/ui/KpiCard'
 import DataTable from '../components/ui/DataTable'
 import { useApiQuery } from '../hooks/useApiQuery'
 import ApiStatus from '../components/ui/ApiStatus'
@@ -112,7 +112,7 @@ function ShoppingXaiPanel({ targetDate }) {
         <span className="text-[11px] font-bold tracking-wide uppercase text-[var(--muted)]">Tindakan Prioritas</span>
         <ul className="grid gap-2">
           {report.priorityActions.map((act, idx) => <li key={(act.ingredient_id || 'act') + '-' + idx} className="flex flex-wrap items-baseline gap-2">
-            <Badge tone={act.priority === 'high' ? 'orange' : 'neutral'}>{act.priority}</Badge>
+            <Badge tone={act.priority === 'high' ? 'orange' : 'neutral'}>{({ high: 'Tinggi', medium: 'Sedang', low: 'Rendah' })[act.priority] ?? act.priority}</Badge>
             <strong>{act.title}</strong>
             <small>{act.detail}</small>
           </li>)}
@@ -139,11 +139,11 @@ export default function PrediksiBelanja() {
         <div><small>Jadwal berikutnya · tiap {prediction.intervalDays} hari</small><strong>{recordedTime(prediction.nextRefreshAt)}</strong></div>
         {prediction.stale && <p className="notice">Stok berubah sejak hasil ini dihitung. Gunakan stok aktual sebagai acuan sebelum belanja.</p>}
       </Panel>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <StatCard label="Bahan disarankan dibeli" value={recommendations.length + ' bahan'} />
-        <StatCard label="Estimasi anggaran" value={hasPrices ? money(total(recommendations, row => row.recommended * items.get(row.id).price)) : '—'}
-          detail={!hasPrices ? 'Harga sebagian bahan belum tersedia.' : undefined} tone="orange" />
-      </div>
+      <section className="summary-kpi-grid" aria-label="Ringkasan prediksi belanja">
+        <KpiCard label="Bahan disarankan dibeli" value={recommendations.length} unit="bahan" tone="blue" icon={ShoppingBasket} />
+        <KpiCard label="Estimasi anggaran" value={hasPrices ? total(recommendations, row => row.recommended * items.get(row.id).price) : null}
+          currency detail={!hasPrices ? 'Harga sebagian bahan belum tersedia.' : undefined} tone="warning" icon={Coins} />
+      </section>
       <Panel title="Saran belanja">
         <DataTable rows={recommendations} empty={prediction.rows.length ? 'Tidak ada bahan yang perlu dibeli.' : 'Belum ada data bahan untuk prediksi ini.'} columns={[
           ['Bahan baku', row => <strong>{row.name}</strong>],

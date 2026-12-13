@@ -61,7 +61,7 @@ export default function Pengguna() {
 export function PenggunaEditor({ create = false }) {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { notify } = useDemo()
+  const { session, notify, endSession, updateSessionName } = useDemo()
   const { users, setUsers, error, reload } = useUsers(!create)
   const [confirm, setConfirm] = useState(false)
   const [passwordError, setPasswordError] = useState('')
@@ -78,16 +78,17 @@ export function PenggunaEditor({ create = false }) {
       : { key: 'username', label: 'Nama pengguna', readOnly: true, autoComplete: 'username' },
     { key: 'email', label: 'Email (opsional)', type: 'email', maxLength: 120 },
     { key: 'password', label: create ? 'Kata sandi awal' : 'Kata sandi baru (opsional)', type: 'password', required: create,
-      minLength: 8, maxLength: 128, autoComplete: 'new-password', wide: !create, revealPassword: !create,
+      minLength: 8, maxLength: 128, autoComplete: 'new-password', wide: true, revealPassword: true,
       hint: create ? undefined : 'Kosongkan jika tidak ingin mengganti sandi', onChange: () => setPasswordError('') },
-    ...(!create ? [{ key: 'passwordConfirmation', label: 'Konfirmasi kata sandi baru', type: 'password', maxLength: 128,
-      autoComplete: 'new-password', wide: true, error: passwordError, onChange: () => setPasswordError('') }] : []),
+    { key: 'passwordConfirmation', label: create ? 'Konfirmasi kata sandi awal' : 'Konfirmasi kata sandi baru', type: 'password',
+      required: create, maxLength: 128, autoComplete: 'new-password', wide: true, revealPassword: create,
+      error: passwordError, onChange: () => setPasswordError('') },
   ]
   async function submit(values) {
     const name = values.name.trim()
     if (name.length < 2) return notify('Nama lengkap minimal 2 karakter.', true)
-    if (!create && values.password !== values.passwordConfirmation) {
-      setPasswordError(values.password ? 'Konfirmasi harus sama dengan kata sandi baru.' : 'Isi kata sandi baru atau kosongkan kedua kolom.')
+    if (values.password !== values.passwordConfirmation) {
+      setPasswordError(values.password ? `Konfirmasi harus sama dengan kata sandi ${create ? 'awal' : 'baru'}.` : 'Isi kata sandi baru atau kosongkan kedua kolom.')
       return
     }
     if (values.password && values.password.toLowerCase() === (create ? values.username : record.username).trim().toLowerCase()) return notify('Kata sandi tidak boleh sama dengan nama pengguna.', true)
@@ -99,7 +100,15 @@ export function PenggunaEditor({ create = false }) {
       } else {
         const payload = { full_name: name, email: values.email.trim() || null }
         if (values.password) payload.password = values.password
-        await updateUser(id, payload)
+        const updated = await updateUser(id, payload)
+        if (updated.id === session.accountId) {
+          if (values.password) {
+            endSession()
+            notify('Kata sandi diperbarui. Silakan masuk kembali.')
+            return
+          }
+          if (updated.name !== session.name) updateSessionName(updated.id, updated.name)
+        }
       }
       notify(create ? 'Akun karyawan berhasil dibuat.' : 'Akun berhasil diperbarui.')
       navigate(back)

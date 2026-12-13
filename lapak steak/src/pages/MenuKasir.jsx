@@ -15,6 +15,8 @@ import { apiError } from '../services/inventoryService'
 import { menuImageTypes, uploadMenuImage } from '../services/menuImage'
 import { money } from '../utils/format'
 
+const minMenuPrice = 1
+
 function MenuEditor({ menu, onClose, onSaved, onStatusSaved }) {
   const requestKey = useRequestKey()
   const lock = useRef(false)
@@ -51,6 +53,7 @@ function MenuEditor({ menu, onClose, onSaved, onStatusSaved }) {
     event.preventDefault()
     if (lock.current || !canSave) return
     if (name.trim().length < 2) { setError('Nama menu minimal 2 karakter.'); return }
+    if (!(Number(price) >= minMenuPrice)) { setError('Harga menu minimal Rp1.'); return }
     lock.current = true
     setPendingAction('save')
     setError('')
@@ -104,7 +107,7 @@ function MenuEditor({ menu, onClose, onSaved, onStatusSaved }) {
           <input className="size-5 shrink-0 accent-[var(--primary)]" type="checkbox" name="temperature" />Sediakan pilihan Hot dan Ice
         </label>}
       </>}
-      <Input name="price" label="Harga (Rp)" type="number" inputMode={menu ? 'decimal' : 'numeric'} min={menu ? 0 : 1}
+      <Input name="price" label="Harga (Rp)" type="number" inputMode={menu ? 'decimal' : 'numeric'} min={minMenuPrice}
         max={9999999999} step={menu ? 0.01 : 1} required value={price} disabled={saving}
         onChange={event => { setPrice(event.target.value); setError('') }} />
       {menu && <div className="grid gap-3">
@@ -219,7 +222,7 @@ export default function MenuKasir() {
     <div className="actions"><Link className="button secondary" to="/kasir"><ArrowLeft size={16} aria-hidden="true" />Kembali ke Kasir</Link><Button onClick={() => setEditor({})}>Tambah menu</Button></div>
   </Heading>
     {!menus.value ? <ApiStatus {...menus} label="Memuat menu…" /> : <Panel title="Ketersediaan menu"><DataTable rows={menus.value} columns={[
-      ['Menu', row => <div className="flex min-w-0 items-center gap-3"><MenuPhoto url={row.imageUrl} /><span>{row.name}
+      ['Menu', row => <div className="flex min-w-0 items-center gap-3"><MenuPhoto url={row.imageUrl} /><span><span className="product-name">{row.name}</span>
         {row.options?.filter(option => option.key === drinkTemperature.key).map(option => <small key={option.key}>{option.values.join(' / ')}</small>)}</span></div>],
       ['Kategori', menuCategory], ['Harga', row => money(row.price)],
       ['Status', row => <Badge tone={row.active ? 'green' : 'neutral'}>{row.active ? 'Tersedia' : 'Nonaktif'}</Badge>],

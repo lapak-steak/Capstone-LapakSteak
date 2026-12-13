@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Eye, EyeOff, LockKeyhole, LogIn, User } from 'lucide-react'
+import { Eye, EyeOff, LockKeyhole, LogIn, ShieldCheck, User, Users } from 'lucide-react'
 import { Navigate } from 'react-router-dom'
 import Button from '../components/ui/Button'
 import Modal from '../components/ui/Modal'
@@ -40,17 +40,27 @@ export default function Login() {
         <h1 id="login-title">Masuk</h1>
         <p id="login-intro" className="login-intro">Gunakan akun dari pemilik usaha.</p>
         <form onSubmit={submit} className="form-grid">
-          <label className="field"><span>Nama pengguna</span><span className="login-input"><User size={18} aria-hidden="true" /><input name="username" autoComplete="username" required /></span></label>
-          <label className="field"><span>Kata sandi</span><span className="login-input"><LockKeyhole size={18} aria-hidden="true" /><input name="password" autoComplete="current-password" required type={visible ? 'text' : 'password'} /><button type="button" aria-label={visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'} onClick={() => setVisible(!visible)}>{visible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}</button></span></label>
+          <label className="field"><span>Nama pengguna</span><span className="login-input"><User size={18} aria-hidden="true" /><input name="username" autoComplete="username" placeholder="Masukkan nama pengguna" required /></span></label>
+          <label className="field"><span>Kata sandi</span><span className="login-input"><LockKeyhole size={18} aria-hidden="true" /><input name="password" autoComplete="current-password" placeholder="Masukkan kata sandi" required type={visible ? 'text' : 'password'} /><button type="button" aria-label={visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'} onClick={() => setVisible(!visible)}>{visible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}</button></span></label>
           <label className="login-remember"><input type="checkbox" name="remember" />Ingat saya</label>
           {error && <p className="danger" role="alert">{error}</p>}
           <Button type="submit" loading={pending}>Masuk {!pending && <LogIn size={18} aria-hidden="true" />}</Button>
         </form>
-        <p className="login-help">Butuh bantuan? <button type="button" className="link" aria-haspopup="dialog" onClick={() => setHelpOpen(true)}>Hubungi pemilik usaha</button></p>
+        <p className="login-help">Butuh bantuan? <button type="button" className="link" aria-haspopup="dialog" onClick={() => setHelpOpen(true)}>Bantuan masuk</button></p>
       </section>
     </div>
-    {helpOpen && <Modal title="Bantuan masuk" onClose={() => setHelpOpen(false)}>
-      <p>Minta pemilik usaha membuatkan akun atau membantu mengatur ulang kata sandi.</p>
+    {helpOpen && <Modal title="Bantuan masuk" className="login-help-dialog" onClose={() => setHelpOpen(false)}>
+      <p className="login-help-intro">Belum punya akun atau lupa kata sandi?</p>
+      <dl className="grid gap-3">
+        <div className="login-help-role">
+          <dt><span className="login-help-role-icon"><Users size={18} aria-hidden="true" /></span>Staf</dt>
+          <dd>Minta <strong>pemilik usaha</strong> membuatkan akun atau mengatur ulang kata sandi melalui menu <strong>Pengguna</strong>.</dd>
+        </div>
+        <div className="login-help-role">
+          <dt><span className="login-help-role-icon"><ShieldCheck size={18} aria-hidden="true" /></span>Pemilik Usaha</dt>
+          <dd>Hubungi <strong>administrator sistem</strong> untuk bantuan pemulihan akun.</dd>
+        </div>
+      </dl>
     </Modal>}
   </main>
 }

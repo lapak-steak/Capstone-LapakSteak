@@ -10,6 +10,7 @@ import RecordEditor from '../components/ui/RecordEditor'
 import Confirm from '../components/ui/Confirm'
 import { useApiQuery, useRequestKey } from '../hooks/useApiQuery'
 import { apiError, disableIngredient, getIngredient, recordedTime, saveIngredient } from '../services/inventoryService'
+import { listMenus } from '../services/orderService'
 import ApiStatus from '../components/ui/ApiStatus'
 import { contains, money, number } from '../utils/format'
 
@@ -88,11 +89,18 @@ function IngredientEditor({ create, id, mode }) {
   const [categoryChoice, setCategoryChoice] = useState(null)
   const lock = useRef(false)
   const record = detail.value
+  const edit = mode === 'edit' || create
+  const hasStock = record && (record.stock > 0 || record.activeBatches.length > 0)
+  const menus = useApiQuery(!create && edit && record && !hasStock ? listMenus : null)
+  const unitLockReason = hasStock ? 'Satuan dikunci karena bahan masih memiliki stok.'
+    : menus.value?.some(menu => menu.recipes.some(recipe => recipe.ingredient_id === id)) ? 'Satuan dikunci karena bahan dipakai dalam resep menu.'
+    : menus.error ? 'Satuan dikunci sementara karena resep gagal diperiksa.'
+    : !menus.value ? 'Memeriksa apakah bahan dipakai dalam resep menu…' : ''
+  const unitLocked = Boolean(!create && edit && unitLockReason)
 
   if (!create && detail.status === 404) return <Panel title="Bahan tidak ditemukan"><Link className="button secondary compact" to={back}><ArrowLeft size={16} aria-hidden="true" />Kembali</Link></Panel>
   if (!create && !record) return <ApiStatus {...detail} label="Memuat detail bahan…" />
 
-  const edit = mode === 'edit' || create
   const categories = categoryNames(ingredients.value ?? [], record?.category)
   const category = categoryChoice ?? (record?.category ? categoryPrefix + record.category : '')
   const categoryOptions = [
@@ -101,6 +109,9 @@ function IngredientEditor({ create, id, mode }) {
     { id: newCategoryOption, name: '+ Tambah kategori baru' },
   ]
   const editFields = fields.filter(field => field.key !== 'stock').flatMap(field => {
+    if (field.key === 'unit' && unitLocked) {
+      return [{ ...field, readOnly: true, suggestions: undefined, hint: unitLockReason }]
+    }
     if (field.key !== 'category') return [field]
     const select = { key: field.key, label: field.label, options: categoryOptions, value: category, onChange: event => setCategoryChoice(event.target.value) }
     return category === newCategoryOption
@@ -114,7 +125,7 @@ function IngredientEditor({ create, id, mode }) {
     const categoryName = values.category === newCategoryOption
       ? categories.find(name => name.toLocaleLowerCase('id') === selected.toLocaleLowerCase('id')) ?? selected : selected
     try {
-      await saveIngredient({ ...values, category: categoryName }, id, requestKey)
+      await saveIngredient({ ...values, category: categoryName, unit: unitLocked ? record.unit : values.unit }, id, requestKey)
       reloadStock()
       notify('Bahan baku disimpan.')
       navigate(back)

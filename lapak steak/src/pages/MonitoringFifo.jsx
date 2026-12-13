@@ -1,9 +1,10 @@
 import { useCallback, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { CalendarClock, CircleCheck, TriangleAlert } from 'lucide-react'
 import Button from '../components/ui/Button'
 import Confirm from '../components/ui/Confirm'
 import DataTable from '../components/ui/DataTable'
-import StatCard from '../components/ui/StatCard'
+import KpiCard from '../components/ui/KpiCard'
 import { Badge, Heading, Panel } from '../components/ui/Screen'
 import { useDemo } from '../context/DemoContext.js'
 import { useApiQuery } from '../hooks/useApiQuery'
@@ -34,7 +35,7 @@ export default function MonitoringFifo() {
   const rows = batches.value.map(batch => ({ ...batch, item: items.get(batch.itemId) }))
   const visible = rows.filter(row => !tones.length || tones.includes(row.status.tone))
     .sort(oldestFirst)
-  const count = tone => rows.filter(row => row.status.tone === tone).length + ' batch'
+  const count = tone => rows.filter(row => row.status.tone === tone).length
 
   function changeFilter(value) {
     const next = new URLSearchParams(params)
@@ -68,11 +69,11 @@ export default function MonitoringFifo() {
   }
   return <>
     <Heading title="Pemantauan Usia Simpan Bahan (FIFO)" subtitle="Gunakan batch paling lama terlebih dahulu. Catat batch kedaluwarsa sebagai bahan terbuang." />
-    <div className="grid gap-4 sm:grid-cols-3">
-      <StatCard label="Aman (Hijau)" tone="green" value={count('green')} />
-      <StatCard label="Mendekati Batas (Kuning)" tone="warning" value={count('orange')} />
-      <StatCard label="Kedaluwarsa (Merah)" tone="danger" value={count('danger')} />
-    </div>
+    <section className="summary-kpi-grid" aria-label="Ringkasan usia simpan">
+      <KpiCard label="Aman" tone="success" value={count('green')} unit="batch" icon={CircleCheck} detail="Dalam masa simpan" />
+      <KpiCard label="Mendekati batas simpan" tone="warning" value={count('orange')} unit="batch" icon={CalendarClock} detail="Perlu dipantau" />
+      <KpiCard label="Kedaluwarsa" tone="danger" value={count('danger')} unit="batch" icon={TriangleAlert} detail="Melewati batas simpan" />
+    </section>
     <Panel className="fifo-panel">
       <div className="actions mb-4" role="group" aria-label="Filter status batch">
         {filters.map(([value, label]) => <Button key={value} variant={selected === value ? 'primary' : 'secondary'} aria-pressed={selected === value} onClick={() => changeFilter(value)}>{label}</Button>)}

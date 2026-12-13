@@ -20,6 +20,7 @@ const stockActions = [
 ]
 const typeName = Object.fromEntries(stockActions)
 const alternateUnits = { kg: 'g', liter: 'ml', l: 'ml' }
+const expenseFormat = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0, maximumFractionDigits: 2 })
 const mutationFields = { ingredient_id: 'itemId', qty: 'quantity', input_unit: 'inputUnit', expired_at: 'useBy', received_at: 'date', unit_cost: 'unitCost', notes: 'note' }
 
 export default function CatatStok() {
@@ -52,6 +53,8 @@ function StockRecord({ create, state }) {
   const requestKey = useRequestKey()
   const [chosenItem, setChosenItem] = useState()
   const [chosenUnit, setChosenUnit] = useState('')
+  const [quantity, setQuantity] = useState('')
+  const [unitCost, setUnitCost] = useState('')
   const [error, setError] = useState(null)
 
   if (!ingredients.value) return <ApiStatus {...ingredients} label="Memuat bahan baku…" />
@@ -67,16 +70,23 @@ function StockRecord({ create, state }) {
   const baseUnit = active.find(row => row.id === itemId)?.unit ?? ''
   const alternate = Object.hasOwn(alternateUnits, baseUnit) ? alternateUnits[baseUnit] : ''
   const unit = chosenUnit === alternate && alternate ? alternate : baseUnit
+  const milliUnits = Math.round(Number(quantity) * (unit === baseUnit ? 1000 : 1))
+  const unitCostCents = Math.round(Number(unitCost) * 100)
+  const expense = Math.round(milliUnits * unitCostCents / 1000) / 100
   const clearError = () => setError(null)
   const fields = create ? [
     { key: 'itemId', label: 'Bahan baku', wide: true, value: itemId, onChange: event => { setChosenItem(event.target.value); setChosenUnit(''); clearError() }, options: [{ id: '', name: 'Pilih bahan' }, ...active.map(row => ({ id: row.id, name: row.name + ' · ' + number(row.stock) + ' ' + row.unit }))], required: true },
-    { key: 'quantity', label: unit ? 'Jumlah (' + unit + ')' : 'Jumlah', type: 'number', inputMode: 'decimal', step: 'any', min: .000001, max: 9999999, required: true },
+    { key: 'quantity', label: unit ? 'Jumlah (' + unit + ')' : 'Jumlah', type: 'number', inputMode: 'decimal', step: 'any', min: .000001, max: 9999999, required: true,
+      onChange: event => { setQuantity(event.target.value); clearError() } },
     ...(alternate ? [{ key: 'inputUnit', label: 'Satuan', options: [baseUnit, alternate], value: unit, onChange: event => { setChosenUnit(event.target.value); clearError() } }] : []),
     ...(type === 'masuk' ? [
       { key: 'date', label: 'Tanggal penerimaan (WITA)', type: 'date', max: dateOffset() },
       { key: 'useBy', label: 'Batas simpan (kosongkan untuk otomatis)', type: 'date' },
-      { key: 'unitCost', label: 'Harga per satuan dasar (Rp, opsional)', type: 'number', min: 0, max: 9999999999, step: '0.01',
-        hint: 'Harga di atas Rp0 otomatis dicatat sebagai pengeluaran di Keuangan.' },
+      { key: 'unitCost', label: `Harga per ${baseUnit || 'satuan dasar'} (Rp, opsional)`, type: 'number', min: 0, max: 9999999999, step: '0.01',
+        onChange: event => { setUnitCost(event.target.value); clearError() },
+        hint: <span aria-live="polite">{baseUnit && milliUnits > 0 && Number.isFinite(expense) && expense > 0
+          ? `Estimasi pengeluaran di Keuangan: ${expenseFormat.format(expense)} (${number(milliUnits / 1000)} ${baseUnit} × harga per ${baseUnit}).`
+          : 'Isi harga per satuan dasar untuk mencatat pengeluaran otomatis di Keuangan.'}</span> },
     ] : []),
     { key: 'note', label: 'Catatan (opsional)', multiline: true, maxLength: 500 },
   ] : [

@@ -9,7 +9,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@fontsource-variable/plus-jakarta-sans": "^5.2.0",
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/outfit": "^5.3.1",
+    "@fontsource/bebas-neue": "^5.3.1",
     "axios": "^1.13.0",
     "exceljs": "^4.4.0",
     "lucide-react": "^0.577.0",

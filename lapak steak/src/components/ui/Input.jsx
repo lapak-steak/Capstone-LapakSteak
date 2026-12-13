@@ -9,6 +9,7 @@ export default function Input({ label, options, suggestions, currency, multiline
   const inputId = props.id ?? suggestionId + '-input'
   const Control = options ? 'select' : multiline ? 'textarea' : 'input'
   const Field = revealPassword ? 'div' : 'label'
+  const passwordLabel = typeof label === 'string' ? label.toLowerCase() : 'kata sandi'
   if (currency) {
     const format = value => {
       const digits = String(value ?? '').replace(/\D/g, '')
@@ -26,7 +27,7 @@ export default function Input({ label, options, suggestions, currency, multiline
     {label && (revealPassword ? <label htmlFor={inputId}>{label}</label> : <span>{label}</span>)}
     {revealPassword ? <div className="password-field">
       {control}
-      <button type="button" aria-controls={inputId} aria-label={visible ? 'Sembunyikan kata sandi baru' : 'Tampilkan kata sandi baru'}
+      <button type="button" aria-controls={inputId} aria-label={`${visible ? 'Sembunyikan' : 'Tampilkan'} ${passwordLabel}`}
         disabled={props.disabled} onClick={() => setVisible(value => !value)}>
         {visible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
       </button>

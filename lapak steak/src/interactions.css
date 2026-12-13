@@ -6,23 +6,7 @@
   min-width: 0;
 }
 
-.nav-group a {
-  position: relative;
-  transition: background-color 200ms ease, color 200ms ease, box-shadow 200ms ease;
-}
-
-.nav-icon {
-  transition: transform 200ms ease;
-}
-
-.nav-group a.active .nav-icon {
-  transform: translateX(3px);
-}
-
-.nav-group a.active {
-  background: #ffe4d2;
-  box-shadow: inset 3px 0 var(--primary);
-}
+.nav-group a { transition: background-color 200ms ease, color 200ms ease; }
 
 .button,
 .icon-button,
@@ -46,10 +30,6 @@
 .button-spinner {
   flex: none;
   animation: spinner-turn 800ms linear infinite;
-}
-
-.panel.stat {
-  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
 }
 
 .cashier-option span {
@@ -99,7 +79,6 @@
   animation: toast-entrance 200ms cubic-bezier(.2,.65,.3,1) both;
 }
 
-.stat > strong,
 .chart-entrance,
 .login-card [role="alert"] {
   animation: opacity-entrance 240ms ease both;
@@ -126,15 +105,6 @@
   .button:not(:disabled):hover {
     transform: translateY(-2px);
     box-shadow: 0 5px 12px #63301824;
-  }
-
-  .panel.stat:hover {
-    transform: translateY(-3px);
-    border-color: #e7c7b2;
-    box-shadow: 0 9px 20px #46241018;
-  }
-  .nav-group a:hover .nav-icon {
-    transform: translateX(2px);
   }
 
 }
@@ -179,18 +149,17 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nav-group a, .nav-icon, .button, .icon-button, .profile-logout,
-  .toast-close, .field :is(input, select, textarea), .login-input, .panel.stat, .cashier-option span {
+  .nav-group a, .button, .icon-button, .profile-logout,
+  .toast-close, .field :is(input, select, textarea), .login-input, .cashier-option span {
     transition: none;
   }
 
-  .nav-group a.active .nav-icon, .nav-group a:hover .nav-icon,
-  .button:active:not(:disabled), .button:hover:not(:disabled), .icon-button:active:not(:disabled), .profile-logout:active:not(:disabled), .toast-close:active, .panel.stat:hover {
+  .button:active:not(:disabled), .button:hover:not(:disabled), .icon-button:active:not(:disabled), .profile-logout:active:not(:disabled), .toast-close:active {
     transform: none;
   }
 
   .interactive-dialog[open], .interactive-dialog[open]::backdrop, .scrim, .toast,
-  .stat > strong, .chart-entrance, .login-card [role="alert"],
+  .chart-entrance, .login-card [role="alert"],
   .order-line, .order-quantity, .button-spinner, .skeleton {
     animation: none;
   }

@@ -24,6 +24,19 @@ export function getAuthSession() {
   return storedAuth()?.value.session ?? null
 }
 
+export function updateSessionName(accountId, name) {
+  const saved = storedAuth()
+  if (saved?.value.session.accountId !== accountId) return null
+  const session = { ...saved.value.session, name }
+  saved.storage.setItem(key, JSON.stringify({ ...saved.value, session }))
+  return session
+}
+
+export function clearAuthSession() {
+  sessionStorage.removeItem(key)
+  localStorage.removeItem(key)
+}
+
 export async function authenticatedRequest(config) {
   const saved = storedAuth()
   if (!saved) throw new Error('Sesi berakhir. Silakan masuk kembali.')
@@ -100,7 +113,6 @@ export async function logout() {
   try {
     if (saved) await api.delete('/api/v1/authentications', { data: { refresh_token: saved.value.refreshToken } })
   } finally {
-    sessionStorage.removeItem(key)
-    localStorage.removeItem(key)
+    clearAuthSession()
   }
 }

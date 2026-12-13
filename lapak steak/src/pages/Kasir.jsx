@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
-import { Settings2, Plus, Trash2, CircleX, ArrowLeft, ShoppingBasket, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Settings2, Plus, Trash2, CircleX, ArrowLeft, ShoppingBasket, ChevronDown } from 'lucide-react'
 import { useDemo } from '../context/DemoContext.js'
 import { Badge, Heading, Panel } from '../components/ui/Screen'
 import Button from '../components/ui/Button'
 import Input from '../components/ui/Input'
 import Modal from '../components/ui/Modal'
 import ApiStatus from '../components/ui/ApiStatus'
+import Pagination from '../components/ui/Pagination'
 import MenuPhoto from '../components/ui/MenuPhoto'
 import { useApiQuery, useRequestKey } from '../hooks/useApiQuery'
 import { drinkTemperature, listMenus, listOrders, menuCategory, orderTypes, saveOrder } from '../services/orderService'
@@ -16,14 +17,14 @@ import { contains, money, total } from '../utils/format'
 const initial = { type: orderTypes[0], name: '', note: '' }
 const emptyDraft = { query: '', category: '', lines: [], form: initial }
 const ordersPerPage = 5
-const temperatureLabel = value => ({ Panas: 'Hot', Es: 'Ice', Dingin: 'Ice' })[value] ?? value
+const temperatureLabel = value => ({ Panas: 'Hot', Es: 'Ice', Dingin: 'Ice', Normal: 'Room Temp' })[value] ?? value
 const selectionLabel = (key, value) => key === drinkTemperature.key ? temperatureLabel(value) : value
 
 function MenuRow({ product, onAdd, onChooseOptions }) {
   const hasOptions = Boolean(product.options?.length)
   return <li className="menu-row">
     <MenuPhoto url={product.imageUrl} />
-    <span className="menu-row-text"><strong>{product.name}</strong>
+    <span className="menu-row-text"><strong className="product-name">{product.name}</strong>
       <span className="menu-row-meta">{money(product.price)}{!product.active && <small>Nonaktif</small>}</span>
     </span>
     <Button variant="text" className="menu-add" disabled={!product.active} aria-haspopup={product.active && hasOptions ? 'dialog' : undefined}
@@ -62,9 +63,10 @@ function OrderHistory() {
   const history = useApiQuery(load)
   if (!history.value) return <ApiStatus {...history} label="Memuat riwayat pesanan…" />
   const { rows, total, totalPages } = history.value
-  const start = (page - 1) * ordersPerPage
 
   return <Panel title="Riwayat pesanan">
+    <Pagination page={page} pageCount={totalPages} pageSize={ordersPerPage} rowCount={rows.length}
+      total={total} onPageChange={setPage} label="Halaman riwayat pesanan" itemName="pesanan" />
     {!rows.length && <p className="empty">Belum ada pesanan.</p>}
     <div className="order-history-list" key={page}>
       {rows.map(order => {
@@ -76,7 +78,7 @@ function OrderHistory() {
             </span>
             <span className="order-history-total">
               <strong>{money(order.total)}</strong>
-              <Badge tone={order.receivedAt ? 'green' : 'neutral'}>{order.receivedAt ? 'Diterima' : 'Tersimpan'}</Badge>
+              <Badge tone="green">Tercatat</Badge>
             </span>
             <ChevronDown className="order-history-chevron" size={16} aria-hidden="true" />
           </summary>
@@ -84,11 +86,12 @@ function OrderHistory() {
             <div>
               <strong>Isi pesanan</strong>
               <ul className="grid gap-1 mt-2">{order.items.map((item, index) => <li key={index}>
-                {item.quantity} × {item.name}
+                {item.quantity} × <span className="product-name">{item.name}</span>
                 {!!item.options.length && <small>{item.options.map(([key, value]) => selectionLabel(key, value)).join(' · ')}</small>}
               </li>)}</ul>
             </div>
             <dl className="order-history-info">
+              <div><dt>Dicatat oleh</dt><dd>{order.recordedBy || '—'}</dd></div>
               {order.name && <div><dt>Pemesan</dt><dd>{order.name}</dd></div>}
               {order.note && <div><dt>Catatan</dt><dd>{order.note}</dd></div>}
               {order.receivedAt && <div><dt>Diterima pembeli</dt><dd>{recordedTime(order.receivedAt)}</dd></div>}
@@ -97,11 +100,6 @@ function OrderHistory() {
         </details>
       })}
     </div>
-    {(totalPages > 1 || page > 1) && <nav className="order-history-pagination" aria-label="Halaman riwayat pesanan">
-      <Button variant="secondary" className="table-action-icon" aria-label="Halaman sebelumnya" disabled={page === 1} onClick={() => setPage(page - 1)}><ChevronLeft size={18} aria-hidden="true" /></Button>
-      <small aria-live="polite">{rows.length ? (start + 1) + '–' + (start + rows.length) + ' dari ' + total + ' pesanan' : 'Halaman ' + page}</small>
-      <Button variant="secondary" className="table-action-icon" aria-label="Halaman berikutnya" disabled={page >= totalPages} onClick={() => setPage(page + 1)}><ChevronRight size={18} aria-hidden="true" /></Button>
-    </nav>}
   </Panel>
 }
 
@@ -183,7 +181,7 @@ export default function Kasir() {
     update('lines', previous => next > 0 ? previous.map(row => row.key === key ? { ...row, quantity: next } : row) : previous.filter(row => row.key !== key))
   }
   function reset() {
-    setCashierDraft(previous => ({ ...previous, lines: [], form: initial }))
+    setCashierDraft(previous => ({ ...(previous ?? emptyDraft), lines: [], form: initial }))
     setLeaving([])
   }
   function showOrder() {
@@ -232,7 +230,7 @@ export default function Kasir() {
         </div>
         <form onSubmit={submit} className="form-grid mt-4">
           {!visibleLines.length && <p className="empty">Tambahkan menu untuk memulai pesanan.</p>}
-          {visibleLines.map(line => <section key={line.key} className={`soft order-line ${line.leaving ? 'order-line-leaving' : ''}`} inert={line.leaving || undefined}><strong>{line.name}</strong>
+          {visibleLines.map(line => <section key={line.key} className={`soft order-line ${line.leaving ? 'order-line-leaving' : ''}`} inert={line.leaving || undefined}><strong className="product-name">{line.name}</strong>
             {Object.keys(line.selections).length > 0 && <small>{Object.entries(line.selections).map(([key, value]) => selectionLabel(key, value)).join(' · ')}</small>}
             <div className="heading mt-3">
             <Button variant="danger-outline" className="compact" onClick={() => quantity(line.key, 0)}><Trash2 size={16} aria-hidden="true" />Hapus</Button>
@@ -243,7 +241,7 @@ export default function Kasir() {
           <Input multiline label="Catatan pesanan (opsional)" placeholder="Contoh: tanpa pedas, saus terpisah" maxLength={500} {...field('note')} />
           {unavailable && <p className="danger" role="alert">Hapus menu yang sudah tidak tersedia dari pesanan sebelum menyimpan.</p>}
           <Button type="submit" loading={saving} disabled={!lines.length || !menu.value || unavailable}>Simpan Pesanan</Button>
-          <Button variant="danger-outline" onClick={() => setCancel({})}><CircleX size={16} aria-hidden="true" />Batalkan pesanan</Button>
+          <Button variant="danger-outline" disabled={!lines.length && !form.name && !form.note} onClick={() => setCancel({})}><CircleX size={16} aria-hidden="true" />Batalkan pesanan</Button>
         </form>
       </Panel>
     </div></fieldset>

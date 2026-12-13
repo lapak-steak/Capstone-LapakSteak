@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import Button from './Button'
+import Pagination from './Pagination'
 
 export default function DataTable({ columns, rows, empty = 'Tidak ada data yang sesuai.', pageSize = 6 }) {
   const [page, setPage] = useState(1)
@@ -11,14 +11,8 @@ export default function DataTable({ columns, rows, empty = 'Tidak ada data yang 
   const visibleRows = rows.slice(start, start + pageSize)
 
   return <>
-    {pageCount > 1 && <nav className="heading mb-3 print:hidden" aria-label="Halaman tabel">
-      <small aria-live="polite">Menampilkan {start + 1}–{start + visibleRows.length} dari {rows.length} data</small>
-      <div className="actions">
-        <Button variant="secondary" className="compact" aria-label="Halaman sebelumnya" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>Sebelumnya</Button>
-        <span className="badge neutral" aria-label={'Halaman ' + currentPage + ' dari ' + pageCount}>{currentPage} / {pageCount}</span>
-        <Button variant="secondary" className="compact" aria-label="Halaman berikutnya" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}>Berikutnya</Button>
-      </div>
-    </nav>}
+    <Pagination page={currentPage} pageCount={pageCount} pageSize={pageSize} rowCount={visibleRows.length}
+      total={rows.length} onPageChange={setPage} />
     <div className="table-scroll" role="region" aria-label="Tabel data" tabIndex={0}>
       <table role="table">
         <thead role="rowgroup"><tr role="row">{columns.map(([label]) => <th key={label} scope="col" role="columnheader">{label}</th>)}</tr></thead>

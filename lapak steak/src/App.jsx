@@ -11,7 +11,6 @@ import PrediksiBelanja from './pages/PrediksiBelanja'
 import StokBahanBaku from './pages/StokBahanBaku'
 import Keuangan, { KeuanganEditor } from './pages/Keuangan'
 import AsistenAI from './pages/AsistenAI'
-import AnalitikDS from './pages/AnalitikDS'
 import Pengguna, { PenggunaEditor } from './pages/Pengguna'
 import Bantuan from './pages/Bantuan'
 import MonitoringFifo from './pages/MonitoringFifo'
@@ -40,7 +39,7 @@ export default function App() {
       <Route path="keuangan/pemasukan/:id/:mode?" element={<KeuanganEditor key="income-detail" type="income" />} />
       <Route path="keuangan/:id/:mode?" element={<KeuanganEditor />} />
       <Route path="asisten-ai" element={<AsistenAI />} />
-      <Route path="analitik-ds" element={<AnalitikDS />} />
+      <Route path="analitik-ds" element={<Navigate to="/" replace />} />
       <Route path="pengguna" element={<Pengguna />} />
       <Route path="pengguna/baru" element={<PenggunaEditor create />} />
       <Route path="pengguna/:id" element={<Navigate to="edit" replace />} />

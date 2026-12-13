@@ -54,7 +54,7 @@ export async function listOrders(page, limit, signal) {
   const data = await listPage(transactionsPath, { page, limit }, signal)
   return { ...data, rows: data.rows.map(row => ({
     id: row.id, type: serviceNames[row.service_type], name: row.customer_name, note: row.notes,
-    createdAt: row.created_at, receivedAt: row.received_at, receivedBy: row.received_by,
+    createdAt: row.created_at, recordedBy: row.created_by_name, receivedAt: row.received_at, receivedBy: row.received_by,
     total: Number(row.total_amount),
     items: row.items.map(item => ({
       name: item.menu_name, quantity: item.portions, options: Object.entries(item.selected_options ?? {}),

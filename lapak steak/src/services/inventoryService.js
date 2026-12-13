@@ -122,12 +122,16 @@ export function saveMovement(values, requestKey) {
   return request(mutationsPath, { method: 'post', data, headers: { 'Idempotency-Key': requestKey(data) } })
 }
 
-export async function getDashboard(start, end, signal) {
-  const params = { start_date: start, end_date: end }
-  const [summary, analytics, batches] = await Promise.all([
-    request('/api/v1/dashboard/summary', { params, signal }),
-    request('/api/v1/dashboard/analytics', { params, signal }),
+export async function getDashboard(signal) {
+  const [summary, batches] = await Promise.all([
+    request('/api/v1/dashboard/summary', { signal }),
     listBatches(signal),
   ])
-  return { summary, trends: analytics.daily_trends, batches }
+  return { summary, batches }
+}
+
+export async function getStockTrends(start, end, signal) {
+  const params = { start_date: start, end_date: end }
+  const analytics = await request('/api/v1/dashboard/analytics', { params, signal })
+  return analytics.daily_trends
 }
