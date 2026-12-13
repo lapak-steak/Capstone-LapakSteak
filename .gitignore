@@ -3,7 +3,7 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 data/
-experiment/
+experiment/chroma_gemini_db/
 requirements-benchmark.txt
 .venv/
 venv/
