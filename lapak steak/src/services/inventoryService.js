@@ -122,9 +122,13 @@ export function saveMovement(values, requestKey) {
   return request(mutationsPath, { method: 'post', data, headers: { 'Idempotency-Key': requestKey(data) } })
 }
 
+export function getDashboardSummary(signal, params) {
+  return request('/api/v1/dashboard/summary', { signal, params })
+}
+
 export async function getDashboard(signal) {
   const [summary, batches] = await Promise.all([
-    request('/api/v1/dashboard/summary', { signal }),
+    getDashboardSummary(signal),
     listBatches(signal),
   ])
   return { summary, batches }
