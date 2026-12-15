@@ -1,6 +1,15 @@
 import { request } from './apiData'
+import { getXaiCache, writeXaiCache } from './xaiCache'
+
+export function getCachedShoppingXai(targetDate) {
+  return getXaiCache('shopping', targetDate || 'latest')
+}
 
 export async function getXaiRecap(ingredientId, targetDate, signal, forceRefresh = false) {
+  if (!ingredientId && !forceRefresh) {
+    const cached = getCachedShoppingXai(targetDate)
+    if (cached) return { ...cached, cached: true }
+  }
   const data = await request('/api/v1/ai/xai-recap', {
     method: 'post',
     data: {
@@ -12,7 +21,7 @@ export async function getXaiRecap(ingredientId, targetDate, signal, forceRefresh
     timeout: 40000,
   })
   const explanations = Array.isArray(data.explanations) ? data.explanations : []
-  return {
+  const result = {
     reason: ingredientId
       ? explanations.find(row => row.ingredient_id === ingredientId)?.narrative
       : data.executive_summary,
@@ -27,6 +36,13 @@ export async function getXaiRecap(ingredientId, targetDate, signal, forceRefresh
     guardrailTriggered: Boolean(data.guardrail_triggered),
     guardrailReason: data.guardrail_reason || null,
   }
+  if (!ingredientId) {
+    const resolvedKey = result.targetDate || targetDate || 'latest'
+    writeXaiCache('shopping', resolvedKey, result)
+    if (targetDate && targetDate !== resolvedKey) writeXaiCache('shopping', targetDate, result)
+    if (!targetDate && resolvedKey !== 'latest') writeXaiCache('shopping', 'latest', result)
+  }
+  return result
 }
 
 export async function getLatestPrediction(signal) {
