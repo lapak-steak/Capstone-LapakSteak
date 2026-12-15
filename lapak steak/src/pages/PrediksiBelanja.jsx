@@ -8,20 +8,29 @@ import DataTable from '../components/ui/DataTable'
 import { useApiQuery } from '../hooks/useApiQuery'
 import ApiStatus from '../components/ui/ApiStatus'
 import { apiError, recordedTime } from '../services/inventoryService'
-import { getLatestPrediction, getXaiRecap } from '../services/shoppingService'
+import { getCachedShoppingXai, getLatestPrediction, getXaiRecap } from '../services/shoppingService'
+import { getRefreshCooldownSeconds } from '../services/xaiCache'
 import { dateLabel, money, number, total } from '../utils/format'
 
-function ShoppingXaiPanel({ targetDate }) {
+function ShoppingXaiPanel({ targetDate, stale }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [report, setReport] = useState(null)
+  const [report, setReport] = useState(() => getCachedShoppingXai(targetDate) || getCachedShoppingXai('latest'))
   const lockRef = useRef(false)
   const abortRef = useRef(null)
 
+  useEffect(() => { setReport(getCachedShoppingXai(targetDate) || getCachedShoppingXai('latest')) }, [targetDate])
   useEffect(() => () => abortRef.current?.abort(), [])
 
   async function runRecap(forceRefresh = false) {
     if (lockRef.current) return
+    if (forceRefresh && !stale) {
+      const wait = getRefreshCooldownSeconds('shopping', targetDate || 'latest')
+      if (wait > 0) {
+        setError('Rekap baru saja diperbarui. Tunggu ' + wait + ' detik sebelum memperbarui lagi.')
+        return
+      }
+    }
     lockRef.current = true
     setLoading(true)
     setError('')
@@ -165,7 +174,7 @@ export default function PrediksiBelanja() {
           ['Saran beli', row => <Badge tone="orange">+{number(row.recommended)} {row.unit}</Badge>],
         ]} />
       </Panel>
-      <ShoppingXaiPanel targetDate={prediction.targetDate} />
+      <ShoppingXaiPanel targetDate={prediction.targetDate} stale={prediction.stale} />
     </>}
   </>
 }

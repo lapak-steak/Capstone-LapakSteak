@@ -52,7 +52,11 @@ export function DemoProvider({ children }) {
   async function login(name, password, remember) {
     try { setSession(await auth.login(name, password, remember)); return true }
     catch (error) {
-      notify(error.response?.data?.message || 'Tidak dapat masuk. Pastikan backend berjalan dan alamat API benar.', true)
+      const message = error.response?.data?.message
+        || (error.code === 'ECONNABORTED'
+          ? 'Permintaan masuk terlalu lama (timeout). Silakan coba lagi.'
+          : 'Tidak dapat masuk. Pastikan backend berjalan dan alamat API benar.')
+      notify(message, true)
       return false
     }
   }
