@@ -53,7 +53,7 @@ export const helpTopics = [
         title: 'Buat dan simpan pesanan',
         steps: [
           'Cari menu di Pilih menu atau pilih kategori. Ketuk tombol + pada menu yang dipesan.',
-          'Jika muncul pilihan karbo atau penyajian, pilih yang diminta pelanggan, misalnya Hot atau Ice. Ketuk Tambah ke pesanan.',
+          'Jika muncul pilihan karbo atau penyajian, pilih yang diminta pelanggan, misalnya Panas, Dingin, atau Tanpa Es. Ketuk Tambah ke pesanan.',
           'Buka Pesanan aktif. Di HP, tombol Lihat pesanan membawa kamu ke bagian ini.',
           'Pilih Makan di tempat atau Bungkus. Periksa jumlah dan total, lalu isi nama pemesan atau catatan jika perlu.',
           'Ketuk Simpan Pesanan. Setelah muncul konfirmasi, pilih Selesai.',
@@ -88,7 +88,7 @@ export const helpTopics = [
         steps: [
           'Dari Kasir, buka Atur menu dan ketuk Tambah menu.',
           'Isi Nama menu, pilih Kategori, lalu isi Harga (Rp) minimal Rp1.',
-          'Untuk minuman yang bisa disajikan panas atau dingin, centang Sediakan pilihan Hot dan Ice.',
+          'Untuk minuman yang bisa disajikan panas atau dingin, centang Sediakan pilihan Panas dan Dingin.',
           'Jika perlu, pilih foto JPG, PNG, atau WebP, lalu cek pratinjau. Ketuk Simpan menu.',
           'Lengkapi resep jika menu perlu mengurangi stok saat terjual.',
         ],

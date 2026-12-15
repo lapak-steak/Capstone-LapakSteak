@@ -206,14 +206,14 @@ export default function Keuangan() {
     </Panel>
     <FinanceXaiPanel today={today} />
     {!finance.value ? <ApiStatus {...finance} label="Memuat transaksi keuangan…" /> : <>
-    <section className="summary-kpi-grid" aria-label="Ringkasan keuangan">
+    <section className="summary-kpi-grid finance-kpis" aria-label="Ringkasan keuangan">
       <KpiCard label="Uang masuk" value={finance.value.income} currency tone="success" icon={ArrowDownLeft} />
       <KpiCard label="Uang keluar" value={costs} currency icon={ArrowUpRight} />
       <KpiCard label="Selisih arus kas" value={finance.value.balance} currency tone={finance.value.balance >= 0 ? 'success' : 'danger'}
         icon={Wallet} detail="Pemasukan dikurangi pengeluaran" />
     </section>
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
-      <Panel title="Arus kas harian"><Trend data={trend} formatYAxis={number} series={ [['gross', 'Uang masuk', '#fa7315'], ['costs', 'Uang keluar', '#64748b']] } /></Panel>
+      <Panel title="Arus kas harian"><Trend data={trend} formatYAxis={number} formatTooltip={money} series={ [['gross', 'Uang masuk', '#fa7315'], ['costs', 'Uang keluar', '#64748b']] } /></Panel>
       <Panel title="Uang dipakai untuk">
         {!distribution.length && <p className="empty">Belum ada pengeluaran untuk periode ini.</p>}
         <ul className="grid gap-4">{distribution.map(({ name, amount }) => <li key={name} className="grid gap-2">

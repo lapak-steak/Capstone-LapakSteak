@@ -1,6 +1,8 @@
 import { recordedTime } from '../services/inventoryService'
 import { dateLabel } from './format'
 
+const safeCell = value => typeof value === 'string' && /^[\s\uFEFF]*[=+@-]/u.test(value) ? "'" + value : value
+
 async function exportExcel(name, sheetName, columns, rows) {
   const { default: ExcelJS } = await import('exceljs')
   const workbook = new ExcelJS.Workbook()
@@ -11,8 +13,8 @@ async function exportExcel(name, sheetName, columns, rows) {
   sheet.addRow(columns.map(([label]) => label))
   for (const [date, ...values] of rows) {
     sheet.addRow([
-      /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(date + 'T00:00:00Z') : date,
-      ...values,
+      /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(date + 'T00:00:00Z') : safeCell(date),
+      ...values.map(safeCell),
     ])
   }
   sheet.autoFilter = { from: { row: 1, column: 1 }, to: { row: rows.length + 1, column: columns.length } }
@@ -100,7 +102,7 @@ export async function exportFinanceReport({ start, end, records }) {
   }
 
   function tableRow(values, { numbersFrom = Infinity, fill = 'FFFFFFFF', bold = false } = {}) {
-    const row = sheet.addRow(values)
+    const row = sheet.addRow(values.map(safeCell))
     row.height = 22
     values.forEach((_, index) => {
       const cell = row.getCell(index + 1)
@@ -160,7 +162,9 @@ export async function exportFinanceReport({ start, end, records }) {
   }
   if (!days.size) banner('Belum ada transaksi pada periode ini.', 'empty')
   const lastDayRow = sheet.rowCount
-  const sum = (column, value) => ({ formula: `SUM(${column}${firstDayRow}:${column}${lastDayRow})`, result: value / 100 })
+  const sum = (column, value) => days.size
+    ? { formula: `SUM(${column}${firstDayRow}:${column}${lastDayRow})`, result: value / 100 }
+    : 0
   const totalRow = tableRow(['TOTAL', sum('B', totals.income), sum('C', totals.expense), sum('D', totals.income - totals.expense)],
     { numbersFrom: 2, fill: 'FFF3E4DB', bold: true })
   amounts(totalRow, [2, 3, 4])

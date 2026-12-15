@@ -34,7 +34,7 @@ export default function MonitoringFifo() {
   const items = new Map(ingredients.value.map(item => [item.id, item]))
   const rows = batches.value.map(batch => ({ ...batch, item: items.get(batch.itemId) }))
   const visible = rows.filter(row => !tones.length || tones.includes(row.status.tone))
-    .sort(oldestFirst)
+    .sort((a, b) => Date.parse(a.expiryAt) - Date.parse(b.expiryAt) || oldestFirst(a, b))
   const count = tone => rows.filter(row => row.status.tone === tone).length
 
   function changeFilter(value) {

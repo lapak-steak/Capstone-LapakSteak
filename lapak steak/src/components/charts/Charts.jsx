@@ -1,7 +1,7 @@
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { number } from '../../utils/format'
 
-export function Trend({ data, series, bars = false, formatYAxis }) {
+export function Trend({ data, series, bars = false, formatYAxis, formatTooltip = number }) {
   if (!data.length) return <p className="empty">Belum ada data untuk periode ini.</p>
   const Chart = bars ? BarChart : AreaChart
   const Series = bars ? Bar : Area
@@ -10,7 +10,7 @@ export function Trend({ data, series, bars = false, formatYAxis }) {
       <CartesianGrid stroke="#e8edf5" vertical={false} />
       <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
       <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11 }} tickFormatter={formatYAxis} width={formatYAxis ? 'auto' : undefined} />
-      <Tooltip formatter={value => typeof value === 'number' ? number(value) : value} />{series.length > 1 && <Legend />}
+      <Tooltip formatter={value => typeof value === 'number' ? formatTooltip(value) : value} />{series.length > 1 && <Legend />}
       {series.map(([key, name, color = '#b54700']) => <Series key={key} dataKey={key} name={name} fill={color} fillOpacity={bars ? 1 : .15} stroke={color} type="linear" dot={!bars} isAnimationActive={false} />)}
     </Chart>
   </ResponsiveContainer></div>

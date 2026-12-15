@@ -37,9 +37,17 @@ export function DemoProvider({ children }) {
   useEffect(() => {
     const refresh = event => { if (event.storageArea === localStorage && !auth.getAuthSession()) setSession(null) }
     const expired = () => { setSession(null); notify('Sesi berakhir. Silakan masuk kembali.', true) }
+    const restoreFromCache = event => {
+      if (event.persisted) setSession(auth.getAuthSession())
+    }
     window.addEventListener('storage', refresh)
     window.addEventListener('lapak-steak:session-expired', expired)
-    return () => { window.removeEventListener('storage', refresh); window.removeEventListener('lapak-steak:session-expired', expired) }
+    window.addEventListener('pageshow', restoreFromCache)
+    return () => {
+      window.removeEventListener('storage', refresh)
+      window.removeEventListener('lapak-steak:session-expired', expired)
+      window.removeEventListener('pageshow', restoreFromCache)
+    }
   }, [])
   async function login(name, password, remember) {
     try { setSession(await auth.login(name, password, remember)); return true }

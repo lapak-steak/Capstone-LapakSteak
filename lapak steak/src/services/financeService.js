@@ -1,4 +1,4 @@
-﻿import { createRecord, list, request } from './apiData'
+﻿import { createRecord, findRecord, list, request } from './apiData'
 import { recordedDate } from './inventoryService'
 
 const financePath = '/api/v1/finances'
@@ -28,8 +28,8 @@ export async function getFinances(start, end, signal) {
 }
 
 export async function getFinance(id, type, date, signal) {
-  const row = await list(financePath, { type, start_date: date, end_date: date }, signal, id)
-  return row ? mapRecord(row) : null
+  const row = await findRecord(financePath, id, { type, start_date: date, end_date: date }, signal)
+  return row?.type === type ? mapRecord(row) : null
 }
 
 export function saveFinance(values, type, requestKey) {

@@ -74,7 +74,7 @@ export function PenggunaEditor({ create = false }) {
   const canChangeStatus = record && !(record.role === OWNER && record.active)
   const fields = [
     { key: 'name', label: 'Nama lengkap', required: true, minLength: 2, maxLength: 100 },
-    create ? { key: 'username', label: 'Nama pengguna', required: true, pattern: '[a-zA-Z0-9_.-]{3,50}', title: '3–50 huruf, angka, titik, garis bawah, atau tanda hubung' }
+    create ? { key: 'username', label: 'Nama pengguna', required: true, pattern: '[a-zA-Z0-9_.\\-]{3,50}', title: '3–50 huruf, angka, titik, garis bawah, atau tanda hubung' }
       : { key: 'username', label: 'Nama pengguna', readOnly: true, autoComplete: 'username' },
     { key: 'email', label: 'Email (opsional)', type: 'email', maxLength: 120 },
     { key: 'password', label: create ? 'Kata sandi awal' : 'Kata sandi baru (opsional)', type: 'password', required: create,

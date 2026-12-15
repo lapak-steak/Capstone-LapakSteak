@@ -8,6 +8,9 @@ const serviceNames = { dine_in: 'Makan di tempat', takeaway: 'Bungkus' }
 export const menuCategories = ['Makanan', 'Minuman', 'Add-ons']
 export const orderTypes = Object.keys(serviceTypes)
 export const drinkTemperature = { key: 'temperature', name: 'Penyajian', values: ['Hot', 'Ice'] }
+export const temperatureLabel = value => ({
+  hot: 'Panas', ice: 'Dingin', es: 'Dingin', normal: 'Tanpa Es', 'room temp': 'Tanpa Es',
+})[value.toLowerCase()] ?? value
 export const menuCategory = row => row.category || 'Lainnya'
 
 function mapMenu(row) {

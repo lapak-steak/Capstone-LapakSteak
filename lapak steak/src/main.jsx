@@ -7,5 +7,6 @@ import '@fontsource-variable/outfit'
 import './index.css'
 import './interactions.css'
 import App from './App'
+import ErrorBoundary from './components/ui/ErrorBoundary'
 
-createRoot(document.getElementById('root')).render(<BrowserRouter><App /></BrowserRouter>)
+createRoot(document.getElementById('root')).render(<ErrorBoundary><BrowserRouter><App /></BrowserRouter></ErrorBoundary>)

@@ -19,7 +19,7 @@ export default function Input({ label, options, suggestions, currency, multiline
       onChange: event => { event.target.value = format(event.target.value) } }
   }
   const describedBy = [props['aria-describedby'], hint && hintId, error && errorId].filter(Boolean).join(' ') || undefined
-  const control = <Control {...props} id={revealPassword ? inputId : props.id} type={revealPassword && visible ? 'text' : props.type}
+  const control = <Control {...props} id={inputId} name={props.name ?? inputId} type={revealPassword && visible ? 'text' : props.type}
       list={suggestions ? suggestionId : undefined} aria-invalid={error ? true : props['aria-invalid']} aria-describedby={describedBy}>
       {options?.map(option => <option key={option.id ?? option} value={option.id ?? option}>{option.name ?? option}</option>)}
     </Control>

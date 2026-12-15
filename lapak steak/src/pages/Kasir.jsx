@@ -10,14 +10,13 @@ import ApiStatus from '../components/ui/ApiStatus'
 import Pagination from '../components/ui/Pagination'
 import MenuPhoto from '../components/ui/MenuPhoto'
 import { useApiQuery, useRequestKey } from '../hooks/useApiQuery'
-import { drinkTemperature, listMenus, listOrders, menuCategory, orderTypes, saveOrder } from '../services/orderService'
+import { drinkTemperature, listMenus, listOrders, menuCategory, orderTypes, saveOrder, temperatureLabel } from '../services/orderService'
 import { apiError, recordedTime } from '../services/inventoryService'
 import { contains, money, total } from '../utils/format'
 
 const initial = { type: orderTypes[0], name: '', note: '' }
 const emptyDraft = { query: '', category: '', lines: [], form: initial }
 const ordersPerPage = 5
-const temperatureLabel = value => ({ Panas: 'Hot', Es: 'Ice', Dingin: 'Ice', Normal: 'Room Temp' })[value] ?? value
 const selectionLabel = (key, value) => key === drinkTemperature.key ? temperatureLabel(value) : value
 
 function MenuRow({ product, onAdd, onChooseOptions }) {

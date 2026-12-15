@@ -31,10 +31,10 @@ export default function Login() {
     <div className="login-shell">
       <div className="login-visual">
         <div className="login-brand">
-          <img src="/lapak-steak-logo.png" alt="" />
+          <img src="/lapak-steak-logo.webp" alt="" />
           <div><strong>Lapak Steak</strong><small>Manajemen Stok</small></div>
         </div>
-        <img className="login-dish" src="/login-steak.png" alt="" />
+        <img className="login-dish" src="/login-steak.webp" alt="" />
       </div>
       <section className="login-card" aria-labelledby="login-title" aria-describedby="login-intro">
         <h1 id="login-title">Masuk</h1>

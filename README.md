@@ -22,14 +22,15 @@ npm.cmd run dev -- --host localhost --port 5173 --strictPort
 
 Jika terminal sudah berada di folder `lapak steak`, lewati perintah `cd`. Jalankan backend terlebih dahulu, lalu buka `http://localhost:5173`. Isi `VITE_API_BASE_URL` di `.env.local` jika alamat backend berbeda dari `http://localhost:3000`. Pastikan CORS backend mengizinkan alamat frontend.
 
-### Akun Seed Backend
+### Akun Pengujian
 
-| Peran | Nama pengguna | Kata sandi |
-| --- | --- | --- |
-| Pemilik usaha | `yulia` | `LapakSteak123!` |
-| Karyawan | `budi` | `LapakSteak123!` |
+Minta akun pengujian dari pengelola proyek melalui kanal privat.
 
-Kata sandi seed dapat berbeda jika dikonfigurasi oleh tim backend.
+### Deploy Frontend
+
+Jalankan build dari folder `lapak steak` dan publikasikan output `dist/`.
+Atur `VITE_API_BASE_URL` ke URL HTTPS backend dan izinkan origin frontend di konfigurasi CORS backend.
+File `public/_redirects` dan `public/_headers` ikut disalin ke hasil build untuk host yang mendukung format tersebut.
 
 ## Daftar Script
 

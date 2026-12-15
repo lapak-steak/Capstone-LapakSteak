@@ -1,4 +1,4 @@
-import { list, request } from './apiData'
+import { findRecord, list, listPage, request } from './apiData'
 
 const ingredientsPath = '/api/v1/ingredients'
 const batchesPath = '/api/v1/stocks/batches'
@@ -32,7 +32,10 @@ export function apiError(error) {
 function ingredient(row) {
   return {
     id: row.id, name: row.name, category: row.category ?? '', unit: row.base_unit,
-    stock: Number(row.current_stock), minimum: Number(row.min_stock_threshold),
+    stock: Number(row.usable_stock ?? row.current_stock), minimum: Number(row.min_stock_threshold),
+    lowStock: row.is_low_stock,
+    expiredStock: row.expired_stock == null ? null : Number(row.expired_stock),
+    baseUnitLocked: row.base_unit_locked,
     price: row.default_unit_cost == null ? null : Number(row.default_unit_cost),
     location: row.storage_location ?? '', supplier: row.default_supplier ?? '',
     shelf_life_days: row.shelf_life_days, active: row.is_active,
@@ -91,6 +94,11 @@ export async function listBatches(signal) {
   return (await list(batchesPath, {}, signal)).map(stockBatch)
 }
 
+export async function countExpiredBatches(signal) {
+  const { total } = await listPage(batchesPath, { expiry_status: 'EXPIRED', limit: 1 }, signal)
+  return total
+}
+
 function movement(row) {
   return {
     id: row.id, itemId: row.ingredient_id, name: row.ingredient_name, batchId: row.batch_id,
@@ -104,7 +112,7 @@ export async function listMovements(start, end, signal) {
 }
 
 export async function getMovement(id, date, signal) {
-  const row = await list(mutationsPath, { start_date: date, end_date: date }, signal, id)
+  const row = await findRecord(mutationsPath, id, { start_date: date, end_date: date }, signal)
   return row ? movement(row) : null
 }
 

@@ -23,7 +23,7 @@ const fields = [
   { key: 'name', label: 'Nama bahan baku', required: true, minLength: 2, maxLength: 100, wide: true },
   { key: 'category', label: 'Kategori', maxLength: 50 },
   { key: 'unit', label: 'Satuan', required: true, maxLength: 20, pattern: '[a-zA-Z0-9._\\-]+', placeholder: 'Pilih atau ketik satuan', suggestions: ['kg', 'ons', 'gram', 'liter', 'ml', 'pcs', 'buah', 'butir', 'pack', 'botol'] },
-  { key: 'stock', label: 'Stok saat ini', required: true, type: 'number', min: 0, step: 'any', initial: 0, display: (value, row) => number(value) + ' ' + row.unit },
+  { key: 'stock', label: 'Stok layak pakai', required: true, type: 'number', min: 0, step: 'any', initial: 0, display: (value, row) => number(value) + ' ' + row.unit },
   { key: 'minimum', label: 'Batas aman (sesuai satuan)', required: true, type: 'number', min: 0, max: 9999999, step: 'any', initial: 0, display: (value, row) => number(value) + ' ' + row.unit },
   { key: 'shelf_life_days', label: 'Masa simpan (hari)', required: true, type: 'number', min: 1, max: 3650, step: 1, display: value => value ? value + ' hari' : 'Belum diisi' },
   { key: 'location', label: 'Disimpan di', maxLength: 50, suggestions: ['Freezer', 'Chiller', 'Gudang', 'Dapur'] },
@@ -59,7 +59,7 @@ export default function BahanBaku({ embedded = false }) {
   })
   return <>
     {!embedded && <Heading title="Bahan baku"><Link to="baru" className="button primary min-w-40">Tambah bahan</Link></Heading>}
-    <Panel className="toolbar"><Input type="search" aria-label="Cari bahan" placeholder="Cari nama bahan..." {...change('search')} /><Input aria-label="Kategori" options={['Semua Kategori', ...categoryNames(inventory)]} {...change('category')} /><Input aria-label="Status" options={statusOptions} value={statusFilter} onChange={changeStatus} /></Panel>
+    <Panel className="toolbar ingredient-filters"><Input type="search" aria-label="Cari bahan" placeholder="Cari nama bahan..." {...change('search')} /><Input aria-label="Kategori" options={['Semua Kategori', ...categoryNames(inventory)]} {...change('category')} /><Input aria-label="Status" options={statusOptions} value={statusFilter} onChange={changeStatus} /></Panel>
     <Panel title="Daftar bahan baku"><DataTable key={JSON.stringify([filters.search, filters.category, statusFilter])} rows={rows} columns={[
       ['Nama bahan', row => <strong>{row.name}</strong>],
       ['Sisa / batas aman', row => <><strong className={status(row) === 'Aman' ? 'green' : 'danger'}>{number(row.stock)} {row.unit}</strong><small>Batas {number(row.minimum)} {row.unit}</small></>],
@@ -91,8 +91,10 @@ function IngredientEditor({ create, id, mode }) {
   const record = detail.value
   const edit = mode === 'edit' || create
   const hasStock = record && (record.stock > 0 || record.activeBatches.length > 0)
-  const menus = useApiQuery(!create && edit && record && !hasStock ? listMenus : null)
-  const unitLockReason = hasStock ? 'Satuan dikunci karena bahan masih memiliki stok.'
+  const menus = useApiQuery(!create && edit && record && record.baseUnitLocked == null && !hasStock ? listMenus : null)
+  const unitLockReason = record?.baseUnitLocked === true ? 'Satuan dikunci karena bahan sudah digunakan pada stok atau resep.'
+    : record?.baseUnitLocked === false ? ''
+    : hasStock ? 'Satuan dikunci karena bahan masih memiliki stok.'
     : menus.value?.some(menu => menu.recipes.some(recipe => recipe.ingredient_id === id)) ? 'Satuan dikunci karena bahan dipakai dalam resep menu.'
     : menus.error ? 'Satuan dikunci sementara karena resep gagal diperiksa.'
     : !menus.value ? 'Memeriksa apakah bahan dipakai dalam resep menu…' : ''
@@ -101,6 +103,10 @@ function IngredientEditor({ create, id, mode }) {
   if (!create && detail.status === 404) return <Panel title="Bahan tidak ditemukan"><Link className="button secondary compact" to={back}><ArrowLeft size={16} aria-hidden="true" />Kembali</Link></Panel>
   if (!create && !record) return <ApiStatus {...detail} label="Memuat detail bahan…" />
 
+  const detailFields = record?.expiredStock == null ? fields : [
+    ...fields,
+    { key: 'expiredStock', label: 'Stok kedaluwarsa', display: (value, row) => number(value) + ' ' + row.unit },
+  ]
   const categories = categoryNames(ingredients.value ?? [], record?.category)
   const category = categoryChoice ?? (record?.category ? categoryPrefix + record.category : '')
   const categoryOptions = [
@@ -110,7 +116,7 @@ function IngredientEditor({ create, id, mode }) {
   ]
   const editFields = fields.filter(field => field.key !== 'stock').flatMap(field => {
     if (field.key === 'unit' && unitLocked) {
-      return [{ ...field, readOnly: true, suggestions: undefined, hint: unitLockReason }]
+      return [{ ...field, disabled: true, suggestions: undefined, hint: unitLockReason }]
     }
     if (field.key !== 'category') return [field]
     const select = { key: field.key, label: field.label, options: categoryOptions, value: category, onChange: event => setCategoryChoice(event.target.value) }
@@ -153,7 +159,7 @@ function IngredientEditor({ create, id, mode }) {
   }
 
   return <><RecordEditor title={create ? 'Tambah bahan baku' : edit ? 'Edit bahan baku' : 'Detail bahan baku'} section="Informasi bahan baku" back={back}
-    fields={edit ? editFields : fields} record={record} onSave={edit ? submit : undefined} summary={!edit && statusBadge(record)} submitLabel="Simpan bahan">
+    fields={edit ? editFields : detailFields} record={record} onSave={edit ? submit : undefined} summary={!edit && statusBadge(record)} submitLabel="Simpan bahan">
     <div className="actions mt-5"><Link className="button secondary" to={back + '/' + id + '/edit'}><Pencil size={16} aria-hidden="true" />Ubah</Link>
       {record?.active && <Button variant="danger-button" onClick={() => setConfirm(true)}>Nonaktifkan bahan</Button>}
     </div>

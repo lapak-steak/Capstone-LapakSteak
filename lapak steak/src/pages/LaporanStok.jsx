@@ -53,7 +53,7 @@ export default function LaporanStok() {
   }
 
   return <Panel title="Riwayat dan laporan stok">
-    <div className="toolbar mb-4 print:hidden">
+    <div className="toolbar stock-history-toolbar mb-4 print:hidden">
       <Input label="Cari bahan" type="search" value={search} onChange={event => setSearch(event.target.value)} />
       <Period period={period} />
       <Button variant="secondary" disabled={!rows?.length} loading={exporting} onClick={download}>

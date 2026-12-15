@@ -32,3 +32,14 @@ export async function list(url, params, signal, matchId) {
   } while (page <= pages)
   return matchId ? null : [...entries.values()]
 }
+
+export async function findRecord(url, id, params, signal) {
+  try {
+    return await request(url + '/' + encodeURIComponent(id), { signal })
+  } catch (error) {
+    if (error.response?.status !== 404) throw error
+    // Versi backend sebelum endpoint detail memakai daftar berpaginasi.
+    if (error.response.data?.message?.startsWith('Route GET ')) return list(url, params, signal, id)
+    return null
+  }
+}

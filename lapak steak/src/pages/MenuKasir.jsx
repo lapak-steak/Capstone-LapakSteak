@@ -10,7 +10,7 @@ import Modal from '../components/ui/Modal'
 import ApiStatus from '../components/ui/ApiStatus'
 import MenuPhoto from '../components/ui/MenuPhoto'
 import { useApiQuery, useRequestKey } from '../hooks/useApiQuery'
-import { addMenuItem, drinkTemperature, listMenus, menuCategories, menuCategory, saveMenuRecipes, setMenuAvailability, updateMenuDetails } from '../services/orderService'
+import { addMenuItem, drinkTemperature, listMenus, menuCategories, menuCategory, saveMenuRecipes, setMenuAvailability, temperatureLabel, updateMenuDetails } from '../services/orderService'
 import { apiError } from '../services/inventoryService'
 import { menuImageTypes, uploadMenuImage } from '../services/menuImage'
 import { money } from '../utils/format'
@@ -104,7 +104,7 @@ function MenuEditor({ menu, onClose, onSaved, onStatusSaved }) {
       {!menu && <>
         <Input name="category" label="Kategori" required value={category} onChange={event => setCategory(event.target.value)} options={[{ id: '', name: 'Pilih kategori' }, ...menuCategories]} />
         {category === 'Minuman' && <label className="flex min-h-11 items-center gap-3 font-semibold">
-          <input className="size-5 shrink-0 accent-[var(--primary)]" type="checkbox" name="temperature" />Sediakan pilihan Hot dan Ice
+          <input className="size-5 shrink-0 accent-[var(--primary)]" type="checkbox" name="temperature" />Sediakan pilihan Panas dan Dingin
         </label>}
       </>}
       <Input name="price" label="Harga (Rp)" type="number" inputMode={menu ? 'decimal' : 'numeric'} min={minMenuPrice}
@@ -223,7 +223,7 @@ export default function MenuKasir() {
   </Heading>
     {!menus.value ? <ApiStatus {...menus} label="Memuat menu…" /> : <Panel title="Ketersediaan menu"><DataTable rows={menus.value} columns={[
       ['Menu', row => <div className="flex min-w-0 items-center gap-3"><MenuPhoto url={row.imageUrl} /><span><span className="product-name">{row.name}</span>
-        {row.options?.filter(option => option.key === drinkTemperature.key).map(option => <small key={option.key}>{option.values.join(' / ')}</small>)}</span></div>],
+        {row.options?.filter(option => option.key === drinkTemperature.key).map(option => <small key={option.key}>{option.values.map(temperatureLabel).join(' / ')}</small>)}</span></div>],
       ['Kategori', menuCategory], ['Harga', row => money(row.price)],
       ['Status', row => <Badge tone={row.active ? 'green' : 'neutral'}>{row.active ? 'Tersedia' : 'Nonaktif'}</Badge>],
       ['Resep', row => <Button variant="secondary" onClick={() => setRecipe(row)}>{row.recipes.length ? 'Atur resep' : 'Tambah resep'}</Button>],

@@ -394,6 +394,10 @@ dialog{border:0;background:transparent;margin:auto;width:min(94vw,560px);max-hei
   .kpi-card-icon svg { width: 16px; height: 16px; }
   .kpi-card-arrow { display: none; }
 }
+@container kpi-card (max-width: 210px) {
+  .finance-kpis .kpi-card-metric { flex-wrap: nowrap; gap: 4px; }
+  .finance-kpis .kpi-card-number { font-size: clamp(14px, 13cqi, 27px); }
+}
 @container dashboard (min-width: 330px) {
   .dashboard-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -822,3 +826,16 @@ dialog{border:0;background:transparent;margin:auto;width:min(94vw,560px);max-hei
 }
 .help-contact-copy { flex: 1 1 160px; min-width: 0; }
 .help-contact-copy p { margin-top: 4px; color: var(--muted); }
+
+@media screen and (max-width: 40rem) {
+  .stock-history-toolbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .stock-history-toolbar > :first-child, .stock-history-toolbar > .button { grid-column: 1 / -1; }
+  .stock-history-toolbar > .button { justify-self: start; }
+  .stock-history-toolbar input[type="date"] { display: block; min-width: 0; max-width: 100%; }
+  .stock-history-toolbar input[type="date"]::-webkit-date-and-time-value { text-align: start; }
+  .ingredient-filters { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+}

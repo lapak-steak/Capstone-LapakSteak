@@ -63,7 +63,10 @@ function DashboardAnalytics({ days, onPeriodChange, start, today, summary, error
       <div id="dashboard-analytics-details" className="dashboard-analytics-details" hidden={!expanded}>
         <dl className="dashboard-analytics-metrics">
           <div><dt>Transaksi kasir</dt><dd>{transactions == null ? '—' : number(transactions)}</dd></div>
-          <div><dt>Persentase bahan terbuang</dt><dd>{wasteRate == null ? '—' : number(wasteRate) + '%'}</dd></div>
+          <div>
+            <dt>{summary.waste_rate_basis === 'value_rp' ? 'Persentase bahan terbuang (nilai Rp)' : 'Persentase bahan terbuang'}</dt>
+            <dd>{wasteRate == null ? '—' : number(wasteRate) + '%'}</dd>
+          </div>
         </dl>
         <h3>Menu terlaris</h3>
         {topMenus?.length ? <ol className="dashboard-top-menus">
@@ -131,7 +134,7 @@ export default function Dashboard() {
   const activities = summary?.recent_activities ?? []
   const visibleActivities = showAllActivities ? activities : activities.slice(0, activityPreviewCount)
   const items = new Map(ingredients.value?.map(row => [row.id, row]))
-  const low = [...items.values()].filter(row => row.active && row.stock < row.minimum)
+  const low = [...items.values()].filter(row => row.active && (row.lowStock ?? row.stock < row.minimum))
   const attention = dashboard.value?.batches.filter(batch => batch.status.tone !== 'green')
     .sort((a, b) => a.expiryAt.localeCompare(b.expiryAt)) ?? []
   const stockSafe = summary?.low_stock_count === 0

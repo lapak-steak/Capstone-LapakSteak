@@ -12,7 +12,7 @@ function SidebarLink({ path, label, icon: Icon, compact, onNavigate }) {
 export default function Sidebar({ open, compact, onClose, onNavigate, onLogout, session }) {
   return <aside id="main-navigation" className={`sidebar ${open ? 'open' : ''}`} aria-label="Navigasi" inert={!open || undefined}>
     <div className="brand">
-      <img src="/lapak-steak-logo.png" alt={compact ? 'Lapak Steak' : ''} />
+      <img src="/lapak-steak-logo.webp" alt={compact ? 'Lapak Steak' : ''} />
       <div className="brand-copy">
         <strong className="brand-name">Lapak Steak</strong>
         <small className="brand-caption">Sistem Kasir &amp; Stok</small>
