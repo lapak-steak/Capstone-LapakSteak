@@ -1,5 +1,6 @@
 import { api } from './api'
 import { OWNER, EMPLOYEE } from './access'
+import { clearXaiCache } from './xaiCache'
 
 const key = 'lapak-steak:backend-auth'
 
@@ -35,6 +36,7 @@ export function updateSessionName(accountId, name) {
 export function clearAuthSession() {
   sessionStorage.removeItem(key)
   localStorage.removeItem(key)
+  clearXaiCache()
 }
 
 export async function authenticatedRequest(config) {

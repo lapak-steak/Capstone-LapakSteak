@@ -12,7 +12,8 @@ import RecordEditor from '../components/ui/RecordEditor'
 import ApiStatus from '../components/ui/ApiStatus'
 import { Trend } from '../components/charts/Charts'
 import { useApiQuery, useRequestKey } from '../hooks/useApiQuery'
-import { expenseCategories, getFinance, getFinances, getFinanceXaiRecap, incomeCategories, receiptMethods, saveFinance } from '../services/financeService'
+import { expenseCategories, getCachedFinanceXai, getFinance, getFinances, getFinanceXaiRecap, incomeCategories, receiptMethods, saveFinance } from '../services/financeService'
+import { getRefreshCooldownSeconds, getXaiCache, writeXaiCache } from '../services/xaiCache'
 import { apiError, dateOffset } from '../services/inventoryService'
 import { contains, dateLabel, money, number, total } from '../utils/format'
 import { exportFinanceReport } from '../utils/exportReport'
@@ -31,19 +32,42 @@ function periodStart(preset, today) {
   return today.slice(0, 7) + '-01'
 }
 
-function FinanceXaiPanel({ today }) {
-  const [targetDate, setTargetDate] = useState(today)
+function FinanceXaiPanel({ today, latestRecordDate }) {
+  const [targetDate, setTargetDate] = useState(() => {
+    const saved = getXaiCache('meta', 'finance-date')
+    return saved && saved <= today ? saved : (latestRecordDate && latestRecordDate <= today ? latestRecordDate : today)
+  })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [report, setReport] = useState(null)
+  const [report, setReport] = useState(() => getCachedFinanceXai(targetDate))
   const lockRef = useRef(false)
   const abortRef = useRef(null)
 
   useEffect(() => () => abortRef.current?.abort(), [])
+  useEffect(() => {
+    if (!getXaiCache('meta', 'finance-date') && latestRecordDate && latestRecordDate < today && targetDate === today) {
+      setTargetDate(latestRecordDate)
+      setReport(getCachedFinanceXai(latestRecordDate))
+    }
+  }, [latestRecordDate, today, targetDate])
+
+  function handleDateChange(nextDate) {
+    setTargetDate(nextDate)
+    writeXaiCache('meta', 'finance-date', nextDate)
+    setError('')
+    setReport(getCachedFinanceXai(nextDate))
+  }
 
   async function runAnalysis(forceRefresh = false) {
     if (lockRef.current) return
     const selected = targetDate && targetDate <= today ? targetDate : today
+    if (forceRefresh) {
+      const wait = getRefreshCooldownSeconds('finance', selected)
+      if (wait > 0) {
+        setError('Analisis baru saja diperbarui. Tunggu ' + wait + ' detik sebelum memperbarui lagi.')
+        return
+      }
+    }
     lockRef.current = true
     setLoading(true)
     setError('')
@@ -65,7 +89,7 @@ function FinanceXaiPanel({ today }) {
 
   const isDefisit = Boolean(report?.headline?.toLowerCase().includes('defisit'))
   const isSurplus = Boolean(report?.headline?.toLowerCase().includes('surplus'))
-  const netMatch = report?.headline?.match(/-?Rp\d+(?:\.\d{3})*(?:,\d+)?/)?.[0]
+  const netMatch = report?.headline?.match(/-?Rp\s?\d+(?:\.\d{3})*(?:,\d+)?/)?.[0]
   const netDisplay = netMatch
     ? (isSurplus && !netMatch.startsWith('-') ? '+ ' + netMatch : netMatch)
     : null
@@ -88,8 +112,8 @@ function FinanceXaiPanel({ today }) {
         <small>Ringkasan otomatis kondisi kas harian (WITA)</small>
       </div>
       <div className="actions">
-        <Input className="w-auto" aria-label="Tanggal analisis (WITA)" type="date" max={today} value={targetDate} onChange={event => setTargetDate(event.target.value)} />
-        <Button loading={loading} onClick={() => runAnalysis(false)}><Sparkles size={16} aria-hidden="true" />Analisis XAI Harian</Button>
+        <Input className="w-auto" aria-label="Tanggal analisis (WITA)" type="date" max={today} value={targetDate} onChange={event => handleDateChange(event.target.value)} />
+        <Button loading={loading} onClick={() => runAnalysis(false)}><Sparkles size={16} aria-hidden="true" />Analisis Hari Ini</Button>
         {report && <Button variant="secondary" disabled={loading} onClick={() => runAnalysis(true)}><RefreshCw size={16} aria-hidden="true" />Perbarui</Button>}
       </div>
     </div>
@@ -112,7 +136,7 @@ function FinanceXaiPanel({ today }) {
       <div className={`flex flex-wrap items-center justify-between gap-4 rounded-xl border p-4 ${heroBoxClass}`}>
         <div className="grid gap-1 max-w-2xl">
           <span className={`text-[11px] font-bold tracking-wide uppercase ${isDefisit ? 'danger' : isSurplus ? 'green' : ''}`}>
-            Kondisi Kas Hari Ini{isSurplus ? ': Surplus' : isDefisit ? ': Defisit' : ''}
+            Kondisi Kas {report.target_date && report.target_date !== today ? dateLabel(report.target_date) : 'Hari Ini'}{isSurplus ? ': Surplus' : isDefisit ? ': Defisit' : ''}
           </span>
           <h3 className="text-[17px] font-bold">{report.headline}</h3>
           <p>{report.staff_report_summary}</p>
@@ -159,6 +183,7 @@ export default function Keuangan() {
   const load = useCallback(signal => getFinances(start, end, signal), [start, end])
   const finance = useApiQuery(load)
   const records = finance.value?.records ?? []
+  const latestRecordDate = records.reduce((max, row) => (row.date && row.date > max ? row.date : max), '')
   const expenses = records.filter(row => row.type === 'expense')
   const incomes = records.filter(row => row.type === 'income')
   const costs = finance.value?.expense ?? 0
@@ -204,7 +229,7 @@ export default function Keuangan() {
       </div>
       {isCustom && <div className="toolbar"><Period period={custom} /></div>}
     </Panel>
-    <FinanceXaiPanel today={today} />
+    <FinanceXaiPanel today={today} latestRecordDate={latestRecordDate} />
     {!finance.value ? <ApiStatus {...finance} label="Memuat transaksi keuangan…" /> : <>
     <section className="summary-kpi-grid" aria-label="Ringkasan keuangan">
       <KpiCard label="Uang masuk" value={finance.value.income} currency tone="success" icon={ArrowDownLeft} />
