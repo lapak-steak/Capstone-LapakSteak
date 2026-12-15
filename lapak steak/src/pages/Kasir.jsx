@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
 import { Settings2, Plus, Trash2, CircleX, ArrowLeft, ShoppingBasket, ChevronDown } from 'lucide-react'
 import { useDemo } from '../context/DemoContext.js'
-import { Badge, Heading, Panel } from '../components/ui/Screen'
+import { Badge, Heading, ListHeading, Panel } from '../components/ui/Screen'
 import Button from '../components/ui/Button'
 import Input from '../components/ui/Input'
 import Modal from '../components/ui/Modal'
@@ -61,11 +61,10 @@ function OrderHistory() {
   const load = useCallback(signal => listOrders(page, ordersPerPage, signal), [page])
   const history = useApiQuery(load)
   if (!history.value) return <ApiStatus {...history} label="Memuat riwayat pesanan…" />
-  const { rows, total, totalPages } = history.value
+  const { rows, totalPages } = history.value
 
-  return <Panel title="Riwayat pesanan">
-    <Pagination page={page} pageCount={totalPages} pageSize={ordersPerPage} rowCount={rows.length}
-      total={total} onPageChange={setPage} label="Halaman riwayat pesanan" itemName="pesanan" />
+  return <Panel>
+    <Pagination page={page} pageCount={totalPages} onPageChange={setPage} title="Riwayat pesanan" />
     {!rows.length && <p className="empty">Belum ada pesanan.</p>}
     <div className="order-history-list" key={page}>
       {rows.map(order => {
@@ -212,7 +211,8 @@ export default function Kasir() {
       <Link className="button primary compact" to="menu"><Settings2 size={16} aria-hidden="true" />Atur menu</Link>
     </Heading>
     <fieldset disabled={saving} className="cashier-container"><div className="cashier-layout">
-      <Panel title="Pilih menu" className="cashier-menu-panel">
+      <Panel className="cashier-menu-panel">
+        <ListHeading title="Pilih menu" />
         <Input aria-label="Cari menu" placeholder="Cari menu..." value={query} onChange={event => update('query', event.target.value)} type="search" />
         <div className="actions menu-filters" role="group" aria-label="Kategori menu">{['', ...categories].map(value => <Button key={value}
           variant={activeCategory === value ? 'primary' : 'secondary'} onClick={() => update('category', value)} aria-pressed={activeCategory === value}>{value || 'Semua'}</Button>)}</div>

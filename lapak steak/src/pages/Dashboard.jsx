@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { CalendarClock, ChevronDown, Eye, Package, ShoppingBag, ShoppingCart, Trash2, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useDemo } from '../context/DemoContext.js'
-import { Heading, Panel, Badge } from '../components/ui/Screen'
+import { Heading, ListHeading, Panel, Badge } from '../components/ui/Screen'
 import Button from '../components/ui/Button'
 import DataTable from '../components/ui/DataTable'
 import Input from '../components/ui/Input'
@@ -137,6 +137,7 @@ export default function Dashboard() {
   const low = [...items.values()].filter(row => row.active && (row.lowStock ?? row.stock < row.minimum))
   const attention = dashboard.value?.batches.filter(batch => batch.status.tone !== 'green')
     .sort((a, b) => a.expiryAt.localeCompare(b.expiryAt)) ?? []
+  const visibleAttention = attention.slice(0, 4)
   const stockSafe = summary?.low_stock_count === 0
   const stockMetrics = [
     { label: 'Bahan aktif', value: summary?.total_active_ingredients, unit: 'bahan', icon: Package,
@@ -163,8 +164,9 @@ export default function Dashboard() {
       : !ingredients.value ? <ApiStatus {...ingredients} label="Memuat bahan baku…" /> : <>
       <div className="dashboard-grid">
         <Panel>
-          <div className="heading mb-4"><h2>Stok perlu ditambah</h2><Link className="button secondary compact" to="/rencana-belanja"><ShoppingCart size={16} aria-hidden="true" />Lihat prediksi belanja</Link></div>
-          <DataTable rows={low} empty="Semua stok berada di batas aman." columns={[
+          <DataTable title="Stok perlu ditambah" rows={low}
+            actions={<Link className="button secondary compact" to="/rencana-belanja"><ShoppingCart size={16} aria-hidden="true" />Lihat prediksi belanja</Link>}
+            empty="Semua stok berada di batas aman." columns={[
             ['Bahan baku', row => <strong>{row.name}</strong>],
             ['Sisa stok', row => number(row.stock) + ' ' + row.unit],
             ['Batas aman', row => number(row.minimum) + ' ' + row.unit],
@@ -172,21 +174,22 @@ export default function Dashboard() {
           ]} />
         </Panel>
         <Panel>
-          <div className="heading mb-4"><h2>Perlu cek usia simpan</h2><Link className="button secondary compact" to="/fifo"><Eye size={16} aria-hidden="true" />Lihat batch</Link></div>
-          {attention.length ? <ul className="dashboard-batches">{attention.slice(0, 4).map(batch => <li key={batch.id}>
+          <ListHeading title="Perlu cek usia simpan">
+            <Link className="button secondary compact" to="/fifo"><Eye size={16} aria-hidden="true" />Lihat batch</Link>
+          </ListHeading>
+          {visibleAttention.length ? <ul className="dashboard-batches">{visibleAttention.map(batch => <li key={batch.id}>
             <div><strong>{batch.name}</strong><small>{dateLabel(batch.useBy)} · {number(batch.remaining)} {batch.unit}</small></div>
             <Badge tone={batch.status.tone}>{batch.status.tone === 'danger' ? 'Kedaluwarsa' : 'Mendekati batas'}</Badge>
           </li>)}</ul> : <p className="empty">Tidak ada batch yang mendekati atau melewati batas simpan.</p>}
         </Panel>
       </div>
       <Panel>
-        <div className="heading mb-4">
-          <h2>Aktivitas terbaru</h2>
+        <ListHeading title="Aktivitas terbaru">
           {activities.length > activityPreviewCount && <Button variant="secondary" className="compact" aria-controls="recent-activities"
             aria-expanded={showAllActivities} onClick={() => setShowAllActivities(value => !value)}>
             {showAllActivities ? 'Lihat lebih sedikit' : 'Lihat lainnya'}
           </Button>}
-        </div>
+        </ListHeading>
         {activities.length ? <ul id="recent-activities" className="dashboard-batches">{visibleActivities.map((row, index) => <li key={row.created_at + index}>
           <div><strong>{row.summary}</strong><small>{[row.actor_name, recordedTime(row.created_at)].filter(Boolean).join(' · ')}</small></div>
         </li>)}</ul> : <p className="empty">Belum ada aktivitas.</p>}

@@ -15,3 +15,13 @@ export function Panel({ title, children, className = '' }) {
 export function Badge({ children, tone = 'orange' }) {
   return <span className={`badge ${tone}`}>{children}</span>
 }
+
+export function ListHeading({ title, count, children }) {
+  return <div className="heading mb-3">
+    <div className="heading-title">
+      <h2>{title}</h2>
+      {count != null && <span role="status"><Badge>{count}</Badge></span>}
+    </div>
+    {children}
+  </div>
+}

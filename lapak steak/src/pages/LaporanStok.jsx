@@ -52,21 +52,24 @@ export default function LaporanStok() {
     }
   }
 
-  return <Panel title="Riwayat dan laporan stok">
-    <div className="toolbar stock-history-toolbar mb-4 print:hidden">
-      <Input label="Cari bahan" type="search" value={search} onChange={event => setSearch(event.target.value)} />
-      <Period period={period} />
-      <Button variant="secondary" disabled={!rows?.length} loading={exporting} onClick={download}>
-        <Download size={16} aria-hidden="true" />Unduh Excel
-      </Button>
-    </div>
-    {matches && <div className="stock-movement-filters mb-4 print:hidden" role="group" aria-label="Filter jenis mutasi">
-      {filters.map(([id, { name, tone }]) => <Button key={id} variant="secondary" className={'stock-movement-filter ' + tone}
-        aria-pressed={type === id} onClick={() => setType(id)}>
-        {name}<span>{id ? matches.filter(row => row.type === id).length : matches.length}</span>
-      </Button>)}
-    </div>}
-    {rows ? <DataTable key={JSON.stringify([search, type, period.start, period.end])} rows={rows} columns={columns} empty="Tidak ada mutasi stok untuk filter ini." />
-      : <ApiStatus {...history} label="Memuat riwayat stok…" />}
+  return <Panel>
+    <DataTable title="Riwayat dan laporan stok"
+      resetKey={JSON.stringify([search, type, period.start, period.end])}
+      rows={rows} columns={columns} empty="Tidak ada mutasi stok untuk filter ini."
+      loading={<ApiStatus {...history} label="Memuat riwayat stok…" />}>
+      <div className="toolbar stock-history-toolbar mb-4 print:hidden">
+        <Input label="Cari bahan" type="search" value={search} onChange={event => setSearch(event.target.value)} />
+        <Period period={period} />
+        <Button variant="secondary" disabled={!rows?.length} loading={exporting} onClick={download}>
+          <Download size={16} aria-hidden="true" />Unduh Excel
+        </Button>
+      </div>
+      {matches && <div className="stock-movement-filters mb-4 print:hidden" role="group" aria-label="Filter jenis mutasi">
+        {filters.map(([id, { name, tone }]) => <Button key={id} variant="secondary" className={'stock-movement-filter ' + tone}
+          aria-pressed={type === id} onClick={() => setType(id)}>
+          {name}<span>{id ? matches.filter(row => row.type === id).length : matches.length}</span>
+        </Button>)}
+      </div>}
+    </DataTable>
   </Panel>
 }

@@ -1,4 +1,4 @@
-import { Download, Eye, ArrowLeft, ArrowDownLeft, ArrowUpRight, Wallet, Sparkles, RefreshCw, Info } from 'lucide-react'
+import { Download, Eye, ArrowLeft, ArrowDownLeft, ArrowUpRight, CalendarDays, Wallet, Sparkles, RefreshCw, Info } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useDemo } from '../context/DemoContext.js'
@@ -75,27 +75,29 @@ function FinanceXaiPanel({ today }) {
       ? 'border-[#cbe9d7] bg-[#f2fbf6]'
       : 'border-[var(--line)] bg-[#f8f9fb]'
 
-  return <Panel className="grid gap-4">
-    <div className="heading">
-      <div>
-        <div className="actions">
-          <h2>Analisis XAI Harian</h2>
-          {report && <Badge tone={report.source === 'statistical_fallback' ? 'orange' : 'green'}>
-            {report.source === 'statistical_fallback' ? 'Estimasi statistik' : 'Ringkasan AI'}
-          </Badge>}
-          {report?.cached && <Badge tone="neutral">Tersimpan</Badge>}
+  return <Panel className="grid gap-4 finance-analysis">
+    <div className="heading finance-analysis-header">
+      <div className="finance-control-title">
+        <span className="finance-control-icon"><Sparkles size={18} aria-hidden="true" /></span>
+        <div>
+          <div className="actions">
+            <h2>Analisis XAI Harian</h2>
+            {report && <Badge tone={report.source === 'statistical_fallback' ? 'orange' : 'green'}>
+              {report.source === 'statistical_fallback' ? 'Estimasi statistik' : 'Ringkasan AI'}
+            </Badge>}
+            {report?.cached && <Badge tone="neutral">Tersimpan</Badge>}
+          </div>
+          <small>Ringkasan kas dan perbandingan 7 hari (WITA)</small>
         </div>
-        <small>Ringkasan otomatis kondisi kas harian (WITA)</small>
       </div>
-      <div className="actions">
-        <Input className="w-auto" aria-label="Tanggal analisis (WITA)" type="date" max={today} value={targetDate} onChange={event => setTargetDate(event.target.value)} />
-        <Button loading={loading} onClick={() => runAnalysis(false)}><Sparkles size={16} aria-hidden="true" />Analisis XAI Harian</Button>
+      <div className="actions finance-analysis-actions">
+        <Input label="Tanggal analisis" aria-label="Tanggal analisis (WITA)" type="date" max={today} value={targetDate} onChange={event => setTargetDate(event.target.value)} />
+        <Button loading={loading} onClick={() => runAnalysis(false)}>Analisis XAI Harian</Button>
         {report && <Button variant="secondary" disabled={loading} onClick={() => runAnalysis(true)}><RefreshCw size={16} aria-hidden="true" />Perbarui</Button>}
       </div>
     </div>
 
     {error && <p className="danger" role="alert">{error}</p>}
-    {!report && !error && !loading && <p>Tekan tombol Analisis XAI Harian untuk melihat ringkasan pemasukan, pengeluaran, dan perbandingan 7 hari terakhir.</p>}
 
     {report && <div className="grid gap-4" aria-live="polite">
       {(report.data_status === 'empty' || report.data_status === 'sparse' || report.guardrail_triggered) && <div className="flex items-center gap-2 rounded-lg border border-[#f2d4ba] bg-[#fff7ef] px-3.5 py-2.5 text-[13px]">
@@ -194,15 +196,21 @@ export default function Keuangan() {
         <Link className="button secondary" to="baru">Catat pengeluaran</Link>
       </div>
     </Heading>
-    <Panel className="grid gap-4">
-      <div className="heading">
-        <div><strong>Periode laporan</strong><small>{start ? dateLabel(start) : 'Awal'} – {end ? dateLabel(end) : 'Sekarang'}</small></div>
-        <div className="actions">
-          {periods.map(value => <Button key={value} variant={preset === value ? 'primary' : 'secondary'} aria-pressed={preset === value} onClick={() => setPreset(value)}>{value}</Button>)}
-          <Button variant="secondary" loading={exporting} disabled={!finance.value} onClick={exportReport}><Download size={16} aria-hidden="true" />Unduh Excel</Button>
+    <Panel className="finance-period">
+      <div className="finance-control-title">
+        <span className="finance-control-icon"><CalendarDays size={18} aria-hidden="true" /></span>
+        <div>
+          <h2>Periode laporan</h2>
+          <small>{start ? dateLabel(start) : 'Awal'} – {end ? dateLabel(end) : 'Sekarang'}</small>
         </div>
       </div>
-      {isCustom && <div className="toolbar"><Period period={custom} /></div>}
+      <div className="finance-period-presets" role="group" aria-label="Pilihan periode laporan">
+        {periods.map(value => <Button key={value} variant={preset === value ? 'primary' : 'secondary'} aria-pressed={preset === value} onClick={() => setPreset(value)}>{value}</Button>)}
+      </div>
+      <Button className="finance-period-download" variant="secondary" loading={exporting} disabled={!finance.value} onClick={exportReport}>
+        <Download size={16} aria-hidden="true" />Unduh Excel
+      </Button>
+      {isCustom && <div className="finance-period-range"><Period period={custom} /></div>}
     </Panel>
     <FinanceXaiPanel today={today} />
     {!finance.value ? <ApiStatus {...finance} label="Memuat transaksi keuangan…" /> : <>
@@ -222,16 +230,18 @@ export default function Keuangan() {
         </li>)}</ul>
       </Panel>
     </div>
-    <Panel title="Transaksi keuangan terkini">
-      <div className="actions mb-4">{['', ...categories].map(value => <Button key={value} variant={category === value ? 'primary' : 'secondary'} aria-pressed={category === value} onClick={() => setCategory(value)}>{value || 'Semua'}</Button>)}</div>
-      <Input className="mb-4" type="search" aria-label="Cari transaksi" placeholder="Cari transaksi..." value={query} onChange={event => setQuery(event.target.value)} />
-      <DataTable key={JSON.stringify([preset, start, end, category, query])} rows={transactions} pageSize={5} columns={[
+    <Panel>
+      <DataTable title="Transaksi keuangan terkini"
+        resetKey={JSON.stringify([preset, start, end, category, query])} rows={transactions} pageSize={5} columns={[
         ['Tanggal', row => dateLabel(row.date)], ['Aktivitas / rincian', row => <><strong>{row.name}</strong>{row.origin && <small>{row.origin}</small>}</>],
         ['Kategori / metode', row => <>{row.category}{row.method && <small>{row.method}</small>}</>],
         ['Jumlah uang', row => <strong className={row.type === 'income' ? 'green' : 'danger'}>{row.type === 'income' ? '+' : '−'} {money(row.amount)}</strong>],
         ['Jenis', row => <Badge tone={row.type === 'income' ? 'green' : 'orange'}>{transactionLabel[row.type]}</Badge>],
         ['Dokumen', row => <Link className="button table-action-icon table-action-detail" to={(row.type === 'income' ? 'pemasukan/' : '') + row.id} state={{ date: row.date }} aria-label={'Detail ' + row.name} title="Detail"><Eye size={16} aria-hidden="true" /></Link>],
-      ]} />
+      ]}>
+        <div className="actions mb-4" role="group" aria-label="Kategori transaksi">{['', ...categories].map(value => <Button key={value} variant={category === value ? 'primary' : 'secondary'} aria-pressed={category === value} onClick={() => setCategory(value)}>{value || 'Semua'}</Button>)}</div>
+        <Input className="mb-4" type="search" aria-label="Cari transaksi" placeholder="Cari transaksi..." value={query} onChange={event => setQuery(event.target.value)} />
+      </DataTable>
     </Panel>
     </>}
   </>

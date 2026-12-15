@@ -8,7 +8,6 @@ import { helpTopics } from '../data/mockHelp'
 import { useDemo } from '../context/DemoContext.js'
 import { canOpen, OWNER } from '../services/access'
 import { contains } from '../utils/format'
-import WhatsAppContact from '../components/ui/WhatsAppContact'
 import { navigation } from '../routes/navigation'
 
 const helpIcons = new Map(navigation.flatMap(([, links]) => links.map(([path, , Icon]) => [path, Icon])))
@@ -62,7 +61,6 @@ export default function Bantuan() {
         <h2>Butuh bantuan akun?</h2>
         <p>{isOwner ? 'Hubungi administrator sistem untuk bantuan pemulihan akun.' : 'Hubungi pemilik usaha untuk bantuan akun atau akses.'}</p>
       </div>
-      {!isOwner && <WhatsAppContact />}
     </Panel>
     {opened && <Modal title={opened.guide.title} onClose={() => setOpened(null)}>
       <ol className="ml-5 grid list-decimal gap-3">{opened.guide.steps.map(step => <li key={step}>{step}</li>)}</ol>

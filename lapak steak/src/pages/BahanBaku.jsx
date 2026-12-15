@@ -60,7 +60,8 @@ export default function BahanBaku({ embedded = false }) {
   return <>
     {!embedded && <Heading title="Bahan baku"><Link to="baru" className="button primary min-w-40">Tambah bahan</Link></Heading>}
     <Panel className="toolbar ingredient-filters"><Input type="search" aria-label="Cari bahan" placeholder="Cari nama bahan..." {...change('search')} /><Input aria-label="Kategori" options={['Semua Kategori', ...categoryNames(inventory)]} {...change('category')} /><Input aria-label="Status" options={statusOptions} value={statusFilter} onChange={changeStatus} /></Panel>
-    <Panel title="Daftar bahan baku"><DataTable key={JSON.stringify([filters.search, filters.category, statusFilter])} rows={rows} columns={[
+    <Panel><DataTable title="Daftar bahan baku"
+      resetKey={JSON.stringify([filters.search, filters.category, statusFilter])} rows={rows} columns={[
       ['Nama bahan', row => <strong>{row.name}</strong>],
       ['Sisa / batas aman', row => <><strong className={status(row) === 'Aman' ? 'green' : 'danger'}>{number(row.stock)} {row.unit}</strong><small>Batas {number(row.minimum)} {row.unit}</small></>],
       ['Harga beli', row => row.price == null ? '—' : money(row.price) + ' /' + row.unit],
@@ -164,8 +165,8 @@ function IngredientEditor({ create, id, mode }) {
       {record?.active && <Button variant="danger-button" onClick={() => setConfirm(true)}>Nonaktifkan bahan</Button>}
     </div>
   </RecordEditor>
-  {!edit && <Panel className="mx-auto w-full max-w-[960px]" title="Batch stok (FIFO)">
-    <DataTable rows={record.activeBatches} empty="Belum ada batch dengan sisa stok." columns={[
+  {!edit && <Panel className="mx-auto w-full max-w-[960px]">
+    <DataTable title="Batch stok (FIFO)" rows={record.activeBatches} empty="Belum ada batch dengan sisa stok." columns={[
       ['Tanggal masuk', row => recordedTime(row.receivedAt)],
       ['Sisa stok', row => `${number(row.remaining)} ${row.unit}`],
       ['Batas simpan', row => recordedTime(row.expiryAt)],

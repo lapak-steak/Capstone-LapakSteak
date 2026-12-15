@@ -221,7 +221,7 @@ export default function MenuKasir() {
   return <div className="subscreen"><Heading title="Atur menu pesanan">
     <div className="actions"><Link className="button secondary" to="/kasir"><ArrowLeft size={16} aria-hidden="true" />Kembali ke Kasir</Link><Button onClick={() => setEditor({})}>Tambah menu</Button></div>
   </Heading>
-    {!menus.value ? <ApiStatus {...menus} label="Memuat menu…" /> : <Panel title="Ketersediaan menu"><DataTable rows={menus.value} columns={[
+    {!menus.value ? <ApiStatus {...menus} label="Memuat menu…" /> : <Panel><DataTable title="Ketersediaan menu" rows={menus.value} columns={[
       ['Menu', row => <div className="flex min-w-0 items-center gap-3"><MenuPhoto url={row.imageUrl} /><span><span className="product-name">{row.name}</span>
         {row.options?.filter(option => option.key === drinkTemperature.key).map(option => <small key={option.key}>{option.values.map(temperatureLabel).join(' / ')}</small>)}</span></div>],
       ['Kategori', menuCategory], ['Harga', row => money(row.price)],

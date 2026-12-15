@@ -1,4 +1,4 @@
-import { Coins, ShoppingBasket, Sparkles, RefreshCw, Info } from 'lucide-react'
+import { CalendarClock, CalendarDays, Clock3, Coins, ShoppingBasket, Sparkles, RefreshCw, Info } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useDemo } from '../context/DemoContext.js'
 import { Badge, Heading, Panel } from '../components/ui/Screen'
@@ -134,9 +134,21 @@ export default function PrediksiBelanja() {
     <Heading title="Prediksi Belanja" />
     {!prediction ? <ApiStatus {...resource} label="Memuat hasil prediksi…" /> : <>
       <Panel className="prediction-schedule">
-        <div><small>Target kebutuhan</small><strong>{prediction.targetDate ? dateLabel(prediction.targetDate) : '—'}</strong></div>
-        <div><small>Terakhir dihitung</small><strong>{recordedTime(prediction.refreshedAt)}</strong></div>
-        <div><small>Jadwal berikutnya · tiap {prediction.intervalDays} hari</small><strong>{recordedTime(prediction.nextRefreshAt)}</strong></div>
+        <div className="heading">
+          <h2>Jadwal prediksi</h2>
+          {prediction.intervalDays > 0 && <Badge>{Number(prediction.intervalDays) === 1
+            ? 'Setiap hari' : `Setiap ${number(prediction.intervalDays)} hari`}</Badge>}
+        </div>
+        <dl className="prediction-schedule-times">
+          {[
+            [CalendarDays, 'Target kebutuhan', prediction.targetDate ? dateLabel(prediction.targetDate) : '—'],
+            [Clock3, 'Terakhir dihitung', recordedTime(prediction.refreshedAt)],
+            [CalendarClock, 'Jadwal berikutnya', recordedTime(prediction.nextRefreshAt)],
+          ].map(([Icon, label, value]) => <div key={label}>
+            <dt><span className="prediction-schedule-icon"><Icon size={17} aria-hidden="true" /></span>{label}</dt>
+            <dd>{value}</dd>
+          </div>)}
+        </dl>
         {prediction.stale && <p className="notice">Stok berubah sejak hasil ini dihitung. Gunakan stok aktual sebagai acuan sebelum belanja.</p>}
       </Panel>
       <section className="summary-kpi-grid" aria-label="Ringkasan prediksi belanja">
@@ -144,8 +156,9 @@ export default function PrediksiBelanja() {
         <KpiCard label="Estimasi anggaran" value={hasPrices ? total(recommendations, row => row.recommended * items.get(row.id).price) : null}
           currency detail={!hasPrices ? 'Harga sebagian bahan belum tersedia.' : undefined} tone="warning" icon={Coins} />
       </section>
-      <Panel title="Saran belanja">
-        <DataTable rows={recommendations} empty={prediction.rows.length ? 'Tidak ada bahan yang perlu dibeli.' : 'Belum ada data bahan untuk prediksi ini.'} columns={[
+      <Panel>
+        <DataTable title="Saran belanja" rows={recommendations}
+          empty={prediction.rows.length ? 'Tidak ada bahan yang perlu dibeli.' : 'Belum ada data bahan untuk prediksi ini.'} columns={[
           ['Bahan baku', row => <strong>{row.name}</strong>],
           ['Stok saat dihitung', row => number(row.stock) + ' ' + row.unit],
           ['Perkiraan terpakai', row => number(row.usage) + ' ' + row.unit],

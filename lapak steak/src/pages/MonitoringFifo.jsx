@@ -75,10 +75,8 @@ export default function MonitoringFifo() {
       <KpiCard label="Kedaluwarsa" tone="danger" value={count('danger')} unit="batch" icon={TriangleAlert} detail="Melewati batas simpan" />
     </section>
     <Panel className="fifo-panel">
-      <div className="actions mb-4" role="group" aria-label="Filter status batch">
-        {filters.map(([value, label]) => <Button key={value} variant={selected === value ? 'primary' : 'secondary'} aria-pressed={selected === value} onClick={() => changeFilter(value)}>{label}</Button>)}
-      </div>
-      <DataTable key={selected} rows={visible} empty="Tidak ada batch untuk status ini." columns={[
+      <DataTable title="Daftar batch" resetKey={selected} rows={visible}
+        empty="Tidak ada batch untuk status ini." columns={[
         ['Bahan Baku', row => <div className="fifo-item">
           <strong>{row.name}</strong>
           <Badge tone={row.status.tone === 'orange' ? 'warning' : row.status.tone}>{row.status.label}</Badge>
@@ -97,7 +95,11 @@ export default function MonitoringFifo() {
             </dl>
           </details>
         </div>],
-      ]} />
+      ]}>
+        <div className="actions mb-4" role="group" aria-label="Filter status batch">
+          {filters.map(([value, label]) => <Button key={value} variant={selected === value ? 'primary' : 'secondary'} aria-pressed={selected === value} onClick={() => changeFilter(value)}>{label}</Button>)}
+        </div>
+      </DataTable>
     </Panel>
     {action && <Confirm title="Catat bahan terbuang" label="Simpan catatan" busy={busy} onClose={() => setAction(null)} onConfirm={confirm}>
       {action.row.name} · {number(action.row.remaining)} {action.row.unit} · Batas simpan {recordedTime(action.row.expiryAt)}

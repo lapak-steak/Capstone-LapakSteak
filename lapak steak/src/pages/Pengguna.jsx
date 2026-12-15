@@ -11,7 +11,7 @@ import Modal from '../components/ui/Modal'
 import LoadingState from '../components/ui/LoadingState'
 import { OWNER, roles } from '../services/access'
 import { createUser, listUsers, updateUser } from '../services/userService'
-import { contains } from '../utils/format'
+import { contains, number } from '../utils/format'
 
 const back = '/pengguna'
 const badge = row => <Badge tone={row.active ? 'green' : 'neutral'}>{row.active ? 'Aktif' : 'Nonaktif'}</Badge>
@@ -50,11 +50,15 @@ export default function Pengguna() {
       <Input aria-label="Peran" options={['Semua peran', ...roles]} value={role} onChange={event => setRole(event.target.value)} />
       <Input aria-label="Status" options={['Semua status', 'Aktif', 'Nonaktif']} value={status} onChange={event => setStatus(event.target.value)} />
     </div></Panel>
-    {!users ? <LoadStatus error={error} reload={reload} /> : <Panel title={'Daftar akun · ' + rows.length + ' dari ' + users.length}><DataTable key={JSON.stringify([search, role, status])} rows={rows} columns={[
-      ['Nama lengkap', row => <strong>{row.name}<small>{row.email}</small></strong>], ['Nama pengguna', row => row.username],
-      ['Peran', row => row.role], ['Status', badge],
-      ['Pilihan', row => <Link className="button table-action-icon table-action-edit" to={row.id + '/edit'} aria-label={'Ubah akun ' + row.name} title="Ubah"><Pencil size={16} aria-hidden="true" /></Link>],
-    ]} /></Panel>}
+    {!users ? <LoadStatus error={error} reload={reload} /> : <Panel>
+      <DataTable title="Daftar akun" count={rows.length === users.length
+        ? `${number(users.length)} akun` : `${number(rows.length)} dari ${number(users.length)} akun`}
+        resetKey={JSON.stringify([search, role, status])} rows={rows} columns={[
+        ['Nama lengkap', row => <strong>{row.name}<small>{row.email}</small></strong>], ['Nama pengguna', row => row.username],
+        ['Peran', row => row.role], ['Status', badge],
+        ['Pilihan', row => <Link className="button table-action-icon table-action-edit" to={row.id + '/edit'} aria-label={'Ubah akun ' + row.name} title="Ubah"><Pencil size={16} aria-hidden="true" /></Link>],
+      ]} />
+    </Panel>}
   </>
 }
 

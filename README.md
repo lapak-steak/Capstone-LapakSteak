@@ -2,7 +2,7 @@
 
 Frontend aplikasi web untuk proyek capstone **Asah 2026 — Tim A26-CS033**, dengan mitra UMKM **Lapak Steak**. Aplikasi menyediakan Kasir, pengelolaan persediaan, dan laporan operasional untuk pemilik dan karyawan.
 
-**Status saat ini.** Login, pengguna, bahan baku, stok FIFO, laporan stok, dasbor, prediksi belanja, Rekap XAI, menu, Kasir, Keuangan, dan Scan Struk menggunakan API backend.
+**Integrasi.** Data akun, pesanan, persediaan, keuangan, dan prediksi diambil dari API backend Lapak Steak.
 
 ## Prasyarat
 
@@ -11,16 +11,17 @@ Frontend aplikasi web untuk proyek capstone **Asah 2026 — Tim A26-CS033**, den
 
 ## Cara Menjalankan Lokal
 
-Jika repository sudah pernah di-clone, buka PowerShell di folder `frontend` dan jalankan:
+Siapkan [backend Lapak Steak](https://github.com/lapak-steak/backend) terlebih dahulu. Backend lokal memakai port `3000` secara default.
+
+Jika repo frontend belum ada, clone dengan `git clone https://github.com/lapak-steak/frontend.git`. Buka PowerShell di folder `frontend` dan jalankan:
 
 ```powershell
-git pull origin main
 cd "lapak steak"
 npm.cmd ci
 npm.cmd run dev -- --host localhost --port 5173 --strictPort
 ```
 
-Jika terminal sudah berada di folder `lapak steak`, lewati perintah `cd`. Jalankan backend terlebih dahulu, lalu buka `http://localhost:5173`. Isi `VITE_API_BASE_URL` di `.env.local` jika alamat backend berbeda dari `http://localhost:3000`. Pastikan CORS backend mengizinkan alamat frontend.
+Jika terminal sudah berada di folder `lapak steak`, lewati perintah `cd`. Buka `http://localhost:5173`. Jika alamat backend berbeda, atur `VITE_API_BASE_URL` di `.env.local` dan pastikan CORS backend mengizinkan origin frontend.
 
 ### Akun Pengujian
 
@@ -28,9 +29,8 @@ Minta akun pengujian dari pengelola proyek melalui kanal privat.
 
 ### Deploy Frontend
 
-Jalankan build dari folder `lapak steak` dan publikasikan output `dist/`.
-Atur `VITE_API_BASE_URL` ke URL HTTPS backend dan izinkan origin frontend di konfigurasi CORS backend.
-File `public/_redirects` dan `public/_headers` ikut disalin ke hasil build untuk host yang mendukung format tersebut.
+Atur `VITE_API_BASE_URL` ke URL HTTPS backend sebelum menjalankan `npm run build` dari folder `lapak steak`. Publikasikan output `dist/` dan izinkan origin frontend di konfigurasi CORS backend.
+Pada host yang mendukung format ini, `public/_redirects` menangani refresh rute seperti `/kasir` dan `/keuangan`, sedangkan `public/_headers` menerapkan header keamanan.
 
 ## Daftar Script
 
@@ -42,12 +42,12 @@ File `public/_redirects` dan `public/_headers` ikut disalin ke hasil build untuk
 
 ## Cakupan Frontend
 
-- **Kasir.** Pesanan makan di tempat atau bungkus, pilihan sesuai menu, dan pengaturan ketersediaan menu. Saat pesanan disimpan, backend memotong stok FIFO menurut resep dan mencatat pemasukan Kasir.
-- **Operasional harian.** Dashboard, daftar bahan baku, serta pencatatan stok masuk, pakai, dan buang. Konfirmasi Scan Struk menyimpan stok masuk dan pengeluaran dalam satu transaksi backend.
-- **Pemantauan persediaan.** Pemantauan usia simpan per batch dan pemakaian stok dengan metode FIFO.
-- **Perencanaan belanja.** Prediksi dan alasan saran beli dari backend. Interval pembaruan mengikuti konfigurasi backend.
-- **Keuangan dan laporan.** Pencatatan pemasukan dan pengeluaran, riwayat pemasukan otomatis dari Kasir, serta unduhan laporan stok dan keuangan dalam format Excel (`.xlsx`).
-- **Akses pengguna.** Pemilik dan karyawan masuk dengan akun masing-masing dan dapat mengakses fitur operasional, laporan, serta pencatatan transaksi keuangan baru. Kelola Akun khusus pemilik usaha.
+- **Beranda.** Pantau stok layak pakai, batch yang perlu diperiksa, aktivitas terbaru, dan Ringkasan Penjualan dan Stok. Pilihan periode 7, 14, dan 30 hari berlaku untuk ringkasan dan grafik stok.
+- **Kasir.** Catat pesanan makan di tempat atau bungkus, lihat riwayat, serta atur menu, foto, ketersediaan, dan resep. Saat pesanan disimpan, backend memotong stok FIFO sesuai resep dan mencatat pemasukan Kasir.
+- **Catat stok dan Pantau Usia Simpan.** Catat stok masuk, terpakai, dan rusak. Pantau batch berdasarkan batas simpan, pindai struk belanja, dan unduh laporan stok dalam format Excel.
+- **Prediksi Belanja dan Rekap XAI.** Lihat saran pembelian, estimasi anggaran, dan alasan saran. Jadwal pembaruan prediksi mengikuti konfigurasi backend.
+- **Keuangan.** Catat pemasukan dan pengeluaran, cek transaksi otomatis dari Kasir dan belanja bahan, serta unduh laporan arus kas dalam format Excel.
+- **Pengaturan.** Kelola bahan dan harga, atau buka menu Bantuan untuk mencari tutorial. Pemilik usaha dan staf menggunakan akun masing-masing. Menu Pengguna khusus Pemilik Usaha.
 
 ## Teknologi
 
@@ -57,11 +57,10 @@ Node.js 24 LTS dan npm digunakan untuk menjalankan Vite saat pengembangan dan me
 
 ## Konfigurasi dan Integrasi Backend
 
-Salin `.env.example` ke `.env.local` di folder aplikasi jika perlu mengisi konfigurasi.
+Salin `.env.example` ke `.env.local` di folder aplikasi jika perlu mengisi konfigurasi. File `.env.local` dan folder `dist/` diabaikan Git.
 
 | Variabel | Kegunaan |
 | --- | --- |
 | `VITE_API_BASE_URL` | Alamat backend untuk permintaan API. Default `http://localhost:3000`. |
-| `VITE_SUPPORT_WHATSAPP` | Nomor WhatsApp dukungan opsional, dengan kode negara dan tanpa tanda `+`. |
 
-Kontrak API terkini tersedia di `/api/v1/docs` pada server backend. [API_CONTRACT.md](./lapak%20steak/API_CONTRACT.md) berisi usulan awal integrasi.
+Kontrak API yang berlaku tersedia di `/api/v1/docs` pada server backend. [API_CONTRACT.md](./lapak%20steak/API_CONTRACT.md) adalah arsip rancangan awal.
