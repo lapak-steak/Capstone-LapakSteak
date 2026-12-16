@@ -9,6 +9,7 @@ const { getPool, cleanupExpiredRecords, closeDatabase } = require('../src/config
 const { createApp } = require('../src/app');
 const { createPostgresIdempotencyStore } = require('../src/middlewares/idempotency');
 const aiRepository = require('../src/services/ai/repositories/aiRepository');
+const { DS_MENUS } = require('../src/database/seeds/dsMasterData');
 
 function assertSafeIsolatedDatabase() {
   if (process.env.ALLOW_DESTRUCTIVE_TEST_DB !== 'true') {
@@ -784,10 +785,12 @@ describe('Real PostgreSQL Integration Suite (AUD-26)', () => {
       '/menu/iced-tea.webp',
     ]);
 
+    const seededNames = DS_MENUS.map((menu) => menu.name);
     const { rows: seededMenus } = await pool.query(
-      'SELECT name, image_url FROM public.menus WHERE is_active = true ORDER BY name ASC',
+      'SELECT name, image_url FROM public.menus WHERE name = ANY($1::text[]) ORDER BY name ASC',
+      [seededNames],
     );
-    assert.ok(seededMenus.length >= 16);
+    assert.equal(seededMenus.length, 16);
 
     let webpCount = 0;
     let nullCount = 0;
