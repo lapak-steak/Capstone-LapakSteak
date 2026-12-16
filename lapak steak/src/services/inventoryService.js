@@ -54,20 +54,24 @@ export async function getIngredient(id, signal) {
   return { ...ingredient(row), activeBatches: (row.active_batches ?? []).map(stockBatch).sort(oldestFirst) }
 }
 
-export function saveIngredient(values, id, requestKey) {
+export async function saveIngredient(values, id, requestKey) {
   const data = {
     name: values.name.trim(), category: values.category.trim() || null, base_unit: values.unit.trim().toLowerCase(),
     min_stock_threshold: Number(values.minimum), shelf_life_days: Number(values.shelf_life_days),
     default_unit_cost: values.price === '' ? null : Number(values.price),
     storage_location: values.location.trim() || null, default_supplier: values.supplier.trim() || null,
   }
-  return id
+  const saved = await (id
     ? request(ingredientsPath + '/' + encodeURIComponent(id), { method: 'put', data })
-    : request(ingredientsPath, { method: 'post', data, headers: { 'Idempotency-Key': requestKey(data) } })
+    : createRecord(ingredientsPath, data, requestKey))
+  invalidateXaiCache('shopping')
+  return saved
 }
 
-export function disableIngredient(id) {
-  return request(ingredientsPath + '/' + encodeURIComponent(id), { method: 'delete' })
+export async function disableIngredient(id) {
+  const saved = await request(ingredientsPath + '/' + encodeURIComponent(id), { method: 'delete' })
+  invalidateXaiCache('shopping')
+  return saved
 }
 
 export function oldestFirst(a, b) {
