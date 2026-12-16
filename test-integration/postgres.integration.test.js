@@ -576,7 +576,7 @@ describe('Real PostgreSQL Integration Suite (AUD-26)', () => {
     );
     assert.equal(policyRows.length, 13, `Expected 13 RLS policies for app_backend, got ${policyRows.length}`);
 
-    // 3) Verifikasi instant Access JWT revocation via password_changed_at (AUD-42)
+    // 3) Verifikasi instant Access JWT & refresh token revocation pada DETIK YANG SAMA tanpa sleep (AUD-42 / P2C-BE-01)
     const tempUsername = `pr29_${crypto.randomUUID().slice(0, 8)}`;
     const createdUser = await request(app)
       .post('/api/v1/users')
@@ -596,27 +596,33 @@ describe('Real PostgreSQL Integration Suite (AUD-26)', () => {
       .send({ username: tempUsername, password: 'StafInit#2026!' });
     assert.equal(firstLogin.status, 201);
     const oldToken = firstLogin.body.data.access_token;
+    const oldRefreshToken = firstLogin.body.data.refresh_token;
 
     const meBefore = await request(app)
       .get('/api/v1/users/me')
       .set('Authorization', `Bearer ${oldToken}`);
     assert.equal(meBefore.status, 200);
 
-    // Tunggu >1 detik agar detik iat JWT lama pasti lebih kecil dari NOW() password_changed_at
-    await new Promise((resolve) => setTimeout(resolve, 1100));
-
+    // Reset password segera (0 ms sleep, dalam detik yang sama)
     const pwUpdate = await request(app)
       .patch(`/api/v1/users/${tempUserId}`)
       .set('Authorization', `Bearer ${ownerToken}`)
       .send({ password: 'StafBaru#2026!' });
     assert.equal(pwUpdate.status, 200);
 
+    // Access token lama wajib langsung dicabut (401 TOKEN_REVOKED) dan refresh token lama ikut dicabut (401)
     const meRevoked = await request(app)
       .get('/api/v1/users/me')
       .set('Authorization', `Bearer ${oldToken}`);
     assert.equal(meRevoked.status, 401);
     assert.equal(meRevoked.body.code, 'TOKEN_REVOKED');
 
+    const oldRefreshAttempt = await request(app)
+      .put('/api/v1/authentications')
+      .send({ refresh_token: oldRefreshToken });
+    assert.equal(oldRefreshAttempt.status, 401);
+
+    // Login baru segera setelah reset (detik yang sama) wajib 201 + /me 200 + refresh rotation 200
     const secondLogin = await request(app)
       .post('/api/v1/authentications')
       .send({ username: tempUsername, password: 'StafBaru#2026!' });
@@ -626,6 +632,38 @@ describe('Real PostgreSQL Integration Suite (AUD-26)', () => {
       .get('/api/v1/users/me')
       .set('Authorization', `Bearer ${secondLogin.body.data.access_token}`);
     assert.equal(meAfter.status, 200);
+
+    const rotatedAfterReset = await request(app)
+      .put('/api/v1/authentications')
+      .send({ refresh_token: secondLogin.body.data.refresh_token });
+    assert.equal(rotatedAfterReset.status, 200);
+
+    const meAfterRotate = await request(app)
+      .get('/api/v1/users/me')
+      .set('Authorization', `Bearer ${rotatedAfterReset.body.data.access_token}`);
+    assert.equal(meAfterRotate.status, 200);
+
+    // Reset kedua berturut-turut tanpa sleep -> token hasil login & rotasi sebelumnya wajib langsung dicabut
+    const pwUpdate2 = await request(app)
+      .patch(`/api/v1/users/${tempUserId}`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ password: 'StafBaru2#2026!' });
+    assert.equal(pwUpdate2.status, 200);
+
+    const meRevoked2 = await request(app)
+      .get('/api/v1/users/me')
+      .set('Authorization', `Bearer ${rotatedAfterReset.body.data.access_token}`);
+    assert.equal(meRevoked2.status, 401);
+    assert.equal(meRevoked2.body.code, 'TOKEN_REVOKED');
+
+    const thirdLogin = await request(app)
+      .post('/api/v1/authentications')
+      .send({ username: tempUsername, password: 'StafBaru2#2026!' });
+    assert.equal(thirdLogin.status, 201);
+    const meThird = await request(app)
+      .get('/api/v1/users/me')
+      .set('Authorization', `Bearer ${thirdLogin.body.data.access_token}`);
+    assert.equal(meThird.status, 200);
 
     // 4) Verifikasi pruning 90 hari ai_recommendations_history (AUD-29)
     const oldHist = await pool.query(

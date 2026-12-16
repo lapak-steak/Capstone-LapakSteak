@@ -169,7 +169,12 @@ async function updateUser({
     if (passwordHash !== undefined) {
       params.push(passwordHash);
       updates.push(`password_hash = $${params.length}`);
-      updates.push('password_changed_at = NOW()');
+      updates.push(
+        `password_changed_at = GREATEST(
+          date_trunc('milliseconds', clock_timestamp()),
+          COALESCE(date_trunc('milliseconds', password_changed_at), to_timestamp(0)) + interval '1 millisecond'
+        )`,
+      );
     }
 
     params.push(updatedBy);

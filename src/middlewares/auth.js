@@ -1,6 +1,6 @@
 const { getPool } = require('../config/database');
 const { AuthError, AuthorizationError } = require('../exceptions');
-const { verifyAccessToken } = require('../utils/jwt');
+const { verifyAccessToken, toPasswordVersionMs } = require('../utils/jwt');
 
 async function defaultFindUserById(userId) {
   const pool = getPool();
@@ -48,9 +48,23 @@ function createAuthenticate({
         });
       }
 
-      if (user.password_changed_at && typeof payload.iat === 'number') {
-        const changedAtSec = Math.floor(new Date(user.password_changed_at).getTime() / 1000);
-        if (Number.isFinite(changedAtSec) && payload.iat < changedAtSec) {
+      const currentPwdAtMs = toPasswordVersionMs(user.password_changed_at);
+      if (payload.pwd_at !== undefined) {
+        if (
+          typeof payload.pwd_at !== 'number' ||
+          !Number.isInteger(payload.pwd_at) ||
+          payload.pwd_at < 0 ||
+          payload.pwd_at !== currentPwdAtMs
+        ) {
+          throw new AuthError('Kata sandi telah diperbarui, silakan login kembali', {
+            code: 'TOKEN_REVOKED',
+          });
+        }
+      } else if (currentPwdAtMs > 0) {
+        // Kompatibilitas token legacy (tanpa klaim pwd_at sebelum PR #32) tanpa celah same-second:
+        // tolak bila iat <= detik password_changed_at; token legacy yang terbit >1 detik setelah reset tetap valid.
+        const changedAtSec = Math.floor(currentPwdAtMs / 1000);
+        if (typeof payload.iat !== 'number' || payload.iat <= changedAtSec) {
           throw new AuthError('Kata sandi telah diperbarui, silakan login kembali', {
             code: 'TOKEN_REVOKED',
           });

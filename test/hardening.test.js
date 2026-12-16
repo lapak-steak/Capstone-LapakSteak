@@ -7,6 +7,7 @@ const path = require('node:path');
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
+const jwt = require('jsonwebtoken');
 const request = require('supertest');
 const { createApp } = require('../src/app');
 const { cleanupExpiredRecords } = require('../src/config/database');
@@ -16,7 +17,14 @@ const { assertDirectMigrationUrl } = require('../src/database/migrate');
 const { resolveSeedMode } = require('../src/database/seeds/seed');
 const { DS_MENUS } = require('../src/database/seeds/dsMasterData');
 const { createAuthenticate } = require('../src/middlewares/auth');
-const { signAccessToken, verifyAccessToken } = require('../src/utils/jwt');
+const {
+  JWT_ALGORITHM,
+  JWT_ISSUER,
+  JWT_AUDIENCE,
+  toPasswordVersionMs,
+  signAccessToken,
+  verifyAccessToken,
+} = require('../src/utils/jwt');
 const { stripImageMetadata } = require('../src/utils/stripImageMetadata');
 const {
   DEFAULT_COMPLETED_TTL_HOURS,
@@ -474,22 +482,24 @@ describe('Production Hardening', () => {
     assert.equal(cleanWebp[20] & 0x10, 0x10);
   });
 
-  it('AUD-42: signAccessToken menyertakan klaim jti UUID dan createAuthenticate mencabut token lama saat password_changed_at lebih baru', async () => {
-    const user = {
+  it('AUD-42 / P2C-BE-01: signAccessToken menyertakan jti & pwd_at serta mencabut token lama meski reset terjadi pada detik/milidetik yang sama', async () => {
+    const baseUser = {
       id: '11111111-1111-4111-8111-111111111111',
       username: 'yulia',
       full_name: 'Yulia Agustin',
       email: 'yulia@lapaksteak.example.com',
       role: 'owner',
       is_active: true,
+      password_changed_at: null,
     };
 
-    const { token } = signAccessToken(user, { secret: STRONG_ACCESS_SECRET });
-    const decoded = verifyAccessToken(token, { secret: STRONG_ACCESS_SECRET });
+    const { token: initialToken } = signAccessToken(baseUser, { secret: STRONG_ACCESS_SECRET });
+    const decoded = verifyAccessToken(initialToken, { secret: STRONG_ACCESS_SECRET });
     assert.match(
       decoded.jti,
       /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
     );
+    assert.equal(decoded.pwd_at, 0);
 
     const buildAppWithChangedAt = (passwordChangedAt) => {
       const testApp = express();
@@ -497,7 +507,7 @@ describe('Production Hardening', () => {
         '/me',
         createAuthenticate({
           verifyToken: (raw) => verifyAccessToken(raw, { secret: STRONG_ACCESS_SECRET }),
-          findUserById: async () => ({ ...user, password_changed_at: passwordChangedAt }),
+          findUserById: async () => ({ ...baseUser, password_changed_at: passwordChangedAt }),
         }),
         (req, res) => res.status(200).json({ status: 'success', data: req.user }),
       );
@@ -507,20 +517,89 @@ describe('Production Hardening', () => {
       return testApp;
     };
 
-    // password_changed_at lebih baru dari iat -> wajib 401 TOKEN_REVOKED
-    const revokedApp = buildAppWithChangedAt(new Date((decoded.iat + 5) * 1000).toISOString());
-    const revokedRes = await request(revokedApp)
+    // 1) password_changed_at belum berubah (null) -> token awal valid 200 OK
+    const unchangedRes = await request(buildAppWithChangedAt(null))
       .get('/me')
-      .set('Authorization', `Bearer ${token}`);
-    assert.equal(revokedRes.status, 401);
-    assert.equal(revokedRes.body.code, 'TOKEN_REVOKED');
+      .set('Authorization', `Bearer ${initialToken}`);
+    assert.equal(unchangedRes.status, 200);
 
-    // password_changed_at sama/lebih lama dari iat -> tetap 200 OK
-    const validApp = buildAppWithChangedAt(new Date(decoded.iat * 1000).toISOString());
-    const validRes = await request(validApp)
+    // 2) Reset password pada DETIK YANG SAMA dengan iat -> token lama wajib langsung 401 TOKEN_REVOKED
+    const sameSecIso = new Date(decoded.iat * 1000 + 250).toISOString();
+    const sameSecApp = buildAppWithChangedAt(sameSecIso);
+    const revokedSameSecRes = await request(sameSecApp)
       .get('/me')
-      .set('Authorization', `Bearer ${token}`);
-    assert.equal(validRes.status, 200);
+      .set('Authorization', `Bearer ${initialToken}`);
+    assert.equal(revokedSameSecRes.status, 401);
+    assert.equal(revokedSameSecRes.body.code, 'TOKEN_REVOKED');
+
+    // 3) Login baru sesudah reset di detik yang sama -> membawa pwd_at baru -> wajib 200 OK
+    const { token: freshToken } = signAccessToken(
+      { ...baseUser, password_changed_at: sameSecIso },
+      { secret: STRONG_ACCESS_SECRET },
+    );
+    assert.equal(
+      verifyAccessToken(freshToken, { secret: STRONG_ACCESS_SECRET }).pwd_at,
+      toPasswordVersionMs(sameSecIso),
+    );
+    const freshRes = await request(sameSecApp)
+      .get('/me')
+      .set('Authorization', `Bearer ${freshToken}`);
+    assert.equal(freshRes.status, 200);
+
+    // 4) Reset kedua hanya 1 ms kemudian (masih di detik yang sama) -> freshToken langsung dicabut
+    const nextMsIso = new Date(decoded.iat * 1000 + 251).toISOString();
+    const nextMsApp = buildAppWithChangedAt(nextMsIso);
+    const revokedNextMsRes = await request(nextMsApp)
+      .get('/me')
+      .set('Authorization', `Bearer ${freshToken}`);
+    assert.equal(revokedNextMsRes.status, 401);
+    assert.equal(revokedNextMsRes.body.code, 'TOKEN_REVOKED');
+
+    // 5) Evaluasi kompatibilitas token legacy (tanpa klaim pwd_at sebelum PR #32)
+    const legacyToken = jwt.sign(
+      { sub: baseUser.id, username: baseUser.username, role: baseUser.role },
+      STRONG_ACCESS_SECRET,
+      {
+        algorithm: JWT_ALGORITHM,
+        expiresIn: 1800,
+        issuer: JWT_ISSUER,
+        audience: JWT_AUDIENCE,
+        jwtid: crypto.randomUUID(),
+      },
+    );
+    const legacyDecoded = verifyAccessToken(legacyToken, { secret: STRONG_ACCESS_SECRET });
+    assert.equal(legacyDecoded.pwd_at, undefined);
+
+    // 5a) Legacy token tetap diterima bila password belum pernah direset atau direset jauh sebelumnya (iat > changedAtSec)
+    assert.equal(
+      (await request(buildAppWithChangedAt(null)).get('/me').set('Authorization', `Bearer ${legacyToken}`)).status,
+      200,
+    );
+    assert.equal(
+      (
+        await request(buildAppWithChangedAt(new Date((legacyDecoded.iat - 5) * 1000).toISOString()))
+          .get('/me')
+          .set('Authorization', `Bearer ${legacyToken}`)
+      ).status,
+      200,
+    );
+
+    // 5b) Legacy token WAJIB ditolak bila reset terjadi pada detik yang sama (iat <= changedAtSec) maupun sesudahnya
+    const legacySameSecRes = await request(
+      buildAppWithChangedAt(new Date(legacyDecoded.iat * 1000).toISOString()),
+    )
+      .get('/me')
+      .set('Authorization', `Bearer ${legacyToken}`);
+    assert.equal(legacySameSecRes.status, 401);
+    assert.equal(legacySameSecRes.body.code, 'TOKEN_REVOKED');
+
+    const legacyFutureRes = await request(
+      buildAppWithChangedAt(new Date((legacyDecoded.iat + 5) * 1000).toISOString()),
+    )
+      .get('/me')
+      .set('Authorization', `Bearer ${legacyToken}`);
+    assert.equal(legacyFutureRes.status, 401);
+    assert.equal(legacyFutureRes.body.code, 'TOKEN_REVOKED');
   });
 
   it('AUD-56: menuBodySchema menolak URL http:// publik namun tetap menerima https://, localhost dev, dan /menu/*', () => {

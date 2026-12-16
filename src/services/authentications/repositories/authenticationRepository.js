@@ -11,7 +11,7 @@ function requirePool() {
 async function findUserByUsername(username) {
   const pool = requirePool();
   const { rows } = await pool.query(
-    `SELECT id, username, email, full_name, role, is_active, password_hash, created_at
+    `SELECT id, username, email, full_name, role, is_active, password_hash, password_changed_at, created_at
      FROM users
      WHERE LOWER(username) = LOWER($1)
      LIMIT 1`,
@@ -46,7 +46,8 @@ async function rotateRefreshToken({ currentTokenHash, newTokenHash, newExpiresAt
               a.revoked_at,
               u.username,
               u.role,
-              u.is_active
+              u.is_active,
+              u.password_changed_at
        FROM authentications a
        JOIN users u ON u.id = a.user_id
        WHERE a.token_hash = $1
@@ -118,6 +119,7 @@ async function rotateRefreshToken({ currentTokenHash, newTokenHash, newExpiresAt
         id: record.user_id,
         username: record.username,
         role: record.role,
+        password_changed_at: record.password_changed_at,
       },
     };
   } catch (err) {
