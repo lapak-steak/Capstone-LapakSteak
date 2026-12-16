@@ -738,4 +738,34 @@ describe('Real PostgreSQL Integration Suite (AUD-26)', () => {
     assert.equal(cacheAfter[0].is_valid, false);
     assert.ok(cacheAfter[0].invalidated_at);
   });
+
+  it('verifies clean seed menu image_url contains only valid local .webp paths or null (P2C-NEW-FE-01)', async () => {
+    const validLocalWebp = new Set([
+      '/menu/chicken-single.webp',
+      '/menu/chicken-double.webp',
+      '/menu/iced-tea.webp',
+    ]);
+
+    const { rows: seededMenus } = await pool.query(
+      'SELECT name, image_url FROM public.menus WHERE is_active = true ORDER BY name ASC',
+    );
+    assert.ok(seededMenus.length >= 16);
+
+    let webpCount = 0;
+    let nullCount = 0;
+    for (const row of seededMenus) {
+      if (row.image_url === null) {
+        nullCount += 1;
+      } else {
+        assert.ok(
+          validLocalWebp.has(row.image_url),
+          `Seeded menu "${row.name}" memakai path lokal rusak: ${row.image_url}`,
+        );
+        webpCount += 1;
+      }
+    }
+
+    assert.equal(webpCount, 7);
+    assert.equal(nullCount, 9);
+  });
 });

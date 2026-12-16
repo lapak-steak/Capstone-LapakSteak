@@ -14,6 +14,7 @@ const { buildPgSslConfig } = require('../src/config/dbSsl');
 const { assertProductionConfig } = require('../src/config/productionGuard');
 const { assertDirectMigrationUrl } = require('../src/database/migrate');
 const { resolveSeedMode } = require('../src/database/seeds/seed');
+const { DS_MENUS } = require('../src/database/seeds/dsMasterData');
 const { createAuthenticate } = require('../src/middlewares/auth');
 const { signAccessToken, verifyAccessToken } = require('../src/utils/jwt');
 const { stripImageMetadata } = require('../src/utils/stripImageMetadata');
@@ -616,5 +617,42 @@ describe('Production Hardening', () => {
     [openapiText, readmeText, seedText].forEach((content) => {
       assert.doesNotMatch(content, /https:\/\/[a-z0-9]{20}\.supabase\.co/i);
     });
+  });
+
+  it('P2C-NEW-FE-01: seed DS_MENUS hanya memakai aset lokal .webp valid (7 menu) atau null (9 menu tanpa aset lokal)', () => {
+    const VALID_LOCAL_WEBP_ASSETS = new Set([
+      '/menu/chicken-single.webp',
+      '/menu/chicken-double.webp',
+      '/menu/iced-tea.webp',
+    ]);
+
+    assert.equal(DS_MENUS.length, 16);
+
+    let webpCount = 0;
+    let nullCount = 0;
+
+    for (const menu of DS_MENUS) {
+      if (menu.image_url === null) {
+        nullCount += 1;
+      } else {
+        assert.ok(
+          VALID_LOCAL_WEBP_ASSETS.has(menu.image_url),
+          `Menu "${menu.name}" merujuk aset lokal tidak tersedia: ${menu.image_url}`,
+        );
+        webpCount += 1;
+      }
+
+      const { error } = menuBodySchema.validate({
+        name: menu.name,
+        category: menu.category,
+        price: Number(menu.price),
+        image_url: menu.image_url,
+        options: menu.options,
+      });
+      assert.equal(error, undefined, `Menu seed "${menu.name}" gagal validasi menuBodySchema`);
+    }
+
+    assert.equal(webpCount, 7);
+    assert.equal(nullCount, 9);
   });
 });
