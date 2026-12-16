@@ -15,11 +15,11 @@ import { dateLabel, money, number, total } from '../utils/format'
 function ShoppingXaiPanel({ targetDate, stale }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [report, setReport] = useState(() => getCachedShoppingXai(targetDate) || getCachedShoppingXai('latest'))
+  const [report, setReport] = useState(() => getCachedShoppingXai(targetDate))
   const lockRef = useRef(false)
   const abortRef = useRef(null)
 
-  useEffect(() => { setReport(getCachedShoppingXai(targetDate) || getCachedShoppingXai('latest')) }, [targetDate])
+  useEffect(() => { setReport(getCachedShoppingXai(targetDate)) }, [targetDate])
   useEffect(() => () => abortRef.current?.abort(), [])
 
   async function runRecap(forceRefresh = false) {

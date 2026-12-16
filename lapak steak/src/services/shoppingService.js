@@ -1,5 +1,5 @@
 import { request } from './apiData'
-import { getXaiCache, writeXaiCache } from './xaiCache'
+import { getXaiCache, getXaiCacheRevision, writeXaiCache } from './xaiCache'
 
 export function getCachedShoppingXai(targetDate) {
   return getXaiCache('shopping', targetDate || 'latest')
@@ -10,6 +10,7 @@ export async function getXaiRecap(ingredientId, targetDate, signal, forceRefresh
     const cached = getCachedShoppingXai(targetDate)
     if (cached) return { ...cached, cached: true }
   }
+  const revision = getXaiCacheRevision('shopping')
   const data = await request('/api/v1/ai/xai-recap', {
     method: 'post',
     data: {
@@ -36,7 +37,7 @@ export async function getXaiRecap(ingredientId, targetDate, signal, forceRefresh
     guardrailTriggered: Boolean(data.guardrail_triggered),
     guardrailReason: data.guardrail_reason || null,
   }
-  if (!ingredientId) {
+  if (!ingredientId && !signal?.aborted && revision === getXaiCacheRevision('shopping')) {
     const resolvedKey = result.targetDate || targetDate || 'latest'
     writeXaiCache('shopping', resolvedKey, result)
     if (targetDate && targetDate !== resolvedKey) writeXaiCache('shopping', targetDate, result)

@@ -1,5 +1,7 @@
 ﻿import { createRecord, listPage, request } from './apiData'
 
+import { invalidateXaiCache } from './xaiCache'
+
 const menusPath = '/api/v1/menus'
 const transactionsPath = '/api/v1/cashier/transactions'
 const serviceTypes = { 'Makan di tempat': 'dine_in', Bungkus: 'takeaway' }
@@ -65,13 +67,15 @@ export async function listOrders(page, limit, signal) {
   })) }
 }
 
-export function saveOrder(values, lines, requestKey) {
+export async function saveOrder(values, lines, requestKey) {
   if (!Object.hasOwn(serviceTypes, values.type)) throw new Error('Pilih jenis pesanan.')
-  return createRecord(transactionsPath, {
+  const saved = await createRecord(transactionsPath, {
     service_type: serviceTypes[values.type], customer_name: values.name.trim() || null, notes: values.note.trim() || null,
     items: lines.map(line => ({
       menu_id: line.id, portions: line.quantity,
       selected_options: Object.keys(line.selections).length ? line.selections : null,
     })),
   }, requestKey)
+  invalidateXaiCache('finance', 'shopping')
+  return saved
 }

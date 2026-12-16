@@ -77,10 +77,10 @@ export function PenggunaEditor({ create = false }) {
   if (!create && !record) return <Panel title="Akun tidak ditemukan"><Link className="button secondary compact" to={back}><ArrowLeft size={16} aria-hidden="true" />Kembali</Link></Panel>
   const canChangeStatus = record && !(record.role === OWNER && record.active)
   const fields = [
-    { key: 'name', label: 'Nama lengkap', required: true, minLength: 2, maxLength: 100 },
-    create ? { key: 'username', label: 'Nama pengguna', required: true, pattern: '[a-zA-Z0-9_.\\-]{3,50}', title: '3–50 huruf, angka, titik, garis bawah, atau tanda hubung' }
+    { key: 'name', label: 'Nama lengkap', required: true, minLength: 2, maxLength: 100, autoComplete: 'name' },
+    create ? { key: 'username', label: 'Nama pengguna', required: true, autoComplete: 'username', pattern: '[a-zA-Z0-9_.\\-]{3,50}', title: '3–50 huruf, angka, titik, garis bawah, atau tanda hubung' }
       : { key: 'username', label: 'Nama pengguna', readOnly: true, autoComplete: 'username' },
-    { key: 'email', label: 'Email (opsional)', type: 'email', maxLength: 120 },
+    { key: 'email', label: 'Email (opsional)', type: 'email', maxLength: 120, autoComplete: 'email' },
     { key: 'password', label: create ? 'Kata sandi awal' : 'Kata sandi baru (opsional)', type: 'password', required: create,
       minLength: 8, maxLength: 128, autoComplete: 'new-password', wide: true, revealPassword: true,
       hint: create ? undefined : 'Kosongkan jika tidak ingin mengganti sandi', onChange: () => setPasswordError('') },

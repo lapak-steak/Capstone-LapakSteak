@@ -1,6 +1,6 @@
 ﻿import { createRecord, findRecord, list, request } from './apiData'
 import { recordedDate } from './inventoryService'
-import { getXaiCache, invalidateXaiCache, writeXaiCache } from './xaiCache'
+import { getXaiCache, getXaiCacheRevision, invalidateXaiCache, writeXaiCache } from './xaiCache'
 
 const financePath = '/api/v1/finances'
 export const incomeCategories = ['Penjualan', 'Setoran modal', 'Pendapatan lain']
@@ -39,7 +39,8 @@ export async function saveFinance(values, type, requestKey) {
     payment_method: values.method || null, counterparty: values.counterparty?.trim() || null,
     recorded_at: values.date + 'T00:00:00+08:00',
   }, requestKey)
-  invalidateXaiCache('finance', values.date)
+  // The daily report also compares transactions from prior dates.
+  invalidateXaiCache('finance')
   return saved
 }
 
@@ -52,6 +53,7 @@ export async function getFinanceXaiRecap(targetDate, signal, forceRefresh = fals
     const cached = getCachedFinanceXai(targetDate)
     if (cached) return { ...cached, cached: true }
   }
+  const revision = getXaiCacheRevision('finance')
   const data = await request('/api/v1/ai/xai/finance', {
     method: 'post',
     data: { target_date: targetDate || undefined, force_refresh: Boolean(forceRefresh) },
@@ -59,7 +61,7 @@ export async function getFinanceXaiRecap(targetDate, signal, forceRefresh = fals
     timeout: 40000,
   })
   const resolvedDate = data?.target_date || targetDate
-  if (resolvedDate) {
+  if (resolvedDate && !signal?.aborted && revision === getXaiCacheRevision('finance')) {
     writeXaiCache('finance', resolvedDate, data)
     if (targetDate && targetDate !== resolvedDate) writeXaiCache('finance', targetDate, data)
   }

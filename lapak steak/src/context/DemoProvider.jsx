@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { DemoContext } from './DemoContext.js'
 import * as auth from '../services/authService'
 import { listIngredients } from '../services/inventoryService'
+import { clearXaiCache } from '../services/xaiCache'
 import { useApiQuery } from '../hooks/useApiQuery'
 import LoadingState from '../components/ui/LoadingState'
 import { CheckCircle2, CircleAlert, Info, TriangleAlert, X } from 'lucide-react'
@@ -35,10 +36,19 @@ export function DemoProvider({ children }) {
     return () => clearTimeout(timer)
   }, [feedback])
   useEffect(() => {
-    const refresh = event => { if (event.storageArea === localStorage && !auth.getAuthSession()) setSession(null) }
+    const refresh = event => {
+      if (event.storageArea === localStorage && !auth.getAuthSession()) {
+        clearXaiCache()
+        setSession(null)
+      }
+    }
     const expired = () => { setSession(null); notify('Sesi berakhir. Silakan masuk kembali.', true) }
     const restoreFromCache = event => {
-      if (event.persisted) setSession(auth.getAuthSession())
+      if (event.persisted) {
+        const restored = auth.getAuthSession()
+        if (!restored) clearXaiCache()
+        setSession(restored)
+      }
     }
     window.addEventListener('storage', refresh)
     window.addEventListener('lapak-steak:session-expired', expired)

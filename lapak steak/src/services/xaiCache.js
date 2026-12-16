@@ -1,9 +1,11 @@
-// ponytail: per-tab sessionStorage cache with in-memory fallback; upgrade to BroadcastChannel or GET cache endpoint if multi-tab sync is needed.
 const PREFIX = 'lapak-steak:xai:'
 export const DEFAULT_TTL_MS = 4 * 60 * 60 * 1000
 export const REFRESH_COOLDOWN_MS = 60 * 1000
 
 const memoryCache = new Map()
+const scopeRevisions = new Map()
+let nextRevision = 0
+let sessionRevision = 0
 const cacheKey = (scope, key) => `${PREFIX}${scope}:${key || 'default'}`
 
 function getStorage() {
@@ -14,10 +16,34 @@ function getStorage() {
   }
 }
 
-export function invalidateXaiCache(scope, key) {
-  const fullKey = cacheKey(scope, key)
+function removeEntry(fullKey) {
   memoryCache.delete(fullKey)
   try { getStorage()?.removeItem(fullKey) } catch { /* ignore storage errors */ }
+}
+
+function removeByPrefix(prefix) {
+  for (const key of memoryCache.keys()) {
+    if (key.startsWith(prefix)) memoryCache.delete(key)
+  }
+  const storage = getStorage()
+  if (!storage) return
+  try {
+    for (let i = storage.length - 1; i >= 0; i -= 1) {
+      const key = storage.key(i)
+      if (key?.startsWith(prefix)) storage.removeItem(key)
+    }
+  } catch { /* ignore storage errors */ }
+}
+
+export function getXaiCacheRevision(scope) {
+  return scopeRevisions.get(scope) ?? sessionRevision
+}
+
+export function invalidateXaiCache(...scopes) {
+  for (const scope of scopes) {
+    scopeRevisions.set(scope, ++nextRevision)
+    removeByPrefix(`${PREFIX}${scope}:`)
+  }
 }
 
 export function readXaiCache(scope, key, ttlMs = DEFAULT_TTL_MS) {
@@ -31,16 +57,16 @@ export function readXaiCache(scope, key, ttlMs = DEFAULT_TTL_MS) {
         if (entry && typeof entry.savedAt === 'number') memoryCache.set(fullKey, entry)
       }
     } catch {
-      invalidateXaiCache(scope, key)
+      removeEntry(fullKey)
       return null
     }
   }
   if (!entry || typeof entry.savedAt !== 'number') {
-    if (entry) invalidateXaiCache(scope, key)
+    if (entry) removeEntry(fullKey)
     return null
   }
   if (Date.now() - entry.savedAt > ttlMs) {
-    invalidateXaiCache(scope, key)
+    removeEntry(fullKey)
     return null
   }
   return entry
@@ -59,15 +85,9 @@ export function writeXaiCache(scope, key, value) {
 }
 
 export function clearXaiCache() {
-  memoryCache.clear()
-  const storage = getStorage()
-  if (!storage) return
-  try {
-    for (let i = storage.length - 1; i >= 0; i -= 1) {
-      const k = storage.key(i)
-      if (k?.startsWith(PREFIX)) storage.removeItem(k)
-    }
-  } catch { /* ignore storage errors */ }
+  sessionRevision = ++nextRevision
+  scopeRevisions.clear()
+  removeByPrefix(PREFIX)
 }
 
 export function getRefreshCooldownSeconds(scope, key, cooldownMs = REFRESH_COOLDOWN_MS) {

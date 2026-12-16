@@ -1,5 +1,7 @@
 ﻿import { createRecord, request } from './apiData'
 
+import { invalidateXaiCache } from './xaiCache'
+
 const ocrPath = '/api/v1/ai/ocr'
 
 export function uploadReceipt(photo, key, signal) {
@@ -19,9 +21,11 @@ export async function waitForReceipt(jobId, signal) {
   throw new Error('Struk masih diproses. Pilih Cek hasil lagi untuk melanjutkan.')
 }
 
-export function confirmReceipt(receiptId, date, rows, requestKey) {
-  return createRecord(ocrPath + '/' + encodeURIComponent(receiptId) + '/confirm', {
+export async function confirmReceipt(receiptId, date, rows, requestKey) {
+  const saved = await createRecord(ocrPath + '/' + encodeURIComponent(receiptId) + '/confirm', {
     recorded_at: date + 'T00:00:00+08:00',
     items: rows.map(row => ({ ingredient_id: row.itemId, qty: Number(row.quantity), unit_cost: Number(row.unitCost) })),
   }, requestKey)
+  invalidateXaiCache('finance', 'shopping')
+  return saved
 }

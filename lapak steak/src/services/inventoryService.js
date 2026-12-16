@@ -1,4 +1,5 @@
-import { findRecord, list, listPage, request } from './apiData'
+import { createRecord, findRecord, list, listPage, request } from './apiData'
+import { invalidateXaiCache } from './xaiCache'
 
 const ingredientsPath = '/api/v1/ingredients'
 const batchesPath = '/api/v1/stocks/batches'
@@ -116,7 +117,7 @@ export async function getMovement(id, date, signal) {
   return row ? movement(row) : null
 }
 
-export function saveMovement(values, requestKey) {
+export async function saveMovement(values, requestKey) {
   const data = {
     ingredient_id: values.itemId, type: types[values.type], qty: Number(values.quantity), notes: values.note?.trim() || null,
   }
@@ -127,7 +128,9 @@ export function saveMovement(values, requestKey) {
     if (values.unitCost != null && values.unitCost !== '') data.unit_cost = Number(values.unitCost)
   }
   if (values.type === 'buang' && values.batchId) data.batch_id = values.batchId
-  return request(mutationsPath, { method: 'post', data, headers: { 'Idempotency-Key': requestKey(data) } })
+  const saved = await createRecord(mutationsPath, data, requestKey)
+  invalidateXaiCache('finance', 'shopping')
+  return saved
 }
 
 export function getDashboardSummary(signal, params) {

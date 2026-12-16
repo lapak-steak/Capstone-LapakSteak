@@ -40,9 +40,9 @@ export default function Login() {
         <h1 id="login-title">Masuk</h1>
         <p id="login-intro" className="login-intro">Gunakan akun dari pemilik usaha.</p>
         <form onSubmit={submit} className="form-grid">
-          <label className="field"><span>Nama pengguna</span><span className="login-input"><User size={18} aria-hidden="true" /><input name="username" autoComplete="username" placeholder="Masukkan nama pengguna" required /></span></label>
-          <label className="field"><span>Kata sandi</span><span className="login-input"><LockKeyhole size={18} aria-hidden="true" /><input name="password" autoComplete="current-password" placeholder="Masukkan kata sandi" required type={visible ? 'text' : 'password'} /><button type="button" aria-label={visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'} onClick={() => setVisible(!visible)}>{visible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}</button></span></label>
-          <label className="login-remember"><input type="checkbox" name="remember" />Ingat saya</label>
+          <label className="field" htmlFor="username"><span>Nama pengguna</span><span className="login-input"><User size={18} aria-hidden="true" /><input id="username" name="username" autoComplete="username" placeholder="Masukkan nama pengguna" required /></span></label>
+          <label className="field" htmlFor="password"><span>Kata sandi</span><span className="login-input"><LockKeyhole size={18} aria-hidden="true" /><input id="password" name="password" autoComplete="current-password" placeholder="Masukkan kata sandi" required type={visible ? 'text' : 'password'} /><button type="button" aria-label={visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'} onClick={() => setVisible(!visible)}>{visible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}</button></span></label>
+          <label className="login-remember" htmlFor="remember"><input id="remember" type="checkbox" name="remember" />Ingat saya</label>
           {error && <p className="danger" role="alert">{error}</p>}
           <Button type="submit" loading={pending}>Masuk {!pending && <LogIn size={18} aria-hidden="true" />}</Button>
         </form>

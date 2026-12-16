@@ -39,6 +39,13 @@ export function clearAuthSession() {
   clearXaiCache()
 }
 
+function expireSession(storage, accessToken) {
+  const latest = storedAuth()
+  if (!latest || latest.storage !== storage || latest.value.accessToken !== accessToken) return
+  clearAuthSession()
+  window.dispatchEvent(new Event('lapak-steak:session-expired'))
+}
+
 export async function authenticatedRequest(config) {
   const saved = storedAuth()
   if (!saved) throw new Error('Sesi berakhir. Silakan masuk kembali.')
@@ -47,13 +54,15 @@ export async function authenticatedRequest(config) {
     return await request(saved.value.accessToken)
   } catch (error) {
     if (error.response?.status !== 401) throw error
+    const session = await restoreSession()
+    const latest = storedAuth()
+    if (!session || latest?.value.session.accountId !== saved.value.session.accountId) {
+      throw new Error('Sesi berakhir. Silakan masuk kembali.')
+    }
     try {
-      const session = await restoreSession()
-      const latest = storedAuth()
-      if (!session || !latest) throw new Error('Sesi berakhir. Silakan masuk kembali.')
       return await request(latest.value.accessToken)
     } catch (refreshError) {
-      if (refreshError.response?.status === 401 || !storedAuth()) window.dispatchEvent(new Event('lapak-steak:session-expired'))
+      if (refreshError.response?.status === 401) expireSession(latest.storage, latest.value.accessToken)
       throw refreshError
     }
   }
@@ -66,6 +75,7 @@ export async function login(username, password, remember) {
   const session = sessionFromUser(data.user)
   const storage = remember ? localStorage : sessionStorage
   const otherStorage = remember ? sessionStorage : localStorage
+  clearXaiCache()
   storage.setItem(key, JSON.stringify({ accessToken: data.access_token, refreshToken: data.refresh_token, session }))
   otherStorage.removeItem(key)
   return session
@@ -73,13 +83,16 @@ export async function login(username, password, remember) {
 
 export async function restoreSession() {
   const saved = storedAuth()
-  if (!saved) return null
+  if (!saved) {
+    clearXaiCache()
+    return null
+  }
   async function profile(token) {
     const response = await api.get('/api/v1/users/me', { headers: { Authorization: 'Bearer ' + token } })
     return sessionFromUser(response.data?.data)
   }
+  let current = saved.value
   try {
-    let current = saved.value
     let session
     try {
       session = await profile(current.accessToken)
@@ -87,11 +100,13 @@ export async function restoreSession() {
       if (error.response?.status !== 401) throw error
       const refresh = async () => {
         const latest = storedAuth()
-        if (!latest || latest.storage !== saved.storage) return null
+        if (!latest || latest.storage !== saved.storage || latest.value.session.accountId !== current.session.accountId) return null
         if (latest.value.refreshToken !== current.refreshToken) return latest.value
         const response = await api.put('/api/v1/authentications', { refresh_token: current.refreshToken })
         const tokens = response.data?.data
         if (!tokens?.access_token || !tokens?.refresh_token) throw new Error('Respons pembaruan sesi tidak lengkap.')
+        const active = storedAuth()
+        if (!active || active.storage !== saved.storage || active.value.refreshToken !== current.refreshToken) return null
         const updated = { ...current, accessToken: tokens.access_token, refreshToken: tokens.refresh_token }
         saved.storage.setItem(key, JSON.stringify(updated))
         return updated
@@ -101,11 +116,14 @@ export async function restoreSession() {
       session = await profile(current.accessToken)
     }
     const latest = storedAuth()
-    if (!latest || latest.storage !== saved.storage) return null
+    if (!latest || latest.storage !== saved.storage || latest.value.session.accountId !== session.accountId) return null
     saved.storage.setItem(key, JSON.stringify({ ...latest.value, session }))
     return session
   } catch (error) {
-    if (error.response?.status === 401) saved.storage.removeItem(key)
+    if (error.response?.status === 401) {
+      expireSession(saved.storage, current.accessToken)
+      return null
+    }
     throw error
   }
 }
