@@ -23,6 +23,17 @@ def _float_env(name: str, default: float) -> float:
         return default
 
 
+def _int_env(name: str, default: int) -> int:
+    raw = os.getenv(name, "").strip()
+    if not raw:
+        return default
+    try:
+        val = int(raw)
+        return val if val >= 0 else default
+    except ValueError:
+        return default
+
+
 @dataclass(frozen=True)
 class Settings:
     internal_api_key: str
@@ -36,6 +47,8 @@ class Settings:
     llm_failover_timeout_s: float
     llm_total_budget_s: float
     business_timezone: str
+    ai_readonly_database_url: str = ""
+    timeseries_cache_ttl_s: int = 300
 
 
 @lru_cache(maxsize=1)
@@ -52,4 +65,6 @@ def get_settings() -> Settings:
         llm_failover_timeout_s=_float_env("LLM_FAILOVER_TIMEOUT_S", 8.0),
         llm_total_budget_s=_float_env("LLM_TOTAL_BUDGET_S", 20.0),
         business_timezone=os.getenv("BUSINESS_TIMEZONE", "Asia/Makassar").strip() or "Asia/Makassar",
+        ai_readonly_database_url=os.getenv("AI_READONLY_DATABASE_URL", "").strip(),
+        timeseries_cache_ttl_s=_int_env("TIMESERIES_CACHE_TTL_S", 300),
     )

@@ -5,6 +5,7 @@ from app.core.errors import register_exception_handlers
 from app.routers.health import router as health_router
 from app.routers.xai_finance import router as xai_finance_router
 from app.routers.xai_recap import router as xai_recap_router
+from app.routers.xai_timeseries import router as xai_timeseries_router
 
 
 def create_app() -> FastAPI:
@@ -29,6 +30,7 @@ def create_app() -> FastAPI:
     app.include_router(health_router)
     app.include_router(xai_finance_router)
     app.include_router(xai_recap_router)
+    app.include_router(xai_timeseries_router)
     return app
 
 

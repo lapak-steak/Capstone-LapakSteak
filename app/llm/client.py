@@ -24,6 +24,8 @@ class LLMResult:
     latency_ms: int
     error_code: str | None = None
     error_message: str | None = None
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
 
 
 @lru_cache(maxsize=4)
@@ -87,6 +89,9 @@ def _call_single_provider(
             timeout=timeout_s,
         )
         latency_ms = max(0, round((time.perf_counter() - started) * 1000))
+        usage = getattr(resp, "usage", None)
+        prompt_tokens = int(getattr(usage, "prompt_tokens", 0) or 0)
+        completion_tokens = int(getattr(usage, "completion_tokens", 0) or 0)
         content = (resp.choices[0].message.content or "").strip() if resp.choices else ""
         if not content:
             return LLMResult(
@@ -97,6 +102,8 @@ def _call_single_provider(
                 latency_ms=latency_ms,
                 error_code="MODEL_UNAVAILABLE",
                 error_message="Provider mengembalikan respons kosong.",
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
             )
         return LLMResult(
             ok=True,
@@ -104,6 +111,8 @@ def _call_single_provider(
             model_name=model_id,
             provider=provider,
             latency_ms=latency_ms,
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
         )
     except Exception as exc:
         latency_ms = max(0, round((time.perf_counter() - started) * 1000))
@@ -176,6 +185,8 @@ def call_split_llm(
         latency_ms=primary_result.latency_ms + failover_result.latency_ms,
         error_code=failover_result.error_code,
         error_message=failover_result.error_message,
+        prompt_tokens=primary_result.prompt_tokens + failover_result.prompt_tokens,
+        completion_tokens=primary_result.completion_tokens + failover_result.completion_tokens,
     )
 
 
