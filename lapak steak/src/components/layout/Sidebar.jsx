@@ -15,7 +15,7 @@ export default function Sidebar({ open, compact, onClose, onNavigate, onLogout, 
       <img src="/lapak-steak-logo.webp" alt={compact ? 'Lapak Steak' : ''} />
       <div className="brand-copy">
         <strong className="brand-name">Lapak Steak</strong>
-        <small className="brand-caption">Sistem Kasir &amp; Stok</small>
+        <small className="brand-caption">Sistem Stok &amp; Kasir</small>
       </div>
       <button type="button" className="icon-button sidebar-mobile-close" aria-label="Tutup menu" onClick={onClose}><X size={18} aria-hidden="true" /></button>
     </div>

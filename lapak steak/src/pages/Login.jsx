@@ -32,7 +32,7 @@ export default function Login() {
       <div className="login-visual">
         <div className="login-brand">
           <img src="/lapak-steak-logo.webp" alt="" />
-          <div><strong>Lapak Steak</strong><small>Manajemen Stok</small></div>
+          <div><strong>Lapak Steak</strong><small>Sistem Stok &amp; Kasir</small></div>
         </div>
         <img className="login-dish" src="/login-steak.webp" alt="" />
       </div>
