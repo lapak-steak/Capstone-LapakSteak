@@ -18,12 +18,21 @@ function resolveAccessSecret(secretOverride) {
   return secret;
 }
 
+function toPasswordVersionMs(passwordChangedAt) {
+  if (passwordChangedAt === null || passwordChangedAt === undefined || passwordChangedAt === '') {
+    return 0;
+  }
+  const parsedMs = new Date(passwordChangedAt).getTime();
+  return Number.isFinite(parsedMs) && parsedMs > 0 ? Math.trunc(parsedMs) : 0;
+}
+
 function signAccessToken(user, { secret, expiresInSeconds = env.jwtAccessTtlSeconds } = {}) {
   const accessSecret = resolveAccessSecret(secret);
   const payload = {
     sub: user.id,
     username: user.username,
     role: user.role,
+    pwd_at: toPasswordVersionMs(user.password_changed_at),
   };
 
   const token = jwt.sign(payload, accessSecret, {
@@ -90,6 +99,7 @@ module.exports = {
   JWT_ALGORITHM,
   JWT_ISSUER,
   JWT_AUDIENCE,
+  toPasswordVersionMs,
   signAccessToken,
   verifyAccessToken,
   generateRefreshToken,
