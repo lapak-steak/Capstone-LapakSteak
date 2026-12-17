@@ -561,7 +561,7 @@ tanggal,hari,nama_hari,menu,kanal,jumlah_porsi,harga_satuan,pendapatan,data_diim
 2026-06-10,2,Rabu,Chicken Steak Single BBQ,GoFood,1,18000,18000,False
 2026-06-10,2,Rabu,Chicken Steak Single BBQ,ShopeeFood,0,18000,0,False
 2026-06-10,2,Rabu,Chicken Steak Single BBQ PDS,Dine-in,2,18000,36000,False
-2026-06-10,2,Rabu,Chicken Steak Single BBQ PDS,GoFood,0,18000,0,True
+2026-06-10,2,Rabu,Chicken Steak Single BBQ PDS,GoFood,1,18000,18000,True
 2026-06-10,2,Rabu,Chicken Steak Single BBQ PDS,ShopeeFood,0,18000,0,False
 2026-06-10,2,Rabu,Chicken Steak Single BPR,Dine-in,1,18000,18000,False
 2026-06-10,2,Rabu,Chicken Steak Single BPR,GoFood,0,18000,0,False
@@ -840,7 +840,7 @@ tanggal,hari,nama_hari,menu,kanal,jumlah_porsi,harga_satuan,pendapatan,data_diim
 2026-06-14,6,Minggu,Telur,GoFood,0,4000,0,False
 2026-06-14,6,Minggu,Telur,ShopeeFood,1,4000,4000,False
 2026-06-15,0,Senin,Air Mineral,Dine-in,0,4000,0,False
-2026-06-15,0,Senin,Air Mineral,GoFood,0,4000,0,True
+2026-06-15,0,Senin,Air Mineral,GoFood,1,4000,4000,True
 2026-06-15,0,Senin,Air Mineral,ShopeeFood,0,4000,0,False
 2026-06-15,0,Senin,Burger Lapak Spesial,Dine-in,1,25000,25000,False
 2026-06-15,0,Senin,Burger Lapak Spesial,GoFood,0,25000,0,True
@@ -1019,7 +1019,7 @@ tanggal,hari,nama_hari,menu,kanal,jumlah_porsi,harga_satuan,pendapatan,data_diim
 2026-06-17,2,Rabu,Telur,Dine-in,0,4000,0,False
 2026-06-17,2,Rabu,Telur,GoFood,0,4000,0,False
 2026-06-17,2,Rabu,Telur,ShopeeFood,0,4000,0,False
-2026-06-18,3,Kamis,Air Mineral,Dine-in,0,4000,0,True
+2026-06-18,3,Kamis,Air Mineral,Dine-in,1,4000,4000,True
 2026-06-18,3,Kamis,Air Mineral,GoFood,2,4000,8000,False
 2026-06-18,3,Kamis,Air Mineral,ShopeeFood,1,4000,4000,False
 2026-06-18,3,Kamis,Burger Lapak Spesial,Dine-in,1,25000,25000,False
@@ -1206,7 +1206,7 @@ tanggal,hari,nama_hari,menu,kanal,jumlah_porsi,harga_satuan,pendapatan,data_diim
 2026-06-21,6,Minggu,Burger Lapak Spesial,GoFood,0,25000,0,False
 2026-06-21,6,Minggu,Burger Lapak Spesial,ShopeeFood,0,25000,0,False
 2026-06-21,6,Minggu,Chicken Crispy Mac & Cheese,Dine-in,1,20000,20000,False
-2026-06-21,6,Minggu,Chicken Crispy Mac & Cheese,GoFood,0,20000,0,True
+2026-06-21,6,Minggu,Chicken Crispy Mac & Cheese,GoFood,1,20000,20000,True
 2026-06-21,6,Minggu,Chicken Crispy Mac & Cheese,ShopeeFood,0,20000,0,False
 2026-06-21,6,Minggu,Chicken Steak Double BBQ,Dine-in,0,25000,0,False
 2026-06-21,6,Minggu,Chicken Steak Double BBQ,GoFood,1,25000,25000,False
@@ -1373,7 +1373,7 @@ tanggal,hari,nama_hari,menu,kanal,jumlah_porsi,harga_satuan,pendapatan,data_diim
 2026-06-23,1,Selasa,Keju Leleh,Dine-in,0,5000,0,False
 2026-06-23,1,Selasa,Keju Leleh,GoFood,0,5000,0,False
 2026-06-23,1,Selasa,Keju Leleh,ShopeeFood,0,5000,0,False
-2026-06-23,1,Selasa,Saus Extra,Dine-in,0,3000,0,True
+2026-06-23,1,Selasa,Saus Extra,Dine-in,1,3000,3000,True
 2026-06-23,1,Selasa,Saus Extra,GoFood,1,3000,3000,False
 2026-06-23,1,Selasa,Saus Extra,ShopeeFood,0,3000,0,False
 2026-06-23,1,Selasa,Telur,Dine-in,0,4000,0,False
@@ -2453,7 +2453,7 @@ tanggal,hari,nama_hari,menu,kanal,jumlah_porsi,harga_satuan,pendapatan,data_diim
 2026-07-11,5,Sabtu,Keju Leleh,Dine-in,0,5000,0,False
 2026-07-11,5,Sabtu,Keju Leleh,GoFood,0,5000,0,False
 2026-07-11,5,Sabtu,Keju Leleh,ShopeeFood,0,5000,0,False
-2026-07-11,5,Sabtu,Saus Extra,Dine-in,0,3000,0,True
+2026-07-11,5,Sabtu,Saus Extra,Dine-in,1,3000,3000,True
 2026-07-11,5,Sabtu,Saus Extra,GoFood,0,3000,0,False
 2026-07-11,5,Sabtu,Saus Extra,ShopeeFood,0,3000,0,False
 2026-07-11,5,Sabtu,Telur,Dine-in,0,4000,0,False
@@ -2633,7 +2633,7 @@ tanggal,hari,nama_hari,menu,kanal,jumlah_porsi,harga_satuan,pendapatan,data_diim
 2026-07-14,1,Selasa,Keju Leleh,Dine-in,1,5000,5000,False
 2026-07-14,1,Selasa,Keju Leleh,GoFood,1,5000,5000,False
 2026-07-14,1,Selasa,Keju Leleh,ShopeeFood,0,5000,0,False
-2026-07-14,1,Selasa,Saus Extra,Dine-in,0,3000,0,True
+2026-07-14,1,Selasa,Saus Extra,Dine-in,1,3000,3000,True
 2026-07-14,1,Selasa,Saus Extra,GoFood,0,3000,0,False
 2026-07-14,1,Selasa,Saus Extra,ShopeeFood,0,3000,0,False
 2026-07-14,1,Selasa,Telur,Dine-in,1,4000,4000,False
@@ -2901,7 +2901,7 @@ tanggal,hari,nama_hari,menu,kanal,jumlah_porsi,harga_satuan,pendapatan,data_diim
 2026-07-19,6,Minggu,Chicken Steak Single BBQ,GoFood,1,18000,18000,False
 2026-07-19,6,Minggu,Chicken Steak Single BBQ,ShopeeFood,0,18000,0,False
 2026-07-19,6,Minggu,Chicken Steak Single BBQ PDS,Dine-in,0,18000,0,False
-2026-07-19,6,Minggu,Chicken Steak Single BBQ PDS,GoFood,0,18000,0,True
+2026-07-19,6,Minggu,Chicken Steak Single BBQ PDS,GoFood,1,18000,18000,True
 2026-07-19,6,Minggu,Chicken Steak Single BBQ PDS,ShopeeFood,0,18000,0,False
 2026-07-19,6,Minggu,Chicken Steak Single BPR,Dine-in,1,18000,18000,False
 2026-07-19,6,Minggu,Chicken Steak Single BPR,GoFood,1,18000,18000,False
@@ -3716,7 +3716,7 @@ tanggal,hari,nama_hari,menu,kanal,jumlah_porsi,harga_satuan,pendapatan,data_diim
 2026-08-01,5,Sabtu,Saus Extra,Dine-in,2,3000,6000,False
 2026-08-01,5,Sabtu,Saus Extra,GoFood,0,3000,0,False
 2026-08-01,5,Sabtu,Saus Extra,ShopeeFood,0,3000,0,False
-2026-08-01,5,Sabtu,Telur,Dine-in,0,4000,0,True
+2026-08-01,5,Sabtu,Telur,Dine-in,1,4000,4000,True
 2026-08-01,5,Sabtu,Telur,GoFood,1,4000,4000,False
 2026-08-01,5,Sabtu,Telur,ShopeeFood,0,4000,0,False
 2026-08-02,6,Minggu,Air Mineral,Dine-in,3,4000,12000,False
@@ -5001,7 +5001,7 @@ tanggal,hari,nama_hari,menu,kanal,jumlah_porsi,harga_satuan,pendapatan,data_diim
 2026-08-23,6,Minggu,Chicken Steak Single BBQ,GoFood,0,18000,0,False
 2026-08-23,6,Minggu,Chicken Steak Single BBQ,ShopeeFood,1,18000,18000,False
 2026-08-23,6,Minggu,Chicken Steak Single BBQ PDS,Dine-in,2,18000,36000,False
-2026-08-23,6,Minggu,Chicken Steak Single BBQ PDS,GoFood,0,18000,0,True
+2026-08-23,6,Minggu,Chicken Steak Single BBQ PDS,GoFood,1,18000,18000,True
 2026-08-23,6,Minggu,Chicken Steak Single BBQ PDS,ShopeeFood,1,18000,18000,False
 2026-08-23,6,Minggu,Chicken Steak Single BPR,Dine-in,3,18000,54000,False
 2026-08-23,6,Minggu,Chicken Steak Single BPR,GoFood,0,18000,0,False
@@ -5256,7 +5256,7 @@ tanggal,hari,nama_hari,menu,kanal,jumlah_porsi,harga_satuan,pendapatan,data_diim
 2026-08-27,3,Kamis,Es Sirup,GoFood,0,10000,0,False
 2026-08-27,3,Kamis,Es Sirup,ShopeeFood,0,10000,0,False
 2026-08-27,3,Kamis,Es Teh,Dine-in,1,5000,5000,False
-2026-08-27,3,Kamis,Es Teh,GoFood,0,5000,0,True
+2026-08-27,3,Kamis,Es Teh,GoFood,1,5000,5000,True
 2026-08-27,3,Kamis,Es Teh,ShopeeFood,0,5000,0,False
 2026-08-27,3,Kamis,Fanta,Dine-in,0,5000,0,False
 2026-08-27,3,Kamis,Fanta,GoFood,0,5000,0,False
@@ -7319,7 +7319,7 @@ tanggal,hari,nama_hari,menu,kanal,jumlah_porsi,harga_satuan,pendapatan,data_diim
 2026-09-30,2,Rabu,Telur,Dine-in,0,4000,0,False
 2026-09-30,2,Rabu,Telur,GoFood,1,4000,4000,False
 2026-09-30,2,Rabu,Telur,ShopeeFood,0,4000,0,False
-2026-10-01,3,Kamis,Air Mineral,Dine-in,0,4000,0,True
+2026-10-01,3,Kamis,Air Mineral,Dine-in,1,4000,4000,True
 2026-10-01,3,Kamis,Air Mineral,GoFood,1,4000,4000,False
 2026-10-01,3,Kamis,Air Mineral,ShopeeFood,0,4000,0,False
 2026-10-01,3,Kamis,Burger Lapak Spesial,Dine-in,0,25000,0,False
@@ -7514,7 +7514,7 @@ tanggal,hari,nama_hari,menu,kanal,jumlah_porsi,harga_satuan,pendapatan,data_diim
 2026-10-04,6,Minggu,Chicken Steak Double BBQ PDS,Dine-in,0,25000,0,False
 2026-10-04,6,Minggu,Chicken Steak Double BBQ PDS,GoFood,0,25000,0,False
 2026-10-04,6,Minggu,Chicken Steak Double BBQ PDS,ShopeeFood,0,25000,0,True
-2026-10-04,6,Minggu,Chicken Steak Double BPR,Dine-in,0,25000,0,True
+2026-10-04,6,Minggu,Chicken Steak Double BPR,Dine-in,1,25000,25000,True
 2026-10-04,6,Minggu,Chicken Steak Double BPR,GoFood,0,25000,0,False
 2026-10-04,6,Minggu,Chicken Steak Double BPR,ShopeeFood,1,25000,25000,False
 2026-10-04,6,Minggu,Chicken Steak Single BBQ,Dine-in,0,18000,0,False
@@ -9144,7 +9144,7 @@ tanggal,hari,nama_hari,menu,kanal,jumlah_porsi,harga_satuan,pendapatan,data_diim
 2026-10-31,5,Sabtu,Chicken Steak Single BBQ PDS,GoFood,1,18000,18000,False
 2026-10-31,5,Sabtu,Chicken Steak Single BBQ PDS,ShopeeFood,0,18000,0,False
 2026-10-31,5,Sabtu,Chicken Steak Single BPR,Dine-in,1,18000,18000,False
-2026-10-31,5,Sabtu,Chicken Steak Single BPR,GoFood,0,18000,0,True
+2026-10-31,5,Sabtu,Chicken Steak Single BPR,GoFood,1,18000,18000,True
 2026-10-31,5,Sabtu,Chicken Steak Single BPR,ShopeeFood,1,18000,18000,False
 2026-10-31,5,Sabtu,Es Kopi Susu,Dine-in,0,10000,0,False
 2026-10-31,5,Sabtu,Es Kopi Susu,GoFood,1,10000,10000,False
@@ -9540,7 +9540,7 @@ tanggal,hari,nama_hari,menu,kanal,jumlah_porsi,harga_satuan,pendapatan,data_diim
 2026-11-06,4,Jumat,Telur,GoFood,0,4000,0,False
 2026-11-06,4,Jumat,Telur,ShopeeFood,0,4000,0,False
 2026-11-07,5,Sabtu,Air Mineral,Dine-in,2,4000,8000,False
-2026-11-07,5,Sabtu,Air Mineral,GoFood,0,4000,0,True
+2026-11-07,5,Sabtu,Air Mineral,GoFood,1,4000,4000,True
 2026-11-07,5,Sabtu,Air Mineral,ShopeeFood,1,4000,4000,False
 2026-11-07,5,Sabtu,Burger Lapak Spesial,Dine-in,1,25000,25000,False
 2026-11-07,5,Sabtu,Burger Lapak Spesial,GoFood,1,25000,25000,False
@@ -9755,7 +9755,7 @@ tanggal,hari,nama_hari,menu,kanal,jumlah_porsi,harga_satuan,pendapatan,data_diim
 2026-11-10,1,Selasa,Es Sirup,Dine-in,0,10000,0,False
 2026-11-10,1,Selasa,Es Sirup,GoFood,0,10000,0,False
 2026-11-10,1,Selasa,Es Sirup,ShopeeFood,0,10000,0,False
-2026-11-10,1,Selasa,Es Teh,Dine-in,1,5000,5000,True
+2026-11-10,1,Selasa,Es Teh,Dine-in,2,5000,10000,True
 2026-11-10,1,Selasa,Es Teh,GoFood,0,5000,0,False
 2026-11-10,1,Selasa,Es Teh,ShopeeFood,0,5000,0,False
 2026-11-10,1,Selasa,Fanta,Dine-in,0,5000,0,False

@@ -78,7 +78,7 @@
 | `jumlah_porsi` | bilangan bulat | porsi | Porsi terjual |
 | `harga_satuan` | bilangan bulat | Rp | Harga per porsi |
 | `pendapatan` | bilangan bulat | Rp | `jumlah_porsi × harga_satuan` |
-| `data_diimputasi` | boolean | – | `True` jika `jumlah_porsi` awalnya kosong dan diisi median menu–kanal–hari yang sama |
+| `data_diimputasi` | boolean | – | `True` jika `jumlah_porsi` awalnya kosong dan diisi rata-rata (dibulatkan) porsi menu–kanal–hari yang sama pada Juni–Oktober |
 
 Kunci unik: (`tanggal`, `menu`, `kanal`).
 
@@ -105,9 +105,9 @@ Kunci unik: (`tanggal`, `bahan`, `jenis_mutasi`, `keterangan`).
 | `terpakai_kg` | desimal | kg | Total bahan dipakai hari itu (**target model prediksi**) |
 | `rusak_kg` | desimal | kg | Total bahan dibuang hari itu |
 | `stok_awal_kg` | desimal | kg | Stok pagi hari |
+| `stok_akhir_kg` | desimal | kg | `stok_awal + masuk − terpakai − rusak` |
 
 Hanya bahan yang punya catatan mutasi (5 bahan segar) yang masuk tabel ini.
-| `stok_akhir_kg` | desimal | kg | `stok_awal + masuk − terpakai − rusak` |
 
 ## `ringkasan_per_bahan.csv`
 
@@ -115,7 +115,7 @@ Hanya bahan yang punya catatan mutasi (5 bahan segar) yang masuk tabel ini.
 |---|---|
 | `masuk_kg`, `terpakai_kg`, `rusak_kg` | Total Juni–November |
 | `pakai_rata2_kg_hari`, `pakai_sd_kg_hari`, `koef_variasi_%` | Rata-rata, simpangan baku, dan koefisien variasi pemakaian harian |
-| `terbuang_%_dari_beli` | `rusak_kg ÷ masuk_kg × 100` |
+| `persen_terbuang` | `rusak_kg ÷ (terpakai_kg + rusak_kg) × 100` — definisi % terbuang yang sama dengan dasbor & `simulasi_kebijakan.csv` |
 | `nilai_terbuang_rp` | `rusak_kg × harga_per_kg` |
 | `belanja_rp` | Total uang belanja bahan |
 
@@ -125,9 +125,9 @@ Hanya bahan yang punya catatan mutasi (5 bahan segar) yang masuk tabel ini.
 |---|---|
 | `pola` | `Pola saat ini (belanja mingguan)` atau `Rekomendasi harian (rumus DS)` |
 | `total_beli_kg`, `total_pakai_kg` | Total dibeli dan total kebutuhan yang terpenuhi selama 1 Sep–30 Nov |
-| `terbuang_kg`, `persen_terbuang`, `nilai_terbuang_rp` | Bahan terbuang (aturan FIFO + umur simpan) |
+| `terbuang_kg`, `persen_terbuang`, `nilai_terbuang_rp` | Bahan terbuang (aturan FIFO + umur simpan); `persen_terbuang` = terbuang ÷ (terpakai + terbuang) × 100 |
 | `biaya_belanja_rp` | Total belanja × harga master |
-| `hari_stok_kurang`, `total_kurang_kg` | Jumlah hari dan total kg kebutuhan yang tidak terpenuhi stok |
+| `hari_stok_kurang`, `porsi_terdampak`, `total_kurang_kg` | Hari dengan kekurangan ≥ ½ porsi, jumlah porsi yang tidak bisa dibuat lengkap (kekurangan ÷ takaran 1 porsi: ayam 120 g, kentang 100 g, buncis & wortel 30 g, tomat 20 g), dan total kg kebutuhan yang tidak terpenuhi stok |
 | `frekuensi_belanja` | Jumlah hari ada pembelian |
 
 ## `analisis_sensitivitas.csv`
@@ -137,7 +137,7 @@ Hanya bahan yang punya catatan mutasi (5 bahan segar) yang masuk tabel ini.
 | `skenario` | Dasar, permintaan lebih acak (±25%), umur simpan sayur −1 hari, tingkat layanan 80%, tingkat layanan 95% |
 | `terbuang_saat_ini_kg`, `terbuang_rekomendasi_kg` | Total bahan terbuang 1 Sep–30 Nov untuk kedua pola |
 | `hemat_per_bulan_rp` | Selisih nilai terbuang (pola saat ini − rekomendasi) ÷ 3 bulan |
-| `stok_kurang_rekomendasi_kali`, `kurang_rekomendasi_kg` | Kejadian & total kekurangan stok pada pola rekomendasi |
+| `stok_kurang_rekomendasi_kali`, `porsi_terdampak_rekomendasi`, `kurang_rekomendasi_kg` | Hari stok kurang (≥ ½ porsi), porsi terdampak, & total kekurangan stok pada pola rekomendasi |
 | `frekuensi_belanja_rekomendasi` | Jumlah hari ada pembelian (gabungan 5 bahan) |
 
 ## `rekomendasi_belanja.csv` / `.json`

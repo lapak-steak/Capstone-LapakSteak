@@ -25,6 +25,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.append(str(ROOT / "src"))
 from rekomendasi import (NAMA_HARI, SIKLUS_BELANJA_DEFAULT, ParameterRekomendasi,  # noqa: E402
                          hitung_stok_harian, rekomendasi_belanja, simulasi_kebijakan)
+# aturan pembersihan yang sama dengan notebook 01 (data unggahan dibersihkan dengan cara yang sama)
+from pembersihan import (PETA_BAHAN, PETA_JENIS, PETA_KANAL, PETA_MENU, PETA_SATUAN,  # noqa: E402
+                         baca_tanggal, harga_ke_angka, kunci_teks)
 
 DIR_DATA = ROOT / "data" / "processed"
 
@@ -37,11 +40,6 @@ KANAL_URUT = ["Dine-in", "GoFood", "ShopeeFood"]
 WARNA_KANAL = dict(zip(KANAL_URUT, ["#257de0", "#f47230", "#00b894"]))
 WARNA_PAKAI, WARNA_BUANG = "#257de0", "#f47230"
 TINTA, TINTA_2, GRID, SUMBU = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
-
-PETA_JENIS = {"masuk": "Masuk", "beli": "Masuk", "terpakai": "Terpakai", "pakai": "Terpakai",
-              "rusak": "Rusak", "busuk": "Rusak", "terbuang": "Rusak"}
-# kunci = huruf kecil tanpa spasi/tanda hubung (mis. "Go Food", "dine in", "Makan di tempat")
-PETA_KANAL = {"dinein": "Dine-in", "makanditempat": "Dine-in", "gofood": "GoFood", "shopeefood": "ShopeeFood"}
 
 st.set_page_config(page_title="Dasbor Stok Lapak Steak", page_icon="🥩", layout="wide")
 st.markdown("""
@@ -100,6 +98,14 @@ def muat_data_contoh():
     return mutasi, penjualan, master
 
 
+@st.cache_data(show_spinner=False)
+def muat_menu_makanan() -> set:
+    """Menu makanan = menu yang resepnya memakai bahan segar yang dilacak (steak, mac & cheese, burger).
+    Minuman & tambahan tidak dihitung sebagai porsi makanan (sama dengan notebook 01)."""
+    resep = pd.read_csv(DIR_DATA / "menu_resep.csv")
+    return set(resep.loc[resep["bahan"].isin(BAHAN_URUT), "menu"])
+
+
 @st.cache_data(ttl=600, show_spinner=False)
 def baca_csv_url(url: str) -> pd.DataFrame:
     return pd.read_csv(url)
@@ -109,46 +115,82 @@ class DataTidakValid(Exception):
     pass
 
 
+def _baca_tanggal_unggahan(seri: pd.Series, nama_file: str) -> pd.Series:
+    try:
+        return baca_tanggal(seri)   # YYYY-MM-DD atau DD/MM/YYYY; tidak menebak urutan hari/bulan
+    except ValueError as e:
+        raise DataTidakValid(f"File {nama_file}: {e}") from None
+
+
 def validasi_mutasi(df: pd.DataFrame, master: pd.DataFrame) -> pd.DataFrame:
+    """Bersihkan & periksa file mutasi stok dengan aturan yang sama seperti notebook 01 (src/pembersihan.py).
+    Catatan pembersihan disimpan di df.attrs["catatan"] untuk ditampilkan di sidebar."""
+    catatan = []
+    if "jumlah_kg" not in df.columns and {"jumlah", "satuan"} <= set(df.columns):
+        df = df.rename(columns={"jumlah": "jumlah_kg"})   # format catatan manual: jumlah + satuan
     wajib = {"tanggal", "bahan", "jenis_mutasi", "jumlah_kg"}
     kurang = wajib - set(df.columns)
     if kurang:
         raise DataTidakValid(f"File mutasi stok belum punya kolom: {', '.join(sorted(kurang))}. "
                              "Unduh template di sidebar untuk melihat format yang benar.")
     df = df.copy()
-    df["tanggal"] = pd.to_datetime(df["tanggal"], errors="coerce", dayfirst=False)
-    if df["tanggal"].isna().any():
-        raise DataTidakValid(f"{df['tanggal'].isna().sum()} baris tanggal tidak terbaca. Gunakan format YYYY-MM-DD.")
-    df["bahan"] = df["bahan"].astype(str).str.strip()
-    tidak_dikenal = set(df["bahan"]) - set(master["nama_bahan"])
+    df["tanggal"] = _baca_tanggal_unggahan(df["tanggal"], "mutasi stok")
+    # nama bahan: huruf besar/kecil & spasi diseragamkan, nama lain dipetakan (mis. "ayam" -> "Ayam Fillet")
+    kunci = kunci_teks(df["bahan"])
+    nama_master = {n.lower(): n for n in master["nama_bahan"]}
+    baku = kunci.map(PETA_BAHAN).fillna(kunci.map(nama_master))
+    tidak_dikenal = sorted(df.loc[baku.isna() | ~baku.isin(master["nama_bahan"]), "bahan"].astype(str).unique())
     if tidak_dikenal:
-        raise DataTidakValid(f"Bahan tidak ada di master bahan: {', '.join(sorted(tidak_dikenal))}.")
-    df["jenis_mutasi"] = df["jenis_mutasi"].astype(str).str.strip().str.lower().map(PETA_JENIS)
+        raise DataTidakValid(f"Bahan tidak ada di master bahan: {', '.join(tidak_dikenal)}.")
+    df["bahan"] = baku
+    df["jenis_mutasi"] = kunci_teks(df["jenis_mutasi"]).map(PETA_JENIS)
     if df["jenis_mutasi"].isna().any():
         raise DataTidakValid("Kolom jenis_mutasi hanya boleh berisi Masuk, Terpakai, atau Rusak.")
     df["jumlah_kg"] = pd.to_numeric(df["jumlah_kg"], errors="coerce")
+    if "satuan" in df.columns:   # jumlah dicatat dalam gram -> kg
+        satuan = kunci_teks(df["satuan"]).map(PETA_SATUAN)
+        if satuan.isna().any():
+            raise DataTidakValid(f"Satuan tidak dikenal: {', '.join(sorted(df.loc[satuan.isna(), 'satuan'].astype(str).unique()))}. "
+                                 "Gunakan kg atau gram.")
+        gram = satuan == "gram"
+        df.loc[gram, "jumlah_kg"] = df.loc[gram, "jumlah_kg"] / 1000
+        if gram.any():
+            catatan.append(f"{int(gram.sum())} baris dalam gram diubah ke kg")
     if df["jumlah_kg"].isna().any() or (df["jumlah_kg"] < 0).any():
         raise DataTidakValid("Kolom jumlah_kg harus berupa angka ≥ 0 dan tidak boleh kosong.")
     harga = master.set_index("nama_bahan")["harga_per_kg"]
     if "nilai_rp" not in df.columns:
-        df["nilai_rp"] = df["jumlah_kg"] * df["bahan"].map(harga)
+        df["nilai_rp"] = df["harga_total"] if "harga_total" in df.columns else np.nan
     df["nilai_rp"] = pd.to_numeric(df["nilai_rp"], errors="coerce").fillna(df["jumlah_kg"] * df["bahan"].map(harga))
     if "keterangan" not in df.columns:
         df["keterangan"] = "-"
+    df = df[["tanggal", "bahan", "jenis_mutasi", "jumlah_kg", "nilai_rp", "keterangan"]]
+    n = len(df)
+    df = df.drop_duplicates().reset_index(drop=True)   # rekap yang terunggah dua kali
+    if n > len(df):
+        catatan.append(f"{n - len(df)} baris duplikat persis dihapus")
+    df.attrs["catatan"] = catatan
     return df
 
 
 def validasi_penjualan(df: pd.DataFrame) -> pd.DataFrame:
+    """Bersihkan & periksa file penjualan dengan aturan yang sama seperti notebook 01 (src/pembersihan.py)."""
+    catatan = []
     wajib = {"tanggal", "menu", "kanal", "jumlah_porsi"}
     kurang = wajib - set(df.columns)
     if kurang:
         raise DataTidakValid(f"File penjualan belum punya kolom: {', '.join(sorted(kurang))}.")
     df = df.copy()
-    df["tanggal"] = pd.to_datetime(df["tanggal"], errors="coerce")
-    if df["tanggal"].isna().any():
-        raise DataTidakValid("Ada tanggal penjualan yang tidak terbaca. Gunakan format YYYY-MM-DD.")
+    df["tanggal"] = _baca_tanggal_unggahan(df["tanggal"], "penjualan")
+    # nama menu: variasi penulisan dipetakan ke nama baku; menu baru tetap dipakai apa adanya
+    baku = kunci_teks(df["menu"]).map(PETA_MENU)
+    belum = sorted(df.loc[baku.isna(), "menu"].astype(str).str.strip().unique())
+    if belum:
+        catatan.append(f"menu belum ada di kamus (dipakai apa adanya): {', '.join(belum[:5])}"
+                       + (" …" if len(belum) > 5 else ""))
+    df["menu"] = baku.fillna(df["menu"].astype(str).str.strip())
     kanal_asli = df["kanal"].astype(str)
-    df["kanal"] = kanal_asli.str.strip().str.lower().str.replace(r"[\s\-]", "", regex=True).map(PETA_KANAL)
+    df["kanal"] = kunci_teks(kanal_asli, buang_spasi=True).map(PETA_KANAL)
     if df["kanal"].isna().any():
         tidak_dikenal = sorted(kanal_asli[df["kanal"].isna()].unique())
         raise DataTidakValid(f"Kanal tidak dikenal: {', '.join(tidak_dikenal)}. Gunakan Dine-in, GoFood, atau ShopeeFood.")
@@ -158,7 +200,16 @@ def validasi_penjualan(df: pd.DataFrame) -> pd.DataFrame:
     if "pendapatan" not in df.columns:
         if "harga_satuan" not in df.columns:
             raise DataTidakValid("Tambahkan kolom harga_satuan atau pendapatan pada file penjualan.")
-        df["pendapatan"] = df["jumlah_porsi"] * pd.to_numeric(df["harga_satuan"], errors="coerce")
+        try:
+            df["harga_satuan"] = harga_ke_angka(df["harga_satuan"])   # "Rp18.000" -> 18000
+        except (ValueError, TypeError):
+            raise DataTidakValid("Kolom harga_satuan harus berupa angka (boleh ditulis Rp18.000).") from None
+        df["pendapatan"] = df["jumlah_porsi"] * df["harga_satuan"]
+    n = len(df)
+    df = df.drop_duplicates().reset_index(drop=True)
+    if n > len(df):
+        catatan.append(f"{n - len(df)} baris duplikat persis dihapus")
+    df.attrs["catatan"] = catatan
     return df
 
 
@@ -171,13 +222,16 @@ def validasi_master(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def template_csv() -> dict[str, bytes]:
+    # contoh sesuai data proyek: nama menu & harga dari daftar menu, harga buncis Rp14.000/kg, jumlah 3 desimal (gram)
     mutasi = pd.DataFrame({"tanggal": ["2026-12-01", "2026-12-01", "2026-12-01"],
                            "bahan": ["Buncis", "Buncis", "Tomat"],
                            "jenis_mutasi": ["Masuk", "Terpakai", "Rusak"],
-                           "jumlah_kg": [2.0, 1.4, 0.2], "nilai_rp": [32000, "", ""],
-                           "keterangan": ["Belanja harian", "Pemakaian harian", "Busuk"]})
-    jual = pd.DataFrame({"tanggal": ["2026-12-01", "2026-12-01"], "menu": ["Chicken Steak BBQ", "Chicken Steak BBQ"],
-                         "kanal": ["Dine-in", "GoFood"], "jumlah_porsi": [6, 3], "harga_satuan": [25000, 25000]})
+                           "jumlah_kg": [0.25, 0.214, 0.04], "nilai_rp": [3500, "", ""],
+                           "keterangan": ["Belanja harian", "Pemakaian harian", "Busuk/lewat umur simpan"]})
+    jual = pd.DataFrame({"tanggal": ["2026-12-01", "2026-12-01", "2026-12-01"],
+                         "menu": ["Chicken Steak Single BBQ", "Chicken Steak Single BBQ", "Es Teh"],
+                         "kanal": ["Dine-in", "GoFood", "Dine-in"], "jumlah_porsi": [4, 2, 3],
+                         "harga_satuan": [18000, 18000, 5000]})
     master = pd.read_csv(DIR_DATA / "master_bahan.csv")
     return {"template_mutasi_stok.csv": mutasi.to_csv(index=False).encode(),
             "template_penjualan.csv": jual.to_csv(index=False).encode(),
@@ -232,6 +286,9 @@ with st.sidebar:
                 jenis_data = "tautan"
         else:
             mutasi, penjualan, master = mutasi_c, jual_c, master_c
+        for df_ in (mutasi, penjualan):   # perbaikan otomatis pada data unggahan
+            for c in (df_.attrs.get("catatan", []) if df_ is not None else []):
+                st.caption(f"🧹 {c}")
     except DataTidakValid as e:
         st.error(f"⚠️ {e}")
         st.caption("Dasbor sementara menampilkan data contoh.")
@@ -279,8 +336,19 @@ if penjualan is not None:
     jual_f = penjualan[penjualan["tanggal"].between(awal, akhir) & penjualan["kanal"].isin(kanal_pilih)]
     jual_lalu = penjualan[penjualan["tanggal"].between(awal - timedelta(days=panjang), awal - timedelta(days=1))
                           & penjualan["kanal"].isin(kanal_pilih)]
+    # KPI porsi memakai porsi MAKANAN (sama dengan notebook & README); minuman & tambahan tidak dihitung.
+    # Bila nama menu unggahan tidak cocok sama sekali dengan menu proyek, pakai semua item.
+    MENU_MAKANAN = muat_menu_makanan()
+    ADA_MAKANAN = penjualan["menu"].isin(MENU_MAKANAN).any()
+    LABEL_PORSI = "porsi makanan" if ADA_MAKANAN else "porsi (semua item)"
 else:
     jual_f = jual_lalu = None
+    ADA_MAKANAN, LABEL_PORSI, MENU_MAKANAN = False, "porsi", set()
+
+
+def makanan(df: pd.DataFrame) -> pd.DataFrame:
+    """Baris penjualan menu makanan saja (atau semua baris bila nama menu tidak dikenali)."""
+    return df[df["menu"].isin(MENU_MAKANAN)] if ADA_MAKANAN else df
 harga = master.set_index("nama_bahan")["harga_per_kg"]
 
 
@@ -317,9 +385,11 @@ def hal_ringkasan():
 
     k = st.columns(4)
     if jual_f is not None:
-        porsi = jual_f["jumlah_porsi"].sum()
-        k[0].metric("Porsi terjual", f"{porsi:,.0f}".replace(",", "."),
-                    delta_persen(porsi, jual_lalu["jumlah_porsi"].sum() if len(jual_lalu) else None))
+        porsi = makanan(jual_f)["jumlah_porsi"].sum()
+        k[0].metric(f"{LABEL_PORSI.capitalize()} terjual", f"{porsi:,.0f}".replace(",", "."),
+                    delta_persen(porsi, makanan(jual_lalu)["jumlah_porsi"].sum() if len(jual_lalu) else None),
+                    help="Menu yang memakai bahan segar dilacak (steak, mac & cheese, burger); minuman & tambahan "
+                         "tidak dihitung." if ADA_MAKANAN else None)
     else:
         k[0].metric("Bahan terpakai", f"{pakai:,.1f} kg")
     k[1].metric("Belanja bahan", rupiah(belanja), delta_persen(belanja, belanja_lalu), delta_color="inverse")
@@ -411,29 +481,30 @@ def hal_penjualan():
     if jual_f is None:
         st.warning("Data penjualan belum diunggah — halaman ini membutuhkan file penjualan.")
         return
-    harian = jual_f.groupby(["tanggal", "kanal"])["jumlah_porsi"].sum().unstack("kanal").reindex(columns=kanal_pilih).fillna(0)
+    mak_f = makanan(jual_f)
+    harian = mak_f.groupby(["tanggal", "kanal"])["jumlah_porsi"].sum().unstack("kanal").reindex(columns=kanal_pilih).fillna(0)
     mingguan = panjang > 45
     if mingguan:   # rata-rata per hari dalam tiap minggu (aman untuk minggu yang tidak penuh)
         harian = harian.resample("W-MON", label="left", closed="left").mean()
     k = st.columns(4)
-    total_hari = jual_f.groupby("tanggal")["jumlah_porsi"].sum()
-    k[0].metric("Pendapatan", rupiah(jual_f["pendapatan"].sum()),
+    total_hari = mak_f.groupby("tanggal")["jumlah_porsi"].sum()
+    k[0].metric("Pendapatan (semua item)", rupiah(jual_f["pendapatan"].sum()),
                 delta_persen(jual_f["pendapatan"].sum(), jual_lalu["pendapatan"].sum() if len(jual_lalu) else None))
-    k[1].metric("Rata-rata porsi/hari", f"{total_hari.mean():.1f}")
+    k[1].metric(f"Rata-rata {LABEL_PORSI}/hari", f"{total_hari.mean():.1f}")
     k[2].metric("Hari paling ramai", tgl_id(total_hari.idxmax()).rsplit(" ", 1)[0])
-    k[2].caption(f"{total_hari.max():.0f} porsi terjual")
-    online = jual_f.loc[jual_f["kanal"] != "Dine-in", "jumlah_porsi"].sum() / max(jual_f["jumlah_porsi"].sum(), 1)
-    k[3].metric("Porsi online (GoFood + ShopeeFood)", f"{100 * online:.0f}%")
+    k[2].caption(f"{total_hari.max():.0f} {LABEL_PORSI} terjual")
+    online = mak_f.loc[mak_f["kanal"] != "Dine-in", "jumlah_porsi"].sum() / max(mak_f["jumlah_porsi"].sum(), 1)
+    k[3].metric(f"Online (GoFood + ShopeeFood), % {LABEL_PORSI}", f"{100 * online:.0f}%")
 
     fig = go.Figure()
     for kn in kanal_pilih:
         fig.add_bar(x=harian.index, y=harian[kn], name=kn, marker_color=WARNA_KANAL[kn],
                     marker_line=dict(color="white", width=1),
                     hovertemplate=f"{kn}" + ": %{y:.1f} porsi<extra></extra>")
-    judul_grafik("Rata-rata porsi per hari, per minggu (mulai Senin), menurut kanal" if mingguan
-                 else "Porsi terjual per hari menurut kanal")
+    judul_grafik(f"Rata-rata {LABEL_PORSI} per hari, per minggu (mulai Senin), menurut kanal" if mingguan
+                 else f"{LABEL_PORSI.capitalize()} per hari menurut kanal")
     fig.update_layout(barmode="stack", hovermode="x unified")
-    fig = gaya_grafik(fig, 360, "porsi per hari")
+    fig = gaya_grafik(fig, 360, f"{LABEL_PORSI} per hari")
     fig.update_xaxes(hoverformat=("Minggu mulai %d/%m/%Y" if mingguan else "%d/%m/%Y"))
     st.plotly_chart(fig, width="stretch")
 
@@ -449,7 +520,7 @@ def hal_penjualan():
         fig.update_xaxes(gridcolor=GRID, range=[0, menu.max() * 1.2]); fig.update_yaxes(showgrid=False)
         st.plotly_chart(fig, width="stretch")
     with c2:
-        h = jual_f.groupby("tanggal")["jumlah_porsi"].sum().reset_index()
+        h = mak_f.groupby("tanggal")["jumlah_porsi"].sum().reset_index()
         h["hari"] = h["tanggal"].dt.dayofweek
         h["gajian"] = np.where((h["tanggal"].dt.day >= 25) | (h["tanggal"].dt.day <= 3), "Periode gajian (25–3)", "Bukan gajian")
         rata = h.groupby(["hari", "gajian"])["jumlah_porsi"].mean().unstack("gajian")
@@ -458,9 +529,9 @@ def hal_penjualan():
             if nama in rata:
                 fig.add_bar(x=NAMA_HARI, y=rata[nama].reindex(range(7)), name=nama, marker_color=warna,
                             hovertemplate="%{x}: %{y:.1f} porsi<extra>" + nama + "</extra>")
-        judul_grafik("Rata-rata porsi: hari & periode gajian")
+        judul_grafik(f"Rata-rata {LABEL_PORSI}: hari & periode gajian")
         fig.update_layout(barmode="group")
-        st.plotly_chart(gaya_grafik(fig, 320, "porsi/hari"), width="stretch")
+        st.plotly_chart(gaya_grafik(fig, 320, f"{LABEL_PORSI}/hari"), width="stretch")
 
 
 def hal_rekomendasi():
@@ -534,16 +605,19 @@ def hal_simulasi():
     hasil = hasil[hasil["bahan"].isin(bahan_pilih)]
     st.caption(f"Periode simulasi: {tgl_id(mulai, False)} – {tgl_id(stok_harian['tanggal'].max(), False)}")
     pola = ["Pola saat ini (belanja mingguan)", "Rekomendasi harian (rumus DS)"]
-    tot = hasil.groupby("pola")[["terbuang_kg", "nilai_terbuang_rp", "hari_stok_kurang", "total_kurang_kg",
-                                 "frekuensi_belanja"]].sum().reindex(pola)
+    tot = hasil.groupby("pola")[["terbuang_kg", "nilai_terbuang_rp", "hari_stok_kurang", "porsi_terdampak",
+                                 "total_kurang_kg", "frekuensi_belanja"]].sum().reindex(pola)
     k = st.columns(3)
     selisih = tot.loc[pola[1], "nilai_terbuang_rp"] - tot.loc[pola[0], "nilai_terbuang_rp"]
     k[0].metric("Nilai terbuang — rekomendasi", rupiah(tot.loc[pola[1], "nilai_terbuang_rp"]),
                 f"{rupiah_selisih(selisih)} vs pola saat ini", delta_color="inverse")
-    k[1].metric("Kejadian stok kurang — rekomendasi", f"{int(tot.loc[pola[1], 'hari_stok_kurang'])} kali")
+    k[1].metric("Hari stok kurang — rekomendasi", f"{int(tot.loc[pola[1], 'hari_stok_kurang'])} hari",
+                help="Hari dengan kekurangan minimal ½ porsi bahan (takaran 1 porsi: ayam 120 g, kentang 100 g, "
+                     "buncis & wortel 30 g, tomat 20 g).")
     k[2].metric("Frekuensi belanja — rekomendasi", f"{int(tot.loc[pola[1], 'frekuensi_belanja'])} kali")
-    k[1].caption(f"Total kekurangan {tot.loc[pola[1], 'total_kurang_kg']:.1f} kg; pola saat ini "
-                 f"{int(tot.loc[pola[0], 'hari_stok_kurang'])} kali (ditutup belanja mendadak)")
+    k[1].caption(f"{int(tot.loc[pola[1], 'porsi_terdampak'])} porsi terdampak "
+                 f"({tot.loc[pola[1], 'total_kurang_kg']:.2f} kg); pola saat ini "
+                 f"{int(tot.loc[pola[0], 'hari_stok_kurang'])} hari (ditutup belanja mendadak)")
     k[2].caption(f"Pola saat ini {int(tot.loc[pola[0], 'frekuensi_belanja'])} kali (semua bahan)")
     piv = hasil.pivot(index="bahan", columns="pola", values="terbuang_kg").reindex(bahan_pilih)
     fig = go.Figure()
@@ -555,14 +629,16 @@ def hal_simulasi():
     fig.update_layout(barmode="group")
     st.plotly_chart(gaya_grafik(fig, 340, "kg"), width="stretch")
     tabel = hasil[["bahan", "pola", "total_beli_kg", "terbuang_kg", "persen_terbuang", "nilai_terbuang_rp",
-                   "hari_stok_kurang", "frekuensi_belanja"]]
+                   "hari_stok_kurang", "porsi_terdampak", "frekuensi_belanja"]]
     st.dataframe(tabel, hide_index=True, width="stretch", column_config={
         "bahan": "Bahan", "pola": "Pola belanja",
         "total_beli_kg": st.column_config.NumberColumn("Dibeli (kg)", format="%.1f"),
         "terbuang_kg": st.column_config.NumberColumn("Terbuang (kg)", format="%.1f"),
-        "persen_terbuang": st.column_config.NumberColumn("% terbuang", format="%.1f%%"),
+        "persen_terbuang": st.column_config.NumberColumn("% terbuang", format="%.1f%%",
+                                                         help="Terbuang ÷ (terpakai + terbuang)"),
         "nilai_terbuang_rp": st.column_config.NumberColumn("Nilai terbuang", format="Rp %d"),
-        "hari_stok_kurang": st.column_config.NumberColumn("Stok kurang (kali)"),
+        "hari_stok_kurang": st.column_config.NumberColumn("Stok kurang (hari)"),
+        "porsi_terdampak": st.column_config.NumberColumn("Porsi terdampak"),
         "frekuensi_belanja": st.column_config.NumberColumn("Frekuensi belanja"),
     })
     st.caption("Catatan: simulasi menganggap bahan dibuang tepat saat mencapai umur simpan (FIFO). Hasil adalah estimasi.")

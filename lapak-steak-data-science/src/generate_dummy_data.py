@@ -212,6 +212,8 @@ def simulasi(rng: np.random.Generator, master: pd.DataFrame, resep_long: pd.Data
 
     # batch stok FIFO per bahan: list [jumlah_kg, tanggal_masuk]
     batch = {b: [[info.loc[b, "stok_awal_kg"], tanggal[0] - pd.Timedelta(days=1)]] for b in BAHAN_DILACAK}
+    # sisa pembulatan catatan bahan rusak per bahan (lihat langkah 3)
+    sisa_bulat_rusak = {b: 0.0 for b in BAHAN_DILACAK}
 
     penjualan, mutasi = [], []
     for i, tgl in enumerate(tanggal):
@@ -266,7 +268,13 @@ def simulasi(rng: np.random.Generator, master: pd.DataFrame, resep_long: pd.Data
                         x[0] -= susut
                         rusak += susut
             if rusak > 0.0005:
-                mutasi.append((tgl, b, "Rusak", round(rusak, 2), np.nan, "Busuk/lewat umur simpan"))
+                # Dicatat 2 desimal dengan pembulatan KE BAWAH, dan sisa pembulatannya dibawa ke catatan rusak berikutnya.
+                # Dengan round() biasa, total yang dicatat bisa lebih besar dari yang benar-benar dibuang sehingga stok
+                # tercatat lama-lama negatif (terlihat pada tomat). Cara ini tidak mengubah jalannya simulasi.
+                total_rusak = rusak + sisa_bulat_rusak[b]
+                dicatat = math.floor(total_rusak * 100 + 1e-9) / 100
+                sisa_bulat_rusak[b] = total_rusak - dicatat
+                mutasi.append((tgl, b, "Rusak", dicatat, np.nan, "Busuk/lewat umur simpan"))
 
             # ---------- 4. Pemakaian sesuai porsi terjual (FIFO) ----------
             if b == "Kentang":   # steak: kentang hanya untuk pembeli yang memilih kentang goreng

@@ -53,6 +53,18 @@ SIKLUS_BELANJA_DEFAULT = {
     "Tomat": 1,
 }
 
+# Takaran satu porsi dasar (kg) untuk menilai kekurangan stok dalam PORSI, bukan kg, agar bahan bervolume
+# kecil (tomat 20 g/burger) dan besar (ayam 120 g/steak) dinilai adil. Dari BOM pemilik (ayam Single 120 g,
+# kentang goreng 100 g, buncis & wortel 30 g); tomat 20 g per burger masih asumsi tim.
+TAKARAN_PORSI_KG = {
+    "Ayam Fillet": 0.120,
+    "Kentang": 0.100,
+    "Buncis": 0.030,
+    "Wortel": 0.030,
+    "Tomat": 0.020,
+}
+TAKARAN_PORSI_LAIN_KG = 0.030   # bahan yang belum ada di daftar di atas
+
 NAMA_HARI = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
 
 
@@ -283,6 +295,9 @@ def simulasi_kebijakan(stok_harian: pd.DataFrame, master_bahan: pd.DataFrame,
                             memakai data sampai kemarin (tanpa melihat masa depan).
 
     Hasil: ringkasan per bahan & pola (beli, terbuang, kurang, biaya).
+      persen_terbuang  = terbuang ÷ (terpakai + terbuang) × 100  (definisi yang sama dengan notebook & dasbor)
+      hari_stok_kurang = hari dengan kekurangan ≥ ½ porsi (takaran di TAKARAN_PORSI_KG)
+      porsi_terdampak  = total kekurangan ÷ takaran 1 porsi, dibulatkan per hari
     """
     sh = stok_harian.copy()
     sh["tanggal"] = pd.to_datetime(sh["tanggal"])
@@ -310,20 +325,24 @@ def simulasi_kebijakan(stok_harian: pd.DataFrame, master_bahan: pd.DataFrame,
             return r["rekomendasi_beli_kg"]
 
         hasil_rekom = _jalankan_fifo(pakai, umur, stok_awal, beli_rekom)
+        takaran = TAKARAN_PORSI_KG.get(bahan, TAKARAN_PORSI_LAIN_KG)
 
         for pola, h in [("Pola saat ini (belanja mingguan)", hasil_saat_ini),
                         ("Rekomendasi harian (rumus DS)", hasil_rekom)]:
+            porsi_kurang = np.floor(h["kurang_kg"] / takaran + 0.5 + 1e-9)   # ≥ ½ porsi dihitung 1 porsi
             ringkas.append({
                 "bahan": bahan,
                 "pola": pola,
                 "total_beli_kg": round(h["beli_kg"].sum(), 1),
                 "total_pakai_kg": round(h["terpenuhi_kg"].sum(), 1),
                 "terbuang_kg": round(h["terbuang_kg"].sum(), 1),
-                "persen_terbuang": round(100 * h["terbuang_kg"].sum() / max(h["beli_kg"].sum() + stok_awal, 1e-9), 1),
+                "persen_terbuang": round(100 * h["terbuang_kg"].sum()
+                                         / max(h["terpenuhi_kg"].sum() + h["terbuang_kg"].sum(), 1e-9), 1),
                 "nilai_terbuang_rp": int(round(h["terbuang_kg"].sum() * harga, -2)),
                 "biaya_belanja_rp": int(round(h["beli_kg"].sum() * harga, -2)),
-                "hari_stok_kurang": int((h["kurang_kg"] > 0.05).sum()),
-                "total_kurang_kg": round(h["kurang_kg"].sum(), 1),
+                "hari_stok_kurang": int((porsi_kurang >= 1).sum()),
+                "porsi_terdampak": int(porsi_kurang.sum()),
+                "total_kurang_kg": round(h["kurang_kg"].sum(), 2),
                 "frekuensi_belanja": int((h["beli_kg"] > 0).sum()),
             })
     urutan = {b: i for i, b in enumerate(master_bahan["nama_bahan"])}

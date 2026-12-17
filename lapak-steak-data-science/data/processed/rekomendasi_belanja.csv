@@ -1,6 +1,6 @@
 tanggal_belanja,hari,bahan,siklus_belanja_hari,perkiraan_pakai_besok_kg,perkiraan_pakai_siklus_kg,stok_pengaman_kg,sisa_stok_layak_kg,titik_belanja_kg,target_stok_kg,rekomendasi_beli_kg,estimasi_biaya_rp,status,stok_tercatat_kg,perlu_disortir_kg
-2026-12-01,Selasa,Ayam Fillet,3,1.07,3.94,1.17,9.25,1.94,5.11,0.0,0,Stok cukup,9.25,0.0
-2026-12-01,Selasa,Kentang,3,0.18,0.69,0.27,2.74,0.32,0.95,0.0,0,Stok cukup,2.74,0.0
-2026-12-01,Selasa,Buncis,1,0.17,0.17,0.13,1.99,0.29,0.29,0.0,0,Stok cukup,1.99,0.0
-2026-12-01,Selasa,Wortel,2,0.17,0.48,0.18,1.31,0.3,0.67,0.0,0,Stok cukup,1.31,0.0
-2026-12-01,Selasa,Tomat,1,0.02,0.02,0.02,0.0,0.04,0.04,0.25,3800,Perlu belanja,-0.01,0.0
+2026-12-01,Selasa,Ayam Fillet,3,1.07,3.94,1.17,9.16,1.94,5.11,0.0,0,Stok cukup,9.16,0.0
+2026-12-01,Selasa,Kentang,3,0.18,0.69,0.27,2.76,0.32,0.95,0.0,0,Stok cukup,2.76,0.0
+2026-12-01,Selasa,Buncis,1,0.17,0.17,0.13,1.98,0.29,0.29,0.0,0,Stok cukup,1.98,0.0
+2026-12-01,Selasa,Wortel,2,0.17,0.48,0.18,1.3,0.3,0.67,0.0,0,Stok cukup,1.3,0.0
+2026-12-01,Selasa,Tomat,1,0.02,0.02,0.02,0.0,0.04,0.04,0.25,3800,Perlu belanja,0.0,0.0

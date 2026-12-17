@@ -1,6 +1,6 @@
-skenario,terbuang_saat_ini_kg,terbuang_rekomendasi_kg,hemat_per_bulan_rp,stok_kurang_rekomendasi_kali,kurang_rekomendasi_kg,frekuensi_belanja_rekomendasi
-Dasar (asumsi awal),19.400000000000002,3.6,90066.66666666667,7.0,0.8,153.0
-Permintaan lebih acak (±25%),19.6,4.1,92066.66666666667,9.0,2.5,141.0
-Umur simpan sayur −1 hari,23.7,5.5,98966.66666666667,4.0,0.5,159.0
-Tingkat layanan 80%,19.400000000000002,3.6,90066.66666666667,9.0,2.1,155.0
-Tingkat layanan 95%,19.400000000000002,4.2,85200.0,2.0,0.3,150.0
+skenario,terbuang_saat_ini_kg,terbuang_rekomendasi_kg,hemat_per_bulan_rp,stok_kurang_rekomendasi_kali,porsi_terdampak_rekomendasi,kurang_rekomendasi_kg,frekuensi_belanja_rekomendasi
+Dasar (asumsi awal),19.400000000000002,3.6,90166.66666666667,10.0,26.0,0.9700000000000001,152.0
+Permintaan lebih acak (±25%),19.7,4.2,92166.66666666667,10.0,41.0,2.06,141.0
+Umur simpan sayur −1 hari,23.7,5.6,98933.33333333333,7.0,18.0,0.53,159.0
+Tingkat layanan 80%,19.400000000000002,3.6,90166.66666666667,15.0,38.0,2.13,155.0
+Tingkat layanan 95%,19.400000000000002,4.2,85233.33333333333,5.0,9.0,0.26,150.0
