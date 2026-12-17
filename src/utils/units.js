@@ -1,5 +1,10 @@
 const { InvariantError } = require('../exceptions');
 
+const ID_QTY_FORMATTER = new Intl.NumberFormat('id-ID', {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 3,
+});
+
 const UNIT_CONVERSIONS = Object.freeze({
   kg: Object.freeze({
     kg: 0,
@@ -123,6 +128,18 @@ function formatMoney(value) {
   return formatDecimal(value, 2);
 }
 
+function formatQtyId(value) {
+  if (
+    value === null ||
+    value === undefined ||
+    (typeof value === 'string' && value.trim() === '')
+  ) {
+    throw new InvariantError('Nilai kuantitas tidak boleh kosong');
+  }
+  const scaled = toScaledInt(value, 3, 0);
+  return ID_QTY_FORMATTER.format(scaled / 1000);
+}
+
 function resolveUnitShift(baseUnit, inputUnit) {
   const normalizedBase = String(baseUnit || '').trim().toLowerCase();
   if (!normalizedBase) {
@@ -172,5 +189,6 @@ module.exports = {
   fromMilliUnits,
   formatDecimal,
   formatMoney,
+  formatQtyId,
   normalizeQuantity,
 };

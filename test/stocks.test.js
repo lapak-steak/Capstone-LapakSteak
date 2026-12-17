@@ -596,7 +596,7 @@ describe('Stocks & FIFO Endpoints (Phase G)', () => {
         baseUnit: 'kg',
         notes: 'Pasar pagi',
       }),
-      'Belanja stok masuk: 5.000 kg Ayam Fillet (Pasar pagi)',
+      'Belanja stok masuk: 5 kg Ayam Fillet (Pasar pagi)',
     );
     assert.equal(
       buildStockInExpenseDescription({
@@ -605,7 +605,25 @@ describe('Stocks & FIFO Endpoints (Phase G)', () => {
         baseUnit: 'kg',
         notes: null,
       }),
-      'Belanja stok masuk: 2.000 kg Kentang',
+      'Belanja stok masuk: 2 kg Kentang',
+    );
+    assert.equal(
+      buildStockInExpenseDescription({
+        ingredientName: 'Minyak Goreng UAT',
+        normalizedQty: '1.500',
+        baseUnit: 'liter',
+        notes: 'Agen pasar',
+      }),
+      'Belanja stok masuk: 1,5 liter Minyak Goreng UAT (Agen pasar)',
+    );
+    assert.equal(
+      buildStockInExpenseDescription({
+        ingredientName: 'Saus UAT',
+        normalizedQty: '0.250',
+        baseUnit: 'liter',
+        notes: null,
+      }),
+      'Belanja stok masuk: 0,25 liter Saus UAT',
     );
   });
 

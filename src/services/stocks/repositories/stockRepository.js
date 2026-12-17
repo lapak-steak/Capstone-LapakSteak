@@ -3,6 +3,7 @@ const { ConflictError, InvariantError, NotFoundError } = require('../../../excep
 const {
   formatDecimal,
   formatMoney,
+  formatQtyId,
   fromMilliUnits,
   normalizeQuantity,
   toMilliUnits,
@@ -94,7 +95,7 @@ function calculateStockInExpenseAmount(milliUnits, unitCost) {
 }
 
 function buildStockInExpenseDescription({ ingredientName, normalizedQty, baseUnit, notes }) {
-  const base = `Belanja stok masuk: ${normalizedQty} ${baseUnit} ${ingredientName}`;
+  const base = `Belanja stok masuk: ${formatQtyId(normalizedQty)} ${baseUnit} ${ingredientName}`;
   const trimmedNotes = typeof notes === 'string' ? notes.trim() : '';
   return trimmedNotes ? `${base} (${trimmedNotes})` : base;
 }
@@ -520,7 +521,7 @@ async function recordManualMutation({
 
       if (availableMilli < milliUnits) {
         throw new ConflictError(
-          `Stok layak pakai (non-expired) untuk ${ingredient.name} tidak mencukupi (tersedia ${fromMilliUnits(availableMilli)} ${ingredient.base_unit})`,
+          `Stok layak pakai (belum kedaluwarsa) untuk ${ingredient.name} tidak mencukupi (tersedia ${formatQtyId(fromMilliUnits(availableMilli))} ${ingredient.base_unit})`,
           { code: 'INSUFFICIENT_STOCK' },
         );
       }
@@ -556,7 +557,7 @@ async function recordManualMutation({
         const targetAvailableMilli = toMilliUnits(targetRows[0].remaining_qty);
         if (targetAvailableMilli < milliUnits) {
           throw new ConflictError(
-            `Sisa stok pada batch tersebut tidak mencukupi (tersedia ${fromMilliUnits(targetAvailableMilli)} ${ingredient.base_unit})`,
+            `Sisa stok pada batch tersebut tidak mencukupi (tersedia ${formatQtyId(fromMilliUnits(targetAvailableMilli))} ${ingredient.base_unit})`,
             { code: 'INSUFFICIENT_STOCK' },
           );
         }
@@ -580,7 +581,7 @@ async function recordManualMutation({
 
         if (availableMilli < milliUnits) {
           throw new ConflictError(
-            `Sisa stok untuk ${ingredient.name} tidak mencukupi (tersedia ${fromMilliUnits(availableMilli)} ${ingredient.base_unit})`,
+            `Sisa stok untuk ${ingredient.name} tidak mencukupi (tersedia ${formatQtyId(fromMilliUnits(availableMilli))} ${ingredient.base_unit})`,
             { code: 'INSUFFICIENT_STOCK' },
           );
         }

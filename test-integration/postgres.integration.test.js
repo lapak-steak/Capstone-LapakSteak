@@ -206,6 +206,9 @@ describe('Real PostgreSQL Integration Suite (AUD-26)', () => {
     );
     assert.equal(usedSuccess.length, 3);
     assert.equal(usedConflict.length, 2);
+    assert.match(usedConflict[0].body.message, /\(belum kedaluwarsa\)/);
+    assert.match(usedConflict[0].body.message, /\(tersedia 0,1 kg\)/);
+    assert.doesNotMatch(usedConflict[0].body.message, /non-expired|0\.100 kg/);
 
     const { rows: [afterUsed] } = await pool.query(
       'SELECT COALESCE(SUM(remaining_qty), 0)::text AS rem FROM stock_batches WHERE ingredient_id = $1',
@@ -243,6 +246,18 @@ describe('Real PostgreSQL Integration Suite (AUD-26)', () => {
     );
     assert.equal(orderOk.length, 1);
     assert.equal(orderConflict.length, 1);
+    assert.match(orderConflict[0].body.message, /\(belum kedaluwarsa\)/);
+    assert.match(orderConflict[0].body.message, /dibutuhkan 0,1 kg, tersedia 0 kg/);
+    assert.doesNotMatch(orderConflict[0].body.message, /non-expired/);
+
+    const { rows: finDescRows } = await pool.query(
+      `SELECT description FROM financial_records
+       WHERE description LIKE 'Belanja stok masuk:%Ayam Concurrency CI%'
+          OR description LIKE 'Penjualan kasir%Steak Concurrency CI%'
+       ORDER BY created_at ASC`,
+    );
+    assert.ok(finDescRows.some((r) => r.description === 'Belanja stok masuk: 1 kg Ayam Concurrency CI'));
+    assert.ok(finDescRows.some((r) => r.description === 'Penjualan kasir [Bungkus]: 1x Steak Concurrency CI'));
 
     const { rows: [afterCashier] } = await pool.query(
       'SELECT COALESCE(SUM(remaining_qty), 0)::text AS rem FROM stock_batches WHERE ingredient_id = $1',
