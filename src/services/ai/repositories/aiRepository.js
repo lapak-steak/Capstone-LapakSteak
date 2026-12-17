@@ -104,13 +104,15 @@ function formatHistoryRow(row) {
   };
 }
 
-async function getPredictionIngredientsContext({ targetDate, ingredientIds = null }) {
+async function getPredictionIngredientsContext({
+  targetDate, ingredientIds = null, historyThrough = addCalendarDays(targetDate, -2),
+}) {
   const pool = requirePool();
   const hasFilter = Array.isArray(ingredientIds) && ingredientIds.length > 0;
-  const historyStartDate = addCalendarDays(targetDate, -56);
+  const historyStartDate = addCalendarDays(historyThrough, -55);
   const historyStartIso = witaStartOfDayIso(historyStartDate);
-  const historyEndExclusiveIso = witaStartOfDayIso(targetDate);
-  const expiringCutoffIso = witaEndExclusiveIso(addCalendarDays(targetDate, 1));
+  const historyEndExclusiveIso = witaEndExclusiveIso(historyThrough);
+  const expiringCutoffIso = witaStartOfDayIso(targetDate);
 
   const ingParams = hasFilter ? [expiringCutoffIso, ingredientIds] : [expiringCutoffIso];
   const ingFilterSql = hasFilter ? 'AND i.id = ANY($2::uuid[])' : '';
@@ -161,7 +163,7 @@ async function getPredictionIngredientsContext({ targetDate, ingredientIds = nul
          COALESCE(SUM(CASE WHEN m.type = 'in' THEN m.qty ELSE 0 END), 0) AS in_qty
        FROM stock_mutations m
        WHERE m.created_at >= $2::timestamptz
-         AND m.created_at < $3::timestamptz
+         AND m.created_at < LEAST($3::timestamptz, NOW())
          ${histFilterSql}
        GROUP BY m.ingredient_id, (m.created_at AT TIME ZONE $1)::date
        ORDER BY date ASC`,

@@ -698,14 +698,14 @@ describe('Production Hardening', () => {
     });
   });
 
-  it('P2C-NEW-FE-01: seed DS_MENUS hanya memakai aset lokal .webp valid (7 menu) atau null (9 menu tanpa aset lokal)', () => {
+  it('P2C-NEW-FE-01: seed DS_MENUS hanya memakai aset lokal .webp valid atau null', () => {
     const VALID_LOCAL_WEBP_ASSETS = new Set([
       '/menu/chicken-single.webp',
       '/menu/chicken-double.webp',
       '/menu/iced-tea.webp',
     ]);
 
-    assert.equal(DS_MENUS.length, 16);
+    assert.equal(DS_MENUS.length, 20);
 
     let webpCount = 0;
     let nullCount = 0;
@@ -732,6 +732,6 @@ describe('Production Hardening', () => {
     }
 
     assert.equal(webpCount, 7);
-    assert.equal(nullCount, 9);
+    assert.equal(nullCount, 13);
   });
 });

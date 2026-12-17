@@ -10,6 +10,9 @@ const { createApp } = require('../src/app');
 const { createPostgresIdempotencyStore } = require('../src/middlewares/idempotency');
 const aiRepository = require('../src/services/ai/repositories/aiRepository');
 const { DS_MENUS } = require('../src/database/seeds/dsMasterData');
+const { addCalendarDays, getWitaDateString } = require('../src/utils/expiry');
+const { invalidateAiSmartCache } = require('../src/services/stocks/repositories/stockRepository');
+const { createFastApiClient } = require('../src/services/ai/client/fastApiClient');
 
 function assertSafeIsolatedDatabase() {
   if (process.env.ALLOW_DESTRUCTIVE_TEST_DB !== 'true') {
@@ -41,6 +44,7 @@ describe('Real PostgreSQL Integration Suite (AUD-26)', () => {
   let buncisId;
   let buncisExpiredBatchId;
   let rotiId;
+  let simulateStockOutage = false;
 
   before(async () => {
     assertSafeIsolatedDatabase();
@@ -49,6 +53,12 @@ describe('Real PostgreSQL Integration Suite (AUD-26)', () => {
       apiRateLimiter: noopLimiter,
       loginRateLimiter: noopLimiter,
       aiRateLimiter: noopLimiter,
+      aiClient: createFastApiClient({
+        fetchImpl: async (...args) => {
+          if (simulateStockOutage) throw new Error('Simulated transport outage');
+          return globalThis.fetch(...args);
+        },
+      }),
     });
 
     const ownerPassword = process.env.SEED_OWNER_PASSWORD;
@@ -71,6 +81,71 @@ describe('Real PostgreSQL Integration Suite (AUD-26)', () => {
 
   after(async () => {
     await closeDatabase();
+  });
+
+  it('stores a live ML response, reuses its cache and refreshes after invalidation', {
+    skip: process.env.TEST_LIVE_STOCK_AI !== 'true',
+  }, async () => {
+    const [ingredientId] = Object.keys(env.aiStockIngredientMap);
+    assert.ok(ingredientId && env.aiServiceUrl && env.aiStockModelVersion);
+    const today = getWitaDateString();
+    const target = addCalendarDays(today, 1);
+    const cutoff = addCalendarDays(today, -1);
+    const marker = crypto.randomUUID();
+    const { rows: [batch] } = await pool.query(
+      'SELECT id FROM stock_batches WHERE ingredient_id = $1 LIMIT 1', [ingredientId],
+    );
+    assert.ok(batch, 'The mapped ingredient must have a demo batch');
+    const { rows: [fanta] } = await pool.query("SELECT id FROM ingredients WHERE name = 'Fanta'");
+    await pool.query(
+      `INSERT INTO stock_mutations (ingredient_id, batch_id, type, qty, source, created_by, created_at, notes)
+       SELECT $1, $2, 'used', 0.4, 'manual', $3, day::date + TIME '04:00', $4
+       FROM generate_series($5::date - 33, $5::date, INTERVAL '1 day') AS day`,
+      [ingredientId, batch.id, ownerId, marker, cutoff],
+    );
+    try {
+      const input = { target_date: target, ingredient_ids: [ingredientId, fanta.id] };
+      const post = (body) => request(app).post('/api/v1/ai/predict')
+        .set('Authorization', `Bearer ${ownerToken}`).send(body);
+      const fresh = await post({ ...input, force_refresh: true });
+      assert.equal(fresh.status, 200, JSON.stringify(fresh.body));
+      const data = fresh.body.data;
+      assert.equal(data.source, 'ai_model', JSON.stringify(data));
+      assert.equal(data.metadata.model_version, env.aiStockModelVersion);
+      assert.equal(data.recommendations.find((item) => item.ingredient_id === ingredientId).prediction_source, 'ai_model');
+      const fallback = data.recommendations.find((item) => item.ingredient_id === fanta.id);
+      assert.equal(fallback.prediction_source, 'statistical_fallback');
+      assert.equal(fallback.base_unit, 'pcs');
+      assert.ok(Number.isInteger(Number(fallback.recommended_buy_qty)));
+      const { rows: [saved] } = await pool.query(
+        'SELECT source, model_version, input_payload, response_data FROM ai_recommendations_history WHERE id = $1',
+        [data.history_id],
+      );
+      assert.equal(saved.source, 'ai_model');
+      assert.equal(saved.model_version, env.aiStockModelVersion);
+      assert.equal(saved.input_payload.history_through, cutoff);
+      assert.deepEqual(saved.response_data.recommendations, data.recommendations);
+      const hit = await post(input);
+      assert.equal(hit.body.data.cached, true);
+      assert.equal(hit.body.data.history_id, data.history_id);
+      await invalidateAiSmartCache(pool);
+      simulateStockOutage = true;
+      const unavailable = await post(input);
+      assert.equal(unavailable.status, 200);
+      assert.equal(unavailable.body.data.source, 'statistical_fallback');
+      const { rows: [outage] } = await pool.query(
+        'SELECT is_valid FROM ai_recommendations_history WHERE id = $1', [unavailable.body.data.history_id],
+      );
+      assert.equal(outage.is_valid, false);
+      simulateStockOutage = false;
+      const refreshed = await post(input);
+      assert.equal(refreshed.body.data.cached, false);
+      assert.equal(refreshed.body.data.source, 'ai_model');
+      assert.notEqual(refreshed.body.data.history_id, data.history_id);
+    } finally {
+      simulateStockOutage = false;
+      await pool.query('DELETE FROM stock_mutations WHERE notes = $1', [marker]);
+    }
   });
 
   it('enforces RLS on all public tables and security_invoker=true on all 3 semantic WITA views', async () => {
@@ -790,7 +865,7 @@ describe('Real PostgreSQL Integration Suite (AUD-26)', () => {
       'SELECT name, image_url FROM public.menus WHERE name = ANY($1::text[]) ORDER BY name ASC',
       [seededNames],
     );
-    assert.equal(seededMenus.length, 16);
+    assert.equal(seededMenus.length, 20);
 
     let webpCount = 0;
     let nullCount = 0;
@@ -807,6 +882,6 @@ describe('Real PostgreSQL Integration Suite (AUD-26)', () => {
     }
 
     assert.equal(webpCount, 7);
-    assert.equal(nullCount, 9);
+    assert.equal(nullCount, 13);
   });
 });

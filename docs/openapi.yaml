@@ -1209,6 +1209,14 @@ paths:
                         type: string
                         format: date
                         example: '2026-11-23'
+                      metadata:
+                        type: object
+                        nullable: true
+                        description: Versi model dan jumlah item ML serta fallback pada rekomendasi ini.
+                        properties:
+                          model_version: { type: string }
+                          ml_items: { type: integer, minimum: 0 }
+                          fallback_items: { type: integer, minimum: 0 }
                       recommendations:
                         type: array
                         items:
@@ -1232,6 +1240,12 @@ paths:
                             recommended_buy_qty:
                               type: string
                               example: '4.500'
+                            prediction_source:
+                              type: string
+                              enum: [ai_model, statistical_fallback]
+                            fallback_reason:
+                              type: string
+                              nullable: true
                             reasoning:
                               type: string
                               example: Tren pemakaian 7 hari naik di akhir pekan; stok saat ini di bawah batas aman.

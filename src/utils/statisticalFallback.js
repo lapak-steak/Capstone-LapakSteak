@@ -83,17 +83,18 @@ function computeTrendPercent(history, targetDate) {
   return Math.round(((recentTotal - prevTotal) / prevTotal) * 100);
 }
 
-function predictSingleIngredient(ingredient, { targetDate, cycleDays = 1 }) {
+function predictSingleIngredient(ingredient, { targetDate, historyThrough, cycleDays = 1 }) {
   const history = Array.isArray(ingredient.daily_history) ? ingredient.daily_history : [];
   const targetWeekday = getWeekdayUtc(targetDate);
 
   const sameWeekday4w = [];
   const allUsage8w = [];
+  const minAge = historyThrough ? Math.max(1, diffCalendarDays(targetDate, historyThrough)) : 1;
 
   for (const row of history) {
     const used = Math.max(0, Number(row.used_qty) || 0);
     const age = diffCalendarDays(targetDate, row.date);
-    if (age >= 1 && age <= 56) {
+    if (age >= minAge && age <= minAge + 55) {
       allUsage8w.push(used);
       if (age <= 28 && getWeekdayUtc(row.date) === targetWeekday) {
         sameWeekday4w.push(used);
@@ -134,7 +135,7 @@ function predictSingleIngredient(ingredient, { targetDate, cycleDays = 1 }) {
   const trendPct = computeTrendPercent(history, targetDate);
 
   const confidence =
-    sameWeekday4w.length >= 3 ? 0.8 : activeUsage.length >= 3 ? 0.68 : 0.5;
+    sameWeekday4w.filter((val) => val > 0).length >= 3 ? 0.8 : activeUsage.length >= 3 ? 0.68 : 0.5;
 
   const reasoningParts = [
     `Dihitung memakai fallback statistik (${methodNote})`,
@@ -162,9 +163,9 @@ function predictSingleIngredient(ingredient, { targetDate, cycleDays = 1 }) {
   };
 }
 
-function buildStatisticalPredictions({ targetDate, ingredients = [], cycleDays = 1 }) {
+function buildStatisticalPredictions({ targetDate, ingredients = [], historyThrough, cycleDays = 1 }) {
   const recommendations = ingredients.map((ingredient) =>
-    predictSingleIngredient(ingredient, { targetDate, cycleDays }),
+    predictSingleIngredient(ingredient, { targetDate, historyThrough, cycleDays }),
   );
 
   return {
