@@ -1,5 +1,6 @@
 import { createRecord, findRecord, list, listPage, request } from './apiData'
 import { invalidateXaiCache } from './xaiCache'
+import { formatBatchExpiry, getBatchUsableDateWita, inclusiveDateToExpiryIso } from '../utils/expiryDisplay'
 
 const ingredientsPath = '/api/v1/ingredients'
 const batchesPath = '/api/v1/stocks/batches'
@@ -15,6 +16,10 @@ const witaTime = new Intl.DateTimeFormat('id-ID', {
 
 export function recordedTime(value) {
   return value ? witaTime.format(new Date(value)) + ' WITA' : '—'
+}
+
+export function expiryTime(value) {
+  return formatBatchExpiry(value, recordedTime)
 }
 
 export function recordedDate(value) {
@@ -90,7 +95,7 @@ function stockBatch(row) {
     initial: Number(row.initial_qty), remaining: Number(row.remaining_qty),
     price: row.unit_cost == null ? null : Number(row.unit_cost),
     receivedAt: row.received_at, receivedOn: witaDay.format(new Date(row.received_at)),
-    expiryAt: row.expired_at, useBy: witaDay.format(new Date(row.expired_at)),
+    expiryAt: row.expired_at, useBy: getBatchUsableDateWita(row.expired_at),
     status: batchStatuses[row.expiry_status],
   }
 }
@@ -128,7 +133,7 @@ export async function saveMovement(values, requestKey) {
   if (values.inputUnit?.trim()) data.input_unit = values.inputUnit.trim().toLowerCase()
   if (values.type === 'masuk') {
     if (values.date) data.received_at = values.date + 'T00:00:00+08:00'
-    if (values.useBy) data.expired_at = values.useBy + 'T00:00:00+08:00'
+    if (values.useBy) data.expired_at = inclusiveDateToExpiryIso(values.useBy)
     if (values.unitCost != null && values.unitCost !== '') data.unit_cost = Number(values.unitCost)
   }
   if (values.type === 'buang' && values.batchId) data.batch_id = values.batchId

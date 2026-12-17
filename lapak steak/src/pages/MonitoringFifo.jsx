@@ -9,7 +9,7 @@ import { Badge, Heading, Panel } from '../components/ui/Screen'
 import { useDemo } from '../context/DemoContext.js'
 import { useApiQuery } from '../hooks/useApiQuery'
 import ApiStatus from '../components/ui/ApiStatus'
-import { apiError, listBatches, oldestFirst, recordedTime, saveMovement } from '../services/inventoryService'
+import { apiError, expiryTime, listBatches, oldestFirst, recordedTime, saveMovement } from '../services/inventoryService'
 import { money, number } from '../utils/format'
 
 const filters = [
@@ -82,7 +82,7 @@ export default function MonitoringFifo() {
           <Badge tone={row.status.tone === 'orange' ? 'warning' : row.status.tone}>{row.status.label}</Badge>
         </div>],
         ['Sisa Stok', row => <strong>{number(row.remaining)} {row.unit}</strong>],
-        ['Batas Simpan', row => recordedTime(row.expiryAt)],
+        ['Batas Simpan', row => expiryTime(row.expiryAt)],
         ['Tindakan', row => <div className="actions fifo-actions">
           {batchAction(row)}
           <details className="fifo-details">
@@ -102,7 +102,7 @@ export default function MonitoringFifo() {
       </DataTable>
     </Panel>
     {action && <Confirm title="Catat bahan terbuang" label="Simpan catatan" busy={busy} onClose={() => setAction(null)} onConfirm={confirm}>
-      {action.row.name} · {number(action.row.remaining)} {action.row.unit} · Batas simpan {recordedTime(action.row.expiryAt)}
+      {action.row.name} · {number(action.row.remaining)} {action.row.unit} · Batas simpan {expiryTime(action.row.expiryAt)}
     </Confirm>}
   </>
 }

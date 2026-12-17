@@ -94,6 +94,7 @@ function StockRecord({ create, state }) {
       },
       {
         key: 'useBy', label: 'Batas simpan (kosongkan untuk otomatis)', type: 'date',
+        hint: 'Tanggal terakhir bahan masih layak dipakai (kedaluwarsa pukul 00.00 WITA hari berikutnya).',
         onInput: clearError, onChange: clearError,
         onInvalid: event => {
           if (event.target.validity.badInput) {
@@ -134,8 +135,8 @@ function StockRecord({ create, state }) {
         return
       }
     }
-    if (values.useBy && values.useBy <= (values.date || dateOffset())) {
-      setError({ field: 'useBy', message: 'Batas simpan harus setelah tanggal penerimaan.' })
+    if (values.useBy && values.useBy < (values.date || dateOffset())) {
+      setError({ field: 'useBy', message: 'Batas simpan tidak boleh sebelum tanggal penerimaan.' })
       return
     }
     clearError()

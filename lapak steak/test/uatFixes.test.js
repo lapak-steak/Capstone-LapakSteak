@@ -3,6 +3,7 @@ import { describe, it } from 'node:test'
 import ExcelJS from 'exceljs'
 import { mapUserFormApiError, validateOptionalDateInput } from '../src/utils/formValidation.js'
 import { buildStockExportRow, formatStockTypeLabel, stockQuantityNumFmt } from '../src/utils/stockExportFormat.js'
+import { addCalendarDays, formatBatchExpiry, getBatchUsableDateWita, inclusiveDateToExpiryIso, isWitaMidnightExclusive } from '../src/utils/expiryDisplay.js'
 
 describe('UAT-UX-02: Validasi tanggal opsional batas simpan', () => {
   it('mengizinkan tanggal benar-benar kosong untuk otomatis', () => {
@@ -111,5 +112,34 @@ describe('UAT-UX-11: Pemetaan pesan validasi formulir pengguna', () => {
     const offline = mapUserFormApiError({ message: 'Network Error' })
     assert.deepEqual(offline.fieldErrors, {})
     assert.match(offline.formError, /Tidak dapat terhubung ke server/)
+  })
+})
+
+describe('AUD-19 (Opsi 2): Tanggal terakhir pemakaian inklusif -> 00:00 WITA hari berikutnya', () => {
+  it('mengonversi tanggal manual inklusif sekali ke 00:00 WITA hari berikutnya (termasuk akhir tahun & kabisat)', () => {
+    assert.equal(inclusiveDateToExpiryIso('2026-12-20'), '2026-12-21T00:00:00+08:00')
+    assert.equal(inclusiveDateToExpiryIso('2026-12-31'), '2027-01-01T00:00:00+08:00')
+    assert.equal(inclusiveDateToExpiryIso('2028-02-28'), '2028-02-29T00:00:00+08:00')
+    assert.equal(inclusiveDateToExpiryIso('2028-02-29'), '2028-03-01T00:00:00+08:00')
+    assert.equal(addCalendarDays('2026-03-01', -1), '2026-02-28')
+  })
+
+  it('menampilkan exclusive midnight WITA sebagai s.d. tanggal sebelumnya 23.59 WITA dan mempertahankan batch otomatis non-midnight', () => {
+    const manualCutoff = '2026-12-21T00:00:00+08:00'
+    assert.equal(isWitaMidnightExclusive(manualCutoff), true)
+    assert.equal(getBatchUsableDateWita(manualCutoff), '2026-12-20')
+    assert.equal(formatBatchExpiry(manualCutoff, () => 'FALLBACK'), 's.d. 20 Des 2026 (23.59 WITA)')
+
+    // UTC equivalent of 2026-12-21T00:00:00+08:00 (as Postgres returns Z format!)
+    const pgUtcCutoff = '2026-12-20T16:00:00.000Z'
+    assert.equal(isWitaMidnightExclusive(pgUtcCutoff), true)
+    assert.equal(getBatchUsableDateWita(pgUtcCutoff), '2026-12-20')
+    assert.equal(formatBatchExpiry(pgUtcCutoff, () => 'FALLBACK'), 's.d. 20 Des 2026 (23.59 WITA)')
+
+    // Auto-calculated batch (non-midnight WITA) stays untouched via fallback formatter
+    const autoBatch = '2026-12-25T10:30:00+08:00'
+    assert.equal(isWitaMidnightExclusive(autoBatch), false)
+    assert.equal(getBatchUsableDateWita(autoBatch), '2026-12-25')
+    assert.equal(formatBatchExpiry(autoBatch, () => '25 Des 2026, 10.30 WITA'), '25 Des 2026, 10.30 WITA')
   })
 })
