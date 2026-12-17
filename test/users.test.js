@@ -384,4 +384,59 @@ describe('Users & RBAC Endpoints (Phase F)', () => {
     assert.equal(lastOwner.statusCode, 409);
     assert.equal(lastOwner.body.code, 'LAST_ACTIVE_OWNER');
   });
+
+  it('UAT-UX-11: returns Indonesian per-field validation messages on POST and PATCH users', async () => {
+    const { app, userRepo, ownerToken } = createTestContext();
+
+    const badCreate = await request(app)
+      .post('/api/v1/users')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .set('Idempotency-Key', crypto.randomUUID())
+      .send({
+        username: 'ab',
+        password: '123',
+        full_name: 'A',
+        email: 'staf.uat@contoh.test',
+      });
+    assert.equal(badCreate.statusCode, 400);
+    assert.equal(badCreate.body.code, 'VALIDATION_ERROR');
+    const byField = Object.fromEntries(badCreate.body.errors.map((e) => [e.field, e.message]));
+    assert.equal(byField.username, 'Nama pengguna minimal 3 karakter');
+    assert.equal(byField.password, 'Kata sandi minimal 8 karakter');
+    assert.equal(byField.full_name, 'Nama lengkap minimal 2 karakter');
+    assert.equal(byField.email, 'Format email tidak valid (contoh: nama@email.com)');
+
+    const samePassCreate = await request(app)
+      .post('/api/v1/users')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .set('Idempotency-Key', crypto.randomUUID())
+      .send({
+        username: 'kasir1234',
+        password: 'kasir1234',
+        full_name: 'Kasir Uji',
+      });
+    assert.equal(samePassCreate.statusCode, 400);
+    assert.deepEqual(samePassCreate.body.errors, [
+      { field: 'password', message: 'Kata sandi tidak boleh sama dengan nama pengguna' },
+    ]);
+
+    const badPatch = await request(app)
+      .patch(`/api/v1/users/${STAFF_ID}`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ email: 'salah@contoh.test' });
+    assert.equal(badPatch.statusCode, 400);
+    assert.deepEqual(badPatch.body.errors, [
+      { field: 'email', message: 'Format email tidak valid (contoh: nama@email.com)' },
+    ]);
+
+    userRepo.users[1].username = 'budikasir';
+    const samePassPatch = await request(app)
+      .patch(`/api/v1/users/${STAFF_ID}`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ password: 'budikasir' });
+    assert.equal(samePassPatch.statusCode, 400);
+    assert.deepEqual(samePassPatch.body.errors, [
+      { field: 'password', message: 'Kata sandi tidak boleh sama dengan nama pengguna' },
+    ]);
+  });
 });

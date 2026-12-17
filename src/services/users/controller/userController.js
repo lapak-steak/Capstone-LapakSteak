@@ -68,12 +68,12 @@ function createUserController({ repository = userRepository } = {}) {
     }
 
     if (password !== undefined && password.toLowerCase() === existing.username.toLowerCase()) {
-      throw new InvariantError('Kata sandi tidak boleh sama dengan username', {
+      throw new InvariantError('Kata sandi tidak boleh sama dengan nama pengguna', {
         code: 'VALIDATION_ERROR',
         errors: [
           {
             field: 'password',
-            message: 'Kata sandi tidak boleh sama dengan username',
+            message: 'Kata sandi tidak boleh sama dengan nama pengguna',
           },
         ],
       });
