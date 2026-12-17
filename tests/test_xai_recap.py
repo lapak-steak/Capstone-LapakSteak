@@ -158,18 +158,18 @@ def test_full_recap_pins_prices_and_passes_layer4():
     llm_json = json.dumps(
         {
             "executive_summary": (
-                "Disarankan membeli 2 bahan untuk 24 November 2026 dengan estimasi anggaran Rp241.000: "
+                "Disarankan membeli 2 bahan untuk 24 November 2026: "
                 "Kentang Kupas dan Ayam Fillet."
             ),
             "budget_note": "Estimasi anggaran dihitung dari harga satuan acuan bahan baku.",
             "bullet_narratives": [
                 {
                     "ingredient_id": KENTANG_ID,
-                    "bullet_text": "Kentang Kupas: beli 4,5 kg x Rp18.000/kg = Rp81.000 — pemakaian 5,8 kg, stok 2,5 kg di bawah batas 3 kg.",
+                    "bullet_text": "Pemakaian 5,8 kg, stok 2,5 kg di bawah batas 3 kg.",
                 },
                 {
                     "ingredient_id": AYAM_ID,
-                    "bullet_text": "Ayam Fillet: beli 4 kg x Rp40.000/kg = Rp160.000 — perkiraan pemakaian 5 kg (naik 8%).",
+                    "bullet_text": "Perkiraan pemakaian 5 kg (naik 8%).",
                 },
             ],
             "priority_actions": [
@@ -233,16 +233,16 @@ def test_null_price_guard_blocks_hallucinated_rupiah_and_falls_back():
     req = XaiRecapRequest.model_validate(sample_recap_payload(unpriced_second=True))
     hallucinated_price = json.dumps(
         {
-            "executive_summary": "Total anggaran Rp81.000 untuk Kentang Kupas.",
+            "executive_summary": "Ayam Fillet perlu dibeli seharga Rp81.000.",
             "budget_note": "Sebagian bahan belum memiliki harga acuan.",
             "bullet_narratives": [
                 {
                     "ingredient_id": KENTANG_ID,
-                    "bullet_text": "Kentang Kupas: beli 4,5 kg x Rp18.000 = Rp81.000.",
+                    "bullet_text": "Kentang Kupas perlu dibeli 4,5 kg.",
                 },
                 {
                     "ingredient_id": AYAM_ID,
-                    "bullet_text": "Ayam Fillet: beli 4 kg dengan estimasi Rp160.000.",
+                    "bullet_text": "Ayam Fillet perlu dibeli 4 kg.",
                 },
             ],
             "priority_actions": [],
@@ -281,7 +281,7 @@ def test_ungrounded_entity_repair_and_out_of_domain_block():
     )
     repaired_json = json.dumps(
         {
-            "executive_summary": "Disarankan membeli 2 bahan untuk 24 November 2026 dengan estimasi Rp241.000.",
+            "executive_summary": "Disarankan membeli 2 bahan untuk 24 November 2026.",
             "budget_note": "Estimasi anggaran dihitung dari harga satuan acuan.",
             "bullet_narratives": [],
             "priority_actions": [],
