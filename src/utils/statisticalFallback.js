@@ -1,21 +1,8 @@
-const { formatDecimal } = require('./units');
+const { formatDecimal, formatQtyId } = require('./units');
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const Z_SCORE_90_PERCENT = 1.28;
 const BULK_UNITS = new Set(['kg', 'kilogram', 'liter', 'l']);
-const ID_QTY_FORMATTER = new Intl.NumberFormat('id-ID', {
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 3,
-});
-
-function formatQtyId(value) {
-  const num = Number(value);
-  if (!Number.isFinite(num)) {
-    return '0';
-  }
-  const normalized = Math.abs(num) < 0.0005 ? 0 : Math.round(num * 1000) / 1000;
-  return ID_QTY_FORMATTER.format(normalized);
-}
 
 function parseUtcDateMs(dateString) {
   const [year, month, day] = String(dateString).split('-').map(Number);

@@ -1,6 +1,6 @@
 const { getPool } = require('../../../config/database');
 const env = require('../../../config/env');
-const { formatDecimal, formatMoney, toMilliUnits } = require('../../../utils/units');
+const { formatDecimal, formatMoney, formatQtyId, toMilliUnits } = require('../../../utils/units');
 const {
   addCalendarDays,
   getWitaDateString,
@@ -90,7 +90,7 @@ function formatTopMenuRow(row) {
 
 function formatActivitySummary(row) {
   if (row.activity_type === 'stock_mutation') {
-    const qty = formatDecimal(row.amount_value, 3);
+    const qty = formatQtyId(row.amount_value);
     const labelMap = {
       in: 'Stok masuk',
       used: 'Pemakaian',

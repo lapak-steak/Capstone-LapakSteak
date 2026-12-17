@@ -2,6 +2,7 @@ const { getPool } = require('../../../config/database');
 const { ConflictError, InvariantError, NotFoundError } = require('../../../exceptions');
 const {
   formatMoney,
+  formatQtyId,
   fromMilliUnits,
   toMilliUnits,
 } = require('../../../utils/units');
@@ -204,8 +205,8 @@ function buildFinanceDescription(preparedItems, serviceType, tableLabel) {
     serviceType === 'dine_in'
       ? tableLabel
         ? ` [${tableLabel}]`
-        : ' [Dine-in]'
-      : ' [Takeaway]';
+        : ' [Makan di tempat]'
+      : ' [Bungkus]';
   const raw = `Penjualan kasir${locationTag}: ${summaryParts.join(', ')}`;
   return raw.length > 480 ? `${raw.slice(0, 477)}...` : raw;
 }
@@ -351,7 +352,7 @@ async function createTransaction({
 
         if (availableMilli < reqInfo.requiredMilli) {
           throw new ConflictError(
-            `Stok layak pakai (non-expired) untuk ${reqInfo.name} tidak mencukupi (dibutuhkan ${fromMilliUnits(reqInfo.requiredMilli)} ${reqInfo.baseUnit}, tersedia ${fromMilliUnits(availableMilli)} ${reqInfo.baseUnit})`,
+            `Stok layak pakai (belum kedaluwarsa) untuk ${reqInfo.name} tidak mencukupi (dibutuhkan ${formatQtyId(fromMilliUnits(reqInfo.requiredMilli))} ${reqInfo.baseUnit}, tersedia ${formatQtyId(fromMilliUnits(availableMilli))} ${reqInfo.baseUnit})`,
             { code: 'INSUFFICIENT_STOCK' },
           );
         }
@@ -503,6 +504,7 @@ module.exports = {
   assertValidCashierTotalCents,
   shouldSkipRecipeIngredient,
   getCashierCacheInvalidationScope,
+  buildFinanceDescription,
   findAll,
   createTransaction,
 };
