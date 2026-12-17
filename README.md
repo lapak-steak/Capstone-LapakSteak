@@ -24,11 +24,11 @@ Bagian **Data Science** dari *Solusi End-to-End Pengendalian Overstock dan Efisi
 
 | Pertanyaan bisnis | Temuan utama |
 |---|---|
-| Gambaran usaha | Rata-rata 8,6 porsi makanan/hari (separuh hari 6–11 porsi), omzet rata-rata ±Rp231 ribu/hari; 76% hari beromzet Rp70–300 ribu, sebagian besar sisanya Jumat–Minggu yang ramai. |
+| Gambaran usaha | Rata-rata 8,7 porsi makanan/hari (separuh hari 6–11 porsi), omzet rata-rata ±Rp232 ribu/hari; 77% hari beromzet Rp70–300 ribu, sebagian besar sisanya Jumat–Minggu yang ramai. |
 | 1. Pola pemakaian harian | Rata-rata per hari: ayam 1,25 kg · kentang 0,24 kg · buncis 0,21 kg · wortel 0,21 kg · tomat ±20 g (hanya burger). Minggu paling ramai (±35% di atas rata-rata), Senin dan Kamis paling sepi (±17% di bawah). |
-| 2. Pemborosan | **33,9% buncis** yang dibeli terbuang (kentang 17,4%, wortel 11,0%, ayam 0%); nilai terbuang ±Rp740 ribu/6 bulan (±Rp123 ribu/bulan, 23,8% dari belanja sayur/umbi; kentang segar Rp26.500/kg menyumbang ±Rp247 ribu). Buncis terbuang pada hari Minggu, 6 hari setelah belanja Senin (= batas umur simpan); satuan belanja yang terlalu besar ikut menyebabkan bahan terbuang. |
-| 3. Pendorong permintaan | Akhir pekan +43%, periode gajian +18%. Buku catatan juga ramai Jumat–Minggu (+82%). Korelasi porsi makanan–pemakaian 0,90–0,91 untuk ayam, buncis, wortel. |
-| 4. Rekomendasi belanja | Simulasi Sep–Nov: bahan terbuang **19,4 kg → 3,6 kg** (±Rp90 ribu/bulan dihemat), dengan konsekuensi belanja lebih sering (82 → 153 kali) dan 7 kejadian stok kurang (total 0,8 kg, sebagian besar buncis). Penghematan bertahan di semua skenario analisis sensitivitas (±Rp85–99 ribu/bulan). |
+| 2. Pemborosan | **34,2% buncis** terbuang (kentang 17,7%, wortel 10,9%, ayam 0%; % terbuang = terbuang ÷ (terpakai + terbuang), definisi yang sama di notebook, dasbor, dan simulasi); nilai terbuang ±Rp740 ribu/6 bulan (±Rp123 ribu/bulan, 23,8% dari belanja sayur/umbi; kentang segar Rp26.500/kg menyumbang ±Rp247 ribu). Buncis terbuang pada hari Minggu, 6 hari setelah belanja Senin (= batas umur simpan); satuan belanja yang terlalu besar ikut menyebabkan bahan terbuang. |
+| 3. Pendorong permintaan | Akhir pekan +44%, periode gajian +18%. Buku catatan juga ramai Jumat–Minggu (+82%). Korelasi porsi makanan–pemakaian 0,90–0,91 untuk ayam, buncis, wortel. |
+| 4. Rekomendasi belanja | Simulasi Sep–Nov: bahan terbuang **19,4 kg → 3,6 kg** (±Rp90 ribu/bulan dihemat), dengan konsekuensi belanja lebih sering (82 → 152 kali, dijumlah per bahan) dan 10 hari stok kurang (26 porsi terdampak, ±1,0 kg; sebagian besar buncis). Penghematan bertahan di semua skenario analisis sensitivitas (±Rp85–99 ribu/bulan). |
 
 Rekomendasi untuk pemilik: belanja buncis harian (±¼ kg), wortel 2 hari sekali (±½ kg), ayam & kentang 3 hari sekali, dengan
 jumlah mengikuti angka rekomendasi; beli sayur per ¼ kg dan tomat per buah; tambah ±40% stok untuk Sabtu–Minggu; pilih tingkat
@@ -53,6 +53,7 @@ lapak-steak-data-science/
 ├── .streamlit/config.toml            # tema dasbor (dipakai saat streamlit run dari folder ini)
 ├── src/
 │   ├── ekstrak_buku_catatan.py       # Excel buku catatan (+ sheet tambahan tim) -> CSV transaksi, daftar menu, BOM
+│   ├── pembersihan.py                # aturan pembersihan bersama (kamus nama, format tanggal, harga) untuk notebook, dasbor, API
 │   ├── generate_dummy_data.py        # generator data simulasi (membaca master_bahan, menu_resep, buku catatan)
 │   └── rekomendasi.py                # stok harian, rumus rekomendasi belanja, simulasi pola belanja
 ├── notebooks/
@@ -142,7 +143,11 @@ Dihitung per bahan setiap malam (`src/rekomendasi.py`):
 
 *Sisa stok layak* = stok yang belum mencapai umur simpan (rekonstruksi FIFO). Perhitungan ini sudah dicocokkan dengan hitungan
 manual di notebook 01 bagian 7.2. Ketepatan perkiraan pemakaian besok: WAPE ±40% untuk ayam, buncis, dan wortel; lebih rendah
-ketepatannya untuk kentang (±63%) dan tomat (±93%) karena volumenya sangat kecil (notebook 01 bagian 7.1).
+ketepatannya untuk kentang (±63%) dan tomat (±93%) karena volumenya sangat kecil. Angkanya berubah antarbulan: WAPE gabungan
+semua bahan 52,2% (September), 38,1% (Oktober), dan 42,1% (November = baseline data uji notebook 02) (notebook 01 bagian 7.1).
+
+Kekurangan stok dinilai dalam **porsi**: satu hari dihitung "stok kurang" bila kekurangannya minimal ½ porsi (takaran 1 porsi:
+ayam 120 g, kentang 100 g, buncis & wortel 30 g, tomat 20 g; `TAKARAN_PORSI_KG` di `src/rekomendasi.py`).
 
 ---
 
@@ -158,7 +163,7 @@ ketepatannya untuk kentang (±63%) dan tomat (±93%) karena volumenya sangat kec
 | Mengolah dan menganalisis data untuk menjawab pertanyaan bisnis, disertai penjelasan proses & hasil | `01_analisis_data.ipynb` §5 EDA, §6 visualisasi & analisis penjelasan, §7 analisis lanjutan |
 | Menyajikan temuan dan rekomendasi yang mudah dipahami & relevan dengan solusi tim | `01_analisis_data.ipynb` §8, dasbor, ringkasan di README ini |
 | Menyediakan data/hasil analisis yang dapat digunakan tim lain + cara penggunaannya | `data/processed/`, `src/rekomendasi.py`, `01_analisis_data.ipynb` §9, `docs/panduan_integrasi.md` |
-| Memeriksa ketepatan data dan hasil analisis | `01_analisis_data.ipynb` §4.4 (12 pemeriksaan + uji silang kunci simulasi: 99,6% baris mutasi dan 99,8% porsi tepat), §4.5 (perbandingan dengan buku catatan), §7.2 (verifikasi manual rekomendasi), §7.3 (analisis sensitivitas) |
+| Memeriksa ketepatan data dan hasil analisis | `01_analisis_data.ipynb` §4.4 (12 pemeriksaan + uji silang kunci simulasi: 99,5% baris mutasi dan 99,7% porsi tepat), §4.5 (perbandingan dengan buku catatan), §7.2 (verifikasi manual rekomendasi), §7.3 (analisis sensitivitas) |
 
 ### Side Quest — Dasbor untuk Memantau Bisnis
 
@@ -166,7 +171,7 @@ ketepatannya untuk kentang (±63%) dan tomat (±93%) karena volumenya sangat kec
 |---|---|
 | Dasbor interaktif dengan Streamlit | `dashboard/app.py` (6 halaman: Ringkasan, Pola Pemakaian, Penjualan, Rekomendasi Belanja, Simulasi, Data) |
 | Indikator bisnis & filter yang relevan | KPI porsi, belanja, nilai terbuang, % terbuang (dengan perbandingan periode sebelumnya); filter tanggal, bahan, kanal |
-| Pembaruan data melalui unggah file atau koneksi sumber data | Sidebar: unggah CSV atau tautan CSV (Google Sheets / Supabase), dengan validasi (termasuk penyeragaman nama kanal) & template |
+| Pembaruan data melalui unggah file atau koneksi sumber data | Sidebar: unggah CSV atau tautan CSV (Google Sheets / Supabase), dibersihkan dengan aturan yang sama seperti notebook (`src/pembersihan.py`: tanggal YYYY-MM-DD/DD/MM/YYYY, nama menu/bahan/kanal, gram → kg, duplikat) & template |
 | Prioritas data primer; dummy boleh bila belum ada | Data primer (34 hari asli buku catatan Agt–Sep) dipakai untuk menu, harga, takaran per porsi, dan komposisi penjualan; data 6 bulan simulasi berlabel; banner "Data simulasi" di dasbor |
 | Mengintegrasikan dasbor ke aplikasi web bersama tim Full-Stack | Mode sematan `?embed=true&halaman=...` + panduan di `docs/panduan_integrasi.md` — **perlu dipasang bersama tim Full-Stack** |
 
@@ -181,5 +186,9 @@ ketepatannya untuk kentang (±63%) dan tomat (±93%) karena volumenya sangat kec
 
 ## Yang masih perlu dilakukan bersama tim
 
+- [ ] Ganti baris di sheet `Transaksi Tambahan Tim` dengan data asli bila tersedia (laporan GoBiz/ShopeeFood, rekap kasir, atau halaman buku catatan yang belum masuk Excel); skala generator ikut menyesuaikan. Ubah `KANAL` bila pembagian kanal berbeda.
+- [ ] Konfirmasi ke pemilik: harga tomat dan bahan menu di luar buku catatan, umur simpan, serta takaran dan porsi penjualan mac & cheese, burger, dan minuman di luar buku catatan.
 - [ ] Sepakati kontrak data (notebook 02 §1) dengan Moreno & Benny (Gen AI).
+- [ ] Deploy dasbor ke Streamlit Community Cloud dan pasang tautan sematan di website bersama Al Fitto & Muftia (Full-Stack).
 - [ ] Saat aplikasi sudah dipakai, ekspor tabel mutasi stok asli dari PostgreSQL/Supabase ke dasbor (tautan CSV) dan ganti label menjadi `asli`.
+- [ ] Bandingkan angka dasbor dengan hitungan manual bersama pemilik pada uji coba minggu ke-4.
