@@ -1,0 +1,28 @@
+menu_komponen,kode_bahan,takaran_per_porsi,nama_bahan,kategori,satuan_pakai,satuan_beli,harga_beli_per_satuan_beli
+Chicken Steak Single,BH-01,120,Ayam Paha Fillet (Tanpa Tulang),Bahan Utama,g,kg,48000
+Chicken Steak Single,BH-16,15,Bumbu Marinasi Ayam,Bumbu & Masak,g,kg,2500
+Chicken Steak Single,BH-17,10,Margarin / Mentega,Bumbu & Masak,g,kg,35000
+Chicken Steak Single,BH-02,30,Wortel Segar,Sayuran,g,kg,16000
+Chicken Steak Single,BH-03,30,Buncis Segar,Sayuran,g,kg,14000
+Chicken Steak Single,BH-09,60,Saus Extra (Campuran 3 Varian),Saus Racikan (Auto),ml,liter,
+Chicken Steak Single,BH-19,1,Kemasan Box Makanan,Kemasan,pcs,pcs,1000
+Chicken Steak Double,BH-01,240,Ayam Paha Fillet (Tanpa Tulang),Bahan Utama,g,kg,48000
+Chicken Steak Double,BH-16,30,Bumbu Marinasi Ayam,Bumbu & Masak,g,kg,2500
+Chicken Steak Double,BH-17,15,Margarin / Mentega,Bumbu & Masak,g,kg,35000
+Chicken Steak Double,BH-02,30,Wortel Segar,Sayuran,g,kg,16000
+Chicken Steak Double,BH-03,30,Buncis Segar,Sayuran,g,kg,14000
+Chicken Steak Double,BH-09,90,Saus Extra (Campuran 3 Varian),Saus Racikan (Auto),ml,liter,
+Chicken Steak Double,BH-19,1,Kemasan Box Makanan,Kemasan,pcs,pcs,1000
+Karbo: Nasi Putih Pulen,BH-04,80,Beras Putih Pulen,Karbo,g,kg,11000
+Karbo: Kentang Goreng Renyah,BH-05,100,Kentang Segar,Karbo,g,kg,26500
+Karbo: Kentang Goreng Renyah,BH-18,20,Minyak Goreng (Serapan),Bumbu & Masak,ml,liter,20000
+Es Teh,BH-13,1,Teh Celup,Minuman,kantong,kantong,200
+Es Teh,BH-14,25,Gula Pasir,Minuman,g,kg,18000
+Es Teh,BH-15,100,Es Batu,Minuman,g,kg,3000
+Es Teh,BH-20,1,Gelas Cup + Sedotan Es Teh,Kemasan,pcs,pcs,1000
+Air Mineral,BH-12,1,Air Mineral Botol 600 ml,Minuman,botol,botol,2500
+Keju Leleh,BH-10,25,Keju Leleh / Quick Melt,Add-ons,g,kg,100000
+Telur,BH-11,1,Telur Ayam,Add-ons,butir,butir,1750
+Telur,BH-18,15,Minyak Goreng (Serapan),Bumbu & Masak,ml,liter,20000
+Saus Extra,BH-09,40,Saus Extra (Campuran 3 Varian),Saus Racikan (Auto),ml,liter,
+Saus Extra,BH-21,1,Cup Kecil Saus Extra,Kemasan,pcs,pcs,1000

@@ -1,23 +1,32 @@
 # Kamus Data — Data Science Lapak Steak (A26-CS033)
 
-> **Label: SIMULASI.** Seluruh dataset berasal dari `src/generate_dummy_data.py` dan diolah oleh notebook `01` dan `02`.
+> **Label: SIMULASI yang dikalibrasi dari buku catatan.** File di `data/raw/asli/` berasal dari buku catatan pemilik (Agt–Sep 2026).
+> `master_bahan.csv` dan `menu_resep.csv` diketik manual (menu, harga, & takaran steak dari pemilik; sisanya asumsi tim). Data
+> penjualan dan mutasi stok berasal dari `src/generate_dummy_data.py`, lalu diolah oleh notebook `01` dan `02`.
 > Format umum: CSV UTF-8, pemisah koma, tanggal `YYYY-MM-DD`, berat dalam **kg**, uang dalam **Rupiah (Rp)**.
 
 ## Daftar dataset
 
 | File | Baris | Satu baris = | Dibuat oleh | Dipakai oleh |
 |---|---|---|---|---|
-| `data/raw/master_bahan.csv` | 5 | 1 bahan | asumsi tim | semua |
-| `data/raw/menu_resep.csv` | 25 | 1 menu × 1 bahan | asumsi tim | notebook 01–02 |
-| `data/raw/penjualan_harian_raw.csv` | 2.772 | 1 menu × 1 kanal × 1 hari (belum bersih) | generator | notebook 01 |
-| `data/raw/mutasi_stok_raw.csv` | 1.379 | 1 catatan mutasi (belum bersih) | generator | notebook 01 |
-| `data/processed/penjualan_bersih.csv` | 2.745 | 1 menu × 1 kanal × 1 hari | notebook 01 | dasbor, notebook 02 |
-| `data/processed/mutasi_stok_bersih.csv` | 1.365 | 1 catatan mutasi | notebook 01 | dasbor, seed database |
-| `data/processed/stok_harian.csv` | 915 | 1 bahan × 1 hari | notebook 01 | dasbor, notebook 02 |
+| `data/raw/asli/Transaksi_Penjualan_..._v2.xlsx` | – | file Excel buku catatan: sheet pemilik + sheet `Transaksi Tambahan Tim` & `Rekap Harian Lengkap` (estimasi tim) | pemilik + tim | `src/ekstrak_buku_catatan.py` |
+| `data/raw/asli/transaksi_buku_catatan.csv` | 1.119 | 1 item dalam 1 transaksi (510 transaksi, 1 Agt – 30 Sep; 195 item `asli`, 429 item `tambahan`, 495 item `simulasi`) | ekstraksi Excel | generator (skala & komposisi), notebook 01 §4.5 |
+| `data/raw/asli/daftar_menu_pemilik.csv` | 7 | 1 menu di daftar menu pemilik | ekstraksi Excel | referensi |
+| `data/raw/asli/bom_pemilik.csv` | 27 | 1 bahan × 1 menu/komponen (takaran per porsi, harga beli bila sudah diisi) | ekstraksi Excel | referensi `menu_resep.csv`, `master_bahan.csv` |
+| `data/raw/asli/tanggal_dari_buku_catatan.csv` | 34 | 1 tanggal yang benar-benar dari buku catatan (1–18 Agt, 15–30 Sep) | tim (manual) | `src/ekstrak_buku_catatan.py` |
+| `data/raw/master_bahan.csv` | 46 | 1 bahan (5 bahan segar dilacak + bahan referensi resep) | asumsi tim (manual) | semua |
+| `data/raw/menu_resep.csv` | 134 | 1 menu × 1 bahan (20 menu) | pemilik + asumsi tim (manual) | generator, notebook 01–02 |
+| `data/raw/penjualan_harian_raw.csv` | 11.090 | 1 menu × 1 kanal × 1 hari (belum bersih) | generator | notebook 01 |
+| `data/raw/mutasi_stok_raw.csv` | 1.374 | 1 catatan mutasi, 5 bahan segar (belum bersih) | generator | notebook 01 |
+| `data/raw/_kunci_verifikasi/*.csv` | 10.980 / 1.360 | versi benar sebelum kesalahan disisipkan | generator | notebook 01 §4.4 (jangan diedit manual) |
+| `data/processed/penjualan_bersih.csv` | 10.980 | 1 menu × 1 kanal × 1 hari | notebook 01 | dasbor, notebook 02 |
+| `data/processed/mutasi_stok_bersih.csv` | 1.360 | 1 catatan mutasi | notebook 01 | dasbor, seed database |
+| `data/processed/stok_harian.csv` | 915 | 1 bahan × 1 hari (5 bahan dilacak) | notebook 01 | dasbor, notebook 02 |
 | `data/processed/ringkasan_per_bahan.csv` | 5 | 1 bahan | notebook 01 | laporan |
 | `data/processed/simulasi_kebijakan.csv` | 10 | 1 bahan × 1 pola belanja | notebook 01 | laporan, dasbor |
+| `data/processed/analisis_sensitivitas.csv` | 5 | 1 skenario asumsi | notebook 01 | laporan |
 | `data/processed/rekomendasi_belanja.csv` / `.json` | 5 | 1 bahan | notebook 01 | backend, asisten Gen AI |
-| `data/model/train.csv`, `test.csv`, `dataset_model_lengkap.csv` | 695 / 150 / 845 | 1 bahan × 1 hari | notebook 02 | model Gen AI |
+| `data/model/train.csv`, `test.csv`, `dataset_model_lengkap.csv` | 695 / 150 / 845 | 1 bahan × 1 hari (sejak bahan pertama kali dipakai) | notebook 02 | model Gen AI |
 
 ---
 
@@ -25,12 +34,12 @@
 
 | Kolom | Tipe | Satuan | Keterangan |
 |---|---|---|---|
-| `id_bahan` | teks | – | Kode bahan B01–B05 |
-| `nama_bahan` | teks | – | Ayam Fillet, Kentang, Buncis, Wortel, Tomat |
-| `kategori` | teks | – | Protein / Sayur / Sayur/Umbi |
-| `satuan` | teks | – | Selalu `kg` |
-| `umur_simpan_hari` | bilangan bulat | hari | Batas hari bahan layak dipakai sejak dibeli (ayam beku 30, kentang 10, wortel 9, buncis 6, tomat 6) |
-| `harga_per_kg` | bilangan bulat | Rp/kg | Harga beli rata-rata (asumsi) |
+| `id_bahan` | teks | – | Kode bahan B01–B46 (B01–B05 = bahan segar yang dilacak harian) |
+| `nama_bahan` | teks | – | 46 bahan; yang dilacak harian: Ayam Fillet, Kentang, Buncis, Wortel, Tomat |
+| `kategori` | teks | – | Protein, Sayur, Sayur/Umbi, Bumbu, Saus, Minuman, dll. |
+| `satuan` | teks | – | `kg` (kecuali minuman kemasan: `pcs`) |
+| `umur_simpan_hari` | bilangan bulat | hari | Batas hari bahan layak dipakai sejak dibeli (bahan dilacak: ayam beku 30, kentang segar 10, wortel 9, buncis 6, tomat 6) |
+| `harga_per_kg` | bilangan bulat | Rp/kg | Harga beli rata-rata. Dari pemilik: ayam 48.000, kentang segar 26.500 (nilai tengah 25.000–28.000), wortel 16.000, buncis 14.000; bahan lain asumsi tim |
 | `stok_awal_kg` | desimal | kg | Stok pada pagi 1 Juni 2026 |
 | `penyimpanan` | teks | – | Cara penyimpanan |
 
@@ -38,10 +47,24 @@
 
 | Kolom | Tipe | Satuan | Keterangan |
 |---|---|---|---|
-| `menu` | teks | – | 5 menu chicken steak |
+| `menu` | teks | – | 20 menu: 6 varian chicken steak (Single/Double × saus Blackpepper, BBQ, BBQ Pedas), mac & cheese, burger, 9 minuman, 3 tambahan (keju leleh, telur, saus extra) |
 | `bahan` | teks | – | Nama bahan (sama dengan `nama_bahan`) |
-| `kebutuhan_kg_per_porsi` | desimal | kg/porsi | Bahan yang dipakai untuk 1 porsi |
-| `harga_menu` | bilangan bulat | Rp | Harga jual 1 porsi |
+| `kebutuhan_kg_per_porsi` | desimal | kg/porsi | Bahan yang dipakai untuk 1 porsi. Steak mengikuti BOM pemilik (ayam 120/240 g, wortel & buncis 30 g); kentang 0,035 kg = 100 g × 34,9% pembeli memilih kentang goreng (34 hari asli); minuman kemasan dalam pcs |
+| `harga_menu` | bilangan bulat | Rp | Harga jual 1 porsi (steak: Rp18.000 Single, Rp25.000 Double, dari daftar menu pemilik) |
+| `tersedia_mulai` | tanggal | – | Tanggal menu mulai dijual; saat ini semua 2026-06-01 (dipakai bila nanti ada menu baru) |
+
+## `data/raw/asli/transaksi_buku_catatan.csv`
+
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| `id_transaksi` | teks | `TRX-YYYYMMDD-NNN` (sheet `Transaksi Penjualan`) atau `TMB-YYYYMMDD-NNN` (sheet `Transaksi Tambahan Tim`); satu transaksi bisa berisi beberapa item, selalu 1 porsi makanan |
+| `tanggal` | tanggal | 1 Agustus – 30 September 2026 |
+| `menu`, `kategori` | teks | Menu dari daftar menu pemilik (baris tambahan juga memakai mac & cheese, burger, dan 7 minuman lain dari `menu_resep.csv`); kategori Makanan / Minuman / Add-ons+ |
+| `variasi_saus`, `pilihan_karbo` | teks | Hanya untuk chicken steak (Blackpepper / BBQ Original / BBQ Pedas; Nasi Putih Pulen / Kentang Goreng Renyah) |
+| `qty`, `harga_satuan`, `total_harga` | angka | Harga dan total dihitung ulang dari daftar menu (sel rumus di Excel tidak menyimpan hasil); harga baris tambahan dicek terhadap daftar menu / `menu_resep.csv` |
+| `metode_pembayaran` | teks | Tunai / QRIS (buku catatan); GoFood / ShopeeFood hanya ada di baris tambahan |
+| `kanal` | teks | Dine-in (Tunai/QRIS), GoFood, ShopeeFood |
+| `jenis_data` | teks | `asli` = sheet `Transaksi Penjualan` pada tanggal di `tanggal_dari_buku_catatan.csv`; `tambahan` = sheet `Transaksi Tambahan Tim` pada tanggal yang sama (estimasi tim untuk penjualan yang tidak tercatat); `simulasi` = semua baris pada tanggal lain; `campuran` bila daftar tanggal kosong |
 
 ## `penjualan_bersih.csv`
 
@@ -64,7 +87,7 @@ Kunci unik: (`tanggal`, `menu`, `kanal`).
 | Kolom | Tipe | Satuan | Keterangan |
 |---|---|---|---|
 | `tanggal` | tanggal | – | Tanggal mutasi |
-| `bahan` | teks | – | Nama bahan baku |
+| `bahan` | teks | – | Nama bahan segar yang dilacak (5 bahan) |
 | `jenis_mutasi` | teks | – | `Masuk` (dibeli), `Terpakai` (dipakai memasak), `Rusak` (busuk/terbuang) |
 | `jumlah_kg` | desimal | kg | Selalu ≥ 0; arah ditentukan `jenis_mutasi` |
 | `nilai_rp` | desimal | Rp | Masuk = uang yang dibayar; Terpakai/Rusak = `jumlah_kg × harga_per_kg` |
@@ -82,6 +105,8 @@ Kunci unik: (`tanggal`, `bahan`, `jenis_mutasi`, `keterangan`).
 | `terpakai_kg` | desimal | kg | Total bahan dipakai hari itu (**target model prediksi**) |
 | `rusak_kg` | desimal | kg | Total bahan dibuang hari itu |
 | `stok_awal_kg` | desimal | kg | Stok pagi hari |
+
+Hanya bahan yang punya catatan mutasi (5 bahan segar) yang masuk tabel ini.
 | `stok_akhir_kg` | desimal | kg | `stok_awal + masuk − terpakai − rusak` |
 
 ## `ringkasan_per_bahan.csv`
@@ -105,6 +130,16 @@ Kunci unik: (`tanggal`, `bahan`, `jenis_mutasi`, `keterangan`).
 | `hari_stok_kurang`, `total_kurang_kg` | Jumlah hari dan total kg kebutuhan yang tidak terpenuhi stok |
 | `frekuensi_belanja` | Jumlah hari ada pembelian |
 
+## `analisis_sensitivitas.csv`
+
+| Kolom | Keterangan |
+|---|---|
+| `skenario` | Dasar, permintaan lebih acak (±25%), umur simpan sayur −1 hari, tingkat layanan 80%, tingkat layanan 95% |
+| `terbuang_saat_ini_kg`, `terbuang_rekomendasi_kg` | Total bahan terbuang 1 Sep–30 Nov untuk kedua pola |
+| `hemat_per_bulan_rp` | Selisih nilai terbuang (pola saat ini − rekomendasi) ÷ 3 bulan |
+| `stok_kurang_rekomendasi_kali`, `kurang_rekomendasi_kg` | Kejadian & total kekurangan stok pada pola rekomendasi |
+| `frekuensi_belanja_rekomendasi` | Jumlah hari ada pembelian (gabungan 5 bahan) |
+
 ## `rekomendasi_belanja.csv` / `.json`
 
 | Kolom | Satuan | Keterangan |
@@ -118,7 +153,7 @@ Kunci unik: (`tanggal`, `bahan`, `jenis_mutasi`, `keterangan`).
 | `sisa_stok_layak_kg` | kg | Stok yang belum mencapai umur simpan (FIFO) |
 | `titik_belanja_kg` | kg | Batas stok minimum sebelum harus belanja |
 | `target_stok_kg` | kg | Stok yang dituju setelah belanja |
-| `rekomendasi_beli_kg` | kg | **Jumlah yang disarankan dibeli** (kelipatan 0,5 kg; 0 = tidak perlu) |
+| `rekomendasi_beli_kg` | kg | **Jumlah yang disarankan dibeli** (kelipatan 0,25 kg; 0 = tidak perlu) |
 | `estimasi_biaya_rp` | Rp | `rekomendasi_beli_kg × harga_per_kg` |
 | `status` | – | `Perlu belanja` / `Stok cukup` |
 | `stok_tercatat_kg` | kg | Stok akhir menurut catatan |
@@ -137,7 +172,7 @@ Kamus lengkap: `data/model/kamus_data_model.csv`. Ringkasnya:
 | Fitur kalender | `hari_ke`, `is_akhir_pekan`, `is_gajian`, `is_hari_khusus`, `tanggal_bulan`, `bulan` |
 | Fitur bahan | `umur_simpan_hari`, `kebutuhan_per_porsi_kg` |
 | Fitur historis (≤ H−1) | `lag_1_kg`, `lag_2_kg`, `lag_7_kg`, `lag_14_kg`, `rata2_7hari_kg`, `rata2_14hari_kg`, `sd_7hari_kg`, `rata2_hari_sama_4mg_kg` |
-| Fitur penjualan (≤ H−1) | `porsi_lag_1`, `porsi_lag_7`, `porsi_rata2_7hari`, `porsi_online_lag_1` |
+| Fitur penjualan (≤ H−1) | `porsi_lag_1`, `porsi_lag_7`, `porsi_rata2_7hari`, `porsi_online_lag_1` (porsi menu makanan; minuman tidak dihitung) |
 | Target | `target_pemakaian_kg` (regresi), `label_tingkat_pemakaian` (klasifikasi opsional; ambang di `ambang_label_dari_latih.csv`) |
 
 Pembagian: `latih` = 15 Jun–31 Okt 2026, `uji` = 1–30 Nov 2026.

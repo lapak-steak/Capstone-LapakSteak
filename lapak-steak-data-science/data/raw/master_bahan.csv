@@ -1,9 +1,9 @@
 id_bahan,nama_bahan,kategori,satuan,umur_simpan_hari,harga_per_kg,stok_awal_kg,penyimpanan
-B01,Ayam Fillet,Protein,kg,30,48000,25.0,Freezer (beku)
-B02,Kentang,Sayur/Umbi,kg,10,18000,15.0,"Suhu ruang, kering"
-B03,Buncis,Sayur,kg,6,16000,4.0,Chiller
-B04,Wortel,Sayur/Umbi,kg,9,14000,5.0,Chiller
-B05,Tomat,Sayur,kg,6,15000,3.0,Suhu ruang
+B01,Ayam Fillet,Protein,kg,30,48000,6.0,Freezer (beku)
+B02,Kentang,Sayur/Umbi,kg,10,26500,2.0,"Suhu ruang, kering"
+B03,Buncis,Sayur,kg,6,14000,1.5,Chiller
+B04,Wortel,Sayur/Umbi,kg,9,16000,1.5,Chiller
+B05,Tomat,Sayur,kg,6,15000,0.5,Suhu ruang
 B06,Saus BPR,Saus,kg,30,45000,3.0,Chiller
 B07,Saus BBQ,Saus,kg,30,40000,3.0,Chiller
 B08,Bawang Putih,Bumbu,kg,20,35000,2.0,"Suhu ruang, kering"
@@ -36,11 +36,12 @@ B34,Es Batu,Bahan Minuman,kg,2,3000,5.0,Freezer
 B35,Sirup,Minuman,kg,180,25000,2.0,Suhu ruang
 B36,Teh Celup,Minuman,kg,365,100000,0.5,"Suhu ruang, kering"
 B37,Fanta,Minuman,pcs,180,4500,5.0,Suhu ruang
-B38,Frestea,Minuman,pcs,20,3500,10,Suhu ruang
-B39,Kunyit,Rempah,kg,14,20000,10,Chiller
+B38,Frestea,Minuman,pcs,20,3500,10.0,Suhu ruang
+B39,Kunyit,Rempah,kg,14,20000,10.0,Chiller
 B40,Jahe,Rempah,kg,14,30000,1.0,Chiller
 B41,Asam Jawa,Rempah,kg,180,30000,0.5,"Suhu ruang, kering"
 B42,Gula Merah,Pemanis,kg,180,25000,1.0,Suhu ruang
 B43,Madu,Pemanis,kg,365,100000,0.5,Suhu ruang
 B44,Jeruk Nipis,Buah,kg,10,18000,2.0,Chiller
 B45,Bubuk Milo,Minuman,kg,90,120000,4.0,"Suhu ruang, kering"
+B46,Air Mineral Botol,Minuman,pcs,365,2500,24.0,Suhu ruang

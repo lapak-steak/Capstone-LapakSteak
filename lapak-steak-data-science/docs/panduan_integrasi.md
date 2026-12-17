@@ -49,7 +49,7 @@ Tautan CSV tersebut ditempel di sidebar dasbor (*Tautan CSV*). Template tersedia
 
 - **Stock opname mingguan** (hitung fisik lalu catat penyesuaian) untuk menutup selisih pencatatan.
 - Penanda bahan yang mencapai umur simpan memakai `umur_simpan_hari` di `master_bahan.csv`
-  (buncis & tomat 6 hari, wortel 9, kentang 10, ayam beku 30).
+  (buncis & tomat 6 hari, wortel 9, kentang segar 10, ayam beku 30).
 
 ---
 
@@ -60,8 +60,12 @@ Tautan CSV tersebut ditempel di sidebar dasbor (*Tautan CSV*). Template tersedia
 `data/model/train.csv`, `test.csv`, dan `kamus_data_model.csv` — dibuat oleh `notebooks/02_penyediaan_data_model.ipynb`.
 Usulan kontrak data ada di notebook 02 bagian 1 dan **perlu disepakati bersama** sebelum pelatihan.
 
-Baseline yang perlu dikalahkan (rumus DS pada data uji November): MAE 0,86 kg · RMSE 1,40 kg (semua bahan;
-rincian per bahan di notebook 02 bagian 6).
+Baseline yang perlu dikalahkan (rumus DS pada data uji November): MAE 0,18 kg · RMSE 0,34 kg · WAPE 42,1% (semua bahan;
+rincian per bahan di notebook 02 bagian 6 — bandingkan per bahan karena ayam mendominasi nilai gabungan).
+
+Dataset hanya berisi 5 bahan segar yang dilacak harian, dimulai sejak bahan pertama kali dipakai. Fitur `porsi_*` adalah porsi
+**menu makanan** (minuman dan tambahan tidak dihitung). Skala penjualan data simulasi (±7–10 porsi makanan/hari) diambil dari
+file Excel buku catatan, yang sebagian besar berisi estimasi tim untuk penjualan yang tidak tercatat — lihat README bagian Sumber data. Karena volumenya kecil, bandingkan model per bahan dan utamakan ayam, buncis, dan wortel.
 
 ### b. Rumus rekomendasi untuk FastAPI / asisten AI
 
@@ -74,7 +78,7 @@ from rekomendasi import hitung_stok_harian, rekomendasi_belanja
 mutasi = pd.read_csv("mutasi_stok_bersih.csv")      # kolom: tanggal, bahan, jenis_mutasi, jumlah_kg
 master = pd.read_csv("master_bahan.csv")
 stok = hitung_stok_harian(mutasi, master)
-saran = rekomendasi_belanja(stok, master)          # 5 baris: satu per bahan, untuk hari berikutnya
+saran = rekomendasi_belanja(stok, master)          # 1 baris per bahan yang dilacak (5 bahan), untuk hari berikutnya
 payload = saran.assign(tanggal_belanja=saran["tanggal_belanja"].astype(str)).to_dict(orient="records")
 ```
 

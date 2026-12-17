@@ -40,6 +40,8 @@ TINTA, TINTA_2, GRID, SUMBU = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
 
 PETA_JENIS = {"masuk": "Masuk", "beli": "Masuk", "terpakai": "Terpakai", "pakai": "Terpakai",
               "rusak": "Rusak", "busuk": "Rusak", "terbuang": "Rusak"}
+# kunci = huruf kecil tanpa spasi/tanda hubung (mis. "Go Food", "dine in", "Makan di tempat")
+PETA_KANAL = {"dinein": "Dine-in", "makanditempat": "Dine-in", "gofood": "GoFood", "shopeefood": "ShopeeFood"}
 
 st.set_page_config(page_title="Dasbor Stok Lapak Steak", page_icon="🥩", layout="wide")
 st.markdown("""
@@ -145,6 +147,11 @@ def validasi_penjualan(df: pd.DataFrame) -> pd.DataFrame:
     df["tanggal"] = pd.to_datetime(df["tanggal"], errors="coerce")
     if df["tanggal"].isna().any():
         raise DataTidakValid("Ada tanggal penjualan yang tidak terbaca. Gunakan format YYYY-MM-DD.")
+    kanal_asli = df["kanal"].astype(str)
+    df["kanal"] = kanal_asli.str.strip().str.lower().str.replace(r"[\s\-]", "", regex=True).map(PETA_KANAL)
+    if df["kanal"].isna().any():
+        tidak_dikenal = sorted(kanal_asli[df["kanal"].isna()].unique())
+        raise DataTidakValid(f"Kanal tidak dikenal: {', '.join(tidak_dikenal)}. Gunakan Dine-in, GoFood, atau ShopeeFood.")
     df["jumlah_porsi"] = pd.to_numeric(df["jumlah_porsi"], errors="coerce")
     if df["jumlah_porsi"].isna().any() or (df["jumlah_porsi"] < 0).any():
         raise DataTidakValid("Kolom jumlah_porsi harus berupa angka ≥ 0 dan tidak boleh kosong.")
@@ -235,7 +242,7 @@ with st.sidebar:
 
     with st.expander("Unduh template CSV"):
         for nama, isi in template_csv().items():
-            st.download_button(nama, isi, file_name=nama, mime="text/csv", use_container_width=True)
+            st.download_button(nama, isi, file_name=nama, mime="text/csv", width="stretch")
 
     stok_harian = olah_stok(mutasi, master)
     tgl_min, tgl_max = stok_harian["tanggal"].min().date(), stok_harian["tanggal"].max().date()
@@ -247,8 +254,9 @@ with st.sidebar:
         awal, akhir = pd.Timestamp(rentang[0]), pd.Timestamp(rentang[1])
     else:
         awal, akhir = pd.Timestamp(tgl_min), pd.Timestamp(tgl_max)
-    bahan_ada = [b for b in BAHAN_URUT if b in set(master["nama_bahan"])] + \
-                [b for b in master["nama_bahan"] if b not in BAHAN_URUT]
+    # hanya bahan yang punya catatan mutasi stok (bahan referensi di master tidak ditampilkan)
+    bahan_dilacak = list(stok_harian["bahan"].unique())
+    bahan_ada = [b for b in BAHAN_URUT if b in bahan_dilacak] + [b for b in bahan_dilacak if b not in BAHAN_URUT]
     bahan_pilih = st.multiselect("Bahan", bahan_ada, default=bahan_ada)
     kanal_pilih = st.multiselect("Kanal penjualan", KANAL_URUT, default=KANAL_URUT)
     if not bahan_pilih:
@@ -332,7 +340,7 @@ def hal_ringkasan():
                     hovertemplate="%{x}<br>Terbuang: %{y:.1f} kg<extra></extra>")
         judul_grafik("Bahan terpakai vs terbuang (kg)")
         fig.update_layout(barmode="group")
-        st.plotly_chart(gaya_grafik(fig, judul_y="kg"), use_container_width=True)
+        st.plotly_chart(gaya_grafik(fig, judul_y="kg"), width="stretch")
     with c2:
         persen = (100 * per_bahan["rusak_kg"] / (per_bahan["rusak_kg"] + per_bahan["terpakai_kg"])).sort_values()
         fig = go.Figure(go.Bar(x=persen.values, y=persen.index, orientation="h",
@@ -345,7 +353,7 @@ def hal_ringkasan():
         fig = gaya_grafik(fig)
         fig.update_xaxes(ticksuffix="%", gridcolor=GRID, range=[0, max(5, persen.max() * 1.25)])
         fig.update_yaxes(showgrid=False)
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
     st.subheader("Pergerakan stok per bahan")
     b = st.selectbox("Bahan", bahan_pilih, index=bahan_pilih.index("Buncis") if "Buncis" in bahan_pilih else 0,
@@ -363,7 +371,7 @@ def hal_ringkasan():
     fig.update_layout(hovermode="x unified")
     fig = gaya_grafik(fig, 340, "kg")
     fig.update_xaxes(hoverformat="%d/%m/%Y")
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
 
 def hal_pemakaian():
@@ -376,7 +384,7 @@ def hal_pemakaian():
         fig.add_scatter(x=s["tanggal"], y=y, mode="lines", name=b, line=dict(color=WARNA_BAHAN[b], width=2),
                         hovertemplate=f"{b}: " + "%{y:.2f} kg<extra></extra>")
     fig.update_layout(hovermode="x unified")
-    st.plotly_chart(gaya_grafik(fig, 360, "kg per hari"), use_container_width=True)
+    st.plotly_chart(gaya_grafik(fig, 360, "kg per hari"), width="stretch")
 
     c1, c2 = st.columns([3, 2])
     with c1:
@@ -388,14 +396,14 @@ def hal_pemakaian():
             fig.add_bar(x=NAMA_HARI, y=pola.loc[b], name=b, marker_color=WARNA_BAHAN[b],
                         hovertemplate=f"{b}" + " · %{x}: %{y:.2f} kg<extra></extra>")
         fig.update_layout(barmode="group")
-        st.plotly_chart(gaya_grafik(fig, 340, "kg"), use_container_width=True)
+        st.plotly_chart(gaya_grafik(fig, 340, "kg"), width="stretch")
     with c2:
         st.subheader("Statistik pemakaian")
         stat = sh.groupby("bahan")["terpakai_kg"].agg(["mean", "std", "max"]).reindex(bahan_pilih)
         stat.columns = ["Rata-rata (kg)", "Simpangan baku", "Maks"]
         hari_puncak = pola.idxmax(axis=1).map(dict(enumerate(NAMA_HARI)))
         stat["Hari tertinggi"] = hari_puncak
-        st.dataframe(stat.round(2).rename_axis("Bahan"), use_container_width=True)
+        st.dataframe(stat.round(2).rename_axis("Bahan"), width="stretch")
         st.caption("Simpangan baku besar = pemakaian sulit ditebak → perlu stok pengaman lebih besar.")
 
 
@@ -427,7 +435,7 @@ def hal_penjualan():
     fig.update_layout(barmode="stack", hovermode="x unified")
     fig = gaya_grafik(fig, 360, "porsi per hari")
     fig.update_xaxes(hoverformat=("Minggu mulai %d/%m/%Y" if mingguan else "%d/%m/%Y"))
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
 
     c1, c2 = st.columns(2)
     with c1:
@@ -439,7 +447,7 @@ def hal_penjualan():
         judul_grafik("Porsi per menu")
         fig = gaya_grafik(fig, 320)
         fig.update_xaxes(gridcolor=GRID, range=[0, menu.max() * 1.2]); fig.update_yaxes(showgrid=False)
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
     with c2:
         h = jual_f.groupby("tanggal")["jumlah_porsi"].sum().reset_index()
         h["hari"] = h["tanggal"].dt.dayofweek
@@ -452,7 +460,7 @@ def hal_penjualan():
                             hovertemplate="%{x}: %{y:.1f} porsi<extra>" + nama + "</extra>")
         judul_grafik("Rata-rata porsi: hari & periode gajian")
         fig.update_layout(barmode="group")
-        st.plotly_chart(gaya_grafik(fig, 320, "porsi/hari"), use_container_width=True)
+        st.plotly_chart(gaya_grafik(fig, 320, "porsi/hari"), width="stretch")
 
 
 def hal_rekomendasi():
@@ -484,7 +492,7 @@ def hal_rekomendasi():
         "perkiraan_pakai_besok_kg": "Perkiraan pakai besok (kg)", "stok_pengaman_kg": "Stok pengaman (kg)",
         "sisa_stok_layak_kg": "Sisa stok layak (kg)", "siklus_belanja_hari": "Cukup untuk (hari)"})
     tampil["Status"] = np.where(tampil["Status"] == "Perlu belanja", "🛒 Perlu belanja", "✅ Stok cukup")
-    st.dataframe(tampil, hide_index=True, use_container_width=True,
+    st.dataframe(tampil, hide_index=True, width="stretch",
                  column_config={"Biaya (Rp)": st.column_config.NumberColumn(format="Rp %d")})
     st.download_button("Unduh rekomendasi (CSV)", rek.to_csv(index=False).encode(),
                        file_name=f"rekomendasi_belanja_{target:%Y%m%d}.csv", mime="text/csv")
@@ -494,7 +502,7 @@ def hal_rekomendasi():
 2. **Stok pengaman** = 1,28 × simpangan baku pemakaian hari yang sama (8 minggu) × √(hari siklus) — menutup ±90% hari ramai.
 3. **Cukup untuk (hari)** = siklus belanja: buncis & tomat harian, wortel 2 hari, ayam & kentang 3 hari (maks. umur simpan − 1).
 4. Jika **sisa stok layak < perkiraan pakai besok + stok pengaman**, beli sampai stok cukup untuk satu siklus
-   (dibulatkan ke atas 0,5 kg). Jika tidak, tidak perlu belanja.
+   (dibulatkan ke atas kelipatan 0,25 kg). Jika tidak, tidak perlu belanja.
 
 *Sisa stok layak* tidak menghitung bahan yang sudah mencapai umur simpan (dihitung dengan prinsip FIFO).
 """)
@@ -505,13 +513,16 @@ def hal_simulasi():
     st.caption("Bandingkan pola belanja mingguan yang tercatat dengan rumus rekomendasi. Ubah siklus belanja dan tingkat "
                "layanan untuk melihat kompromi antara bahan terbuang dan risiko kehabisan.")
     info = master.set_index("nama_bahan")
-    c = st.columns(len(bahan_pilih) + 1)
     siklus = {}
-    for i, b in enumerate(bahan_pilih):
-        maks = int(max(1, info.loc[b, "umur_simpan_hari"] - 1))
-        siklus[b] = c[i].number_input(f"Siklus {b} (hari)", 1, maks, min(SIKLUS_BELANJA_DEFAULT.get(b, 1), maks), key=f"sik_{b}")
-    layanan = c[-1].selectbox("Tingkat layanan", ["80%", "90%", "95%"], index=1,
-                              help="Semakin tinggi, stok pengaman semakin besar (jarang kehabisan, tapi lebih banyak stok).")
+    PER_BARIS = 5
+    for awal_i in range(0, len(bahan_pilih), PER_BARIS):
+        kolom = st.columns(PER_BARIS)
+        for c_, b in zip(kolom, bahan_pilih[awal_i:awal_i + PER_BARIS]):
+            maks = int(max(1, info.loc[b, "umur_simpan_hari"] - 1))
+            siklus[b] = c_.number_input(f"Siklus {b} (hari)", 1, maks, min(SIKLUS_BELANJA_DEFAULT.get(b, 1), maks),
+                                        key=f"sik_{b}")
+    layanan = st.selectbox("Tingkat layanan", ["80%", "90%", "95%"], index=1,
+                           help="Semakin tinggi, stok pengaman semakin besar (jarang kehabisan, tapi lebih banyak stok).")
     z = {"80%": 0.84, "90%": 1.28, "95%": 1.645}[layanan]
     mulai_min = tgl_min + timedelta(days=56)
     mulai = max(pd.Timestamp(awal), pd.Timestamp(mulai_min))
@@ -542,10 +553,10 @@ def hal_simulasi():
                     hovertemplate="%{x}: %{y:.1f} kg terbuang<extra>" + p + "</extra>")
     judul_grafik("Bahan terbuang selama periode simulasi (kg)")
     fig.update_layout(barmode="group")
-    st.plotly_chart(gaya_grafik(fig, 340, "kg"), use_container_width=True)
+    st.plotly_chart(gaya_grafik(fig, 340, "kg"), width="stretch")
     tabel = hasil[["bahan", "pola", "total_beli_kg", "terbuang_kg", "persen_terbuang", "nilai_terbuang_rp",
                    "hari_stok_kurang", "frekuensi_belanja"]]
-    st.dataframe(tabel, hide_index=True, use_container_width=True, column_config={
+    st.dataframe(tabel, hide_index=True, width="stretch", column_config={
         "bahan": "Bahan", "pola": "Pola belanja",
         "total_beli_kg": st.column_config.NumberColumn("Dibeli (kg)", format="%.1f"),
         "terbuang_kg": st.column_config.NumberColumn("Terbuang (kg)", format="%.1f"),
@@ -566,7 +577,7 @@ def hal_data():
         df = mut_f
     else:
         df = jual_f if jual_f is not None else pd.DataFrame()
-    st.dataframe(df, hide_index=True, use_container_width=True, height=420)
+    st.dataframe(df, hide_index=True, width="stretch", height=420)
     st.download_button("Unduh tabel (CSV)", df.to_csv(index=False).encode(), file_name=f"{pilihan.lower().replace(' ', '_')}.csv",
                        mime="text/csv")
 

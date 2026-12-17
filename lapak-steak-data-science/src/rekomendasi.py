@@ -17,8 +17,9 @@ Untuk setiap bahan, setiap malam setelah toko tutup:
   1) Perkiraan pemakaian besok  = rata-rata pemakaian pada HARI YANG SAMA
                                   selama 4 minggu terakhir
                                   (contoh: besok Sabtu -> rata-rata 4 Sabtu terakhir)
-  2) Stok pengaman             = 1,28 x simpangan baku pemakaian hari yang sama
-                                  (8 minggu terakhir) x akar(jumlah hari siklus)
+  2) Stok pengaman             = 1,28 x akar(jumlah varians pemakaian tiap hari
+                                  dalam siklus), varians dari hari yang sama 8 minggu
+                                  terakhir (≈ 1,28 x simpangan baku x akar(hari siklus))
                                   -> menutup ±90% hari ramai tanpa kehabisan
   3) Siklus belanja            = berapa hari sekali bahan dibeli, dibatasi umur
                                   simpan bahan - 1 hari (agar tidak busuk)
@@ -26,7 +27,7 @@ Untuk setiap bahan, setiap malam setelah toko tutup:
   5) Target stok               = perkiraan pemakaian selama siklus + stok pengaman
 
   Jika SISA STOK < TITIK BELANJA  -> beli (TARGET STOK - SISA STOK),
-                                     dibulatkan ke atas kelipatan 0,5 kg
+                                     dibulatkan ke atas kelipatan 0,25 kg
   Jika tidak                      -> tidak perlu belanja besok.
 """
 
@@ -41,7 +42,7 @@ import pandas as pd
 Z_LAYANAN = 1.28            # tingkat layanan ±90%
 MINGGU_RATA2 = 4            # histori untuk rata-rata hari yang sama
 MINGGU_SIMPANGAN = 8        # histori untuk simpangan baku hari yang sama
-KELIPATAN_BELI_KG = 0.5
+KELIPATAN_BELI_KG = 0.25     # beli per ¼ kg (lazim di pasar tradisional); 0,5 kg membuat bahan bervolume kecil terbuang
 
 # Berapa hari sekali bahan sebaiknya dibeli (akan dibatasi umur simpan - 1)
 SIKLUS_BELANJA_DEFAULT = {
@@ -64,6 +65,9 @@ def hitung_stok_harian(mutasi: pd.DataFrame, master_bahan: pd.DataFrame) -> pd.D
     mutasi       : kolom tanggal, bahan, jenis_mutasi (Masuk/Terpakai/Rusak), jumlah_kg
     master_bahan : kolom nama_bahan, stok_awal_kg
 
+    Hanya bahan yang PUNYA catatan mutasi (bahan yang dilacak) yang dimasukkan, agar bahan
+    referensi di master (bumbu, minuman, dll.) tidak muncul sebagai baris nol.
+
     Hasil: tanggal, bahan, masuk_kg, terpakai_kg, rusak_kg, stok_awal_kg, stok_akhir_kg
     """
     df = mutasi.copy()
@@ -71,9 +75,13 @@ def hitung_stok_harian(mutasi: pd.DataFrame, master_bahan: pd.DataFrame) -> pd.D
     pivot = (df.pivot_table(index=["tanggal", "bahan"], columns="jenis_mutasi",
                             values="jumlah_kg", aggfunc="sum", fill_value=0.0)
                .reindex(columns=["Masuk", "Terpakai", "Rusak"], fill_value=0.0))
-    # pastikan setiap bahan punya baris di setiap tanggal
+    # pastikan setiap bahan yang dilacak punya baris di setiap tanggal (urutan mengikuti master)
     semua_tgl = pd.date_range(df["tanggal"].min(), df["tanggal"].max(), freq="D")
-    semua_bahan = master_bahan["nama_bahan"].tolist()
+    dilacak = set(df["bahan"])
+    semua_bahan = [b for b in master_bahan["nama_bahan"] if b in dilacak]
+    tidak_di_master = dilacak - set(semua_bahan)
+    if tidak_di_master:
+        raise ValueError(f"Bahan di data mutasi tidak ada di master bahan: {sorted(tidak_di_master)}")
     idx = pd.MultiIndex.from_product([semua_tgl, semua_bahan], names=["tanggal", "bahan"])
     pivot = pivot.reindex(idx, fill_value=0.0).reset_index()
     pivot.columns = ["tanggal", "bahan", "masuk_kg", "terpakai_kg", "rusak_kg"]
