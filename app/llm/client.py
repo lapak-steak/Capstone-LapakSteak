@@ -127,6 +127,12 @@ def _call_single_provider(
         )
 
 
+def _resolve_models(role: str, settings: Settings) -> tuple[str, str]:
+    if role in ("sql", "router"):
+        return settings.sql_model_id, settings.failover_sql_model_id
+    return settings.narrative_model_id, settings.failover_narrative_model_id
+
+
 def call_split_llm(
     *,
     role: str,
@@ -137,12 +143,7 @@ def call_split_llm(
     max_tokens: int = 900,
 ) -> LLMResult:
     """Single-shot split-model call with at most one cross-provider failover."""
-    if role == "sql":
-        primary_model = settings.sql_model_id
-        failover_model = settings.failover_sql_model_id
-    else:
-        primary_model = settings.narrative_model_id
-        failover_model = settings.failover_narrative_model_id
+    primary_model, failover_model = _resolve_models(role, settings)
 
     messages = [
         {"role": "system", "content": system_prompt},
@@ -222,3 +223,80 @@ def call_repair_once(
         timeout_s=timeout_s,
         max_tokens=max_tokens,
     )
+
+
+def _stream_single_provider(
+    *,
+    model_id: str,
+    api_key: str,
+    messages: list[dict[str, str]],
+    timeout_s: float,
+    temperature: float,
+    max_tokens: int,
+):
+    provider = _provider_for_model(model_id)
+    if not api_key:
+        raise ValueError(f"API key untuk provider {provider} belum dikonfigurasi.")
+
+    client = _get_client(provider, api_key)
+    stream = client.chat.completions.create(
+        model=model_id,
+        messages=messages,
+        temperature=temperature,
+        max_tokens=max_tokens,
+        stream=True,
+        timeout=timeout_s,
+    )
+    for chunk in stream:
+        choices = getattr(chunk, "choices", None) or []
+        if not choices:
+            continue
+        delta_obj = getattr(choices[0], "delta", None)
+        piece = getattr(delta_obj, "content", None) if delta_obj else None
+        if piece:
+            yield piece
+
+
+def stream_narrative_llm(
+    *,
+    messages: list[dict[str, str]],
+    settings: Settings,
+    timeout_s: float = 18.0,
+    temperature: float = 0.15,
+    max_tokens: int = 1100,
+):
+    """Stream text tokens from Model 2 with single pre-first-token failover."""
+    primary_model, failover_model = _resolve_models("narrative", settings)
+    candidates = [primary_model]
+    if failover_model and failover_model != primary_model:
+        candidates.append(failover_model)
+
+    last_error = "MODEL_UNAVAILABLE"
+    for idx, model_id in enumerate(candidates):
+        provider = _provider_for_model(model_id)
+        api_key = _api_key_for_provider(provider, settings)
+        if not api_key:
+            last_error = f"API key untuk provider {provider} belum dikonfigurasi."
+            continue
+        emitted = False
+        try:
+            yield ("meta", {"model_name": model_id, "provider": provider, "failover": idx > 0})
+            for piece in _stream_single_provider(
+                model_id=model_id,
+                api_key=api_key,
+                messages=messages,
+                timeout_s=min(timeout_s, settings.llm_primary_timeout_s + 6.0),
+                temperature=temperature,
+                max_tokens=max_tokens,
+            ):
+                emitted = True
+                yield ("delta", {"delta": piece})
+            if emitted:
+                return
+            last_error = "Provider mengembalikan stream kosong."
+        except Exception as exc:
+            last_error = f"{type(exc).__name__}: {exc}"
+            if emitted:
+                yield ("error", {"error_code": _classify_error(exc), "error_message": last_error})
+                return
+    yield ("error", {"error_code": "MODEL_UNAVAILABLE", "error_message": last_error})

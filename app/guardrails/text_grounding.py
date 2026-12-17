@@ -72,11 +72,64 @@ INJECTION_PATTERNS = (
     "drop table",
 )
 
-ISO_DATE_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
+COMMON_CULINARY_NOUNS = (
+    "salmon",
+    "wagyu",
+    "sirloin",
+    "tenderloin",
+    "ribeye",
+    "kentang",
+    "buncis",
+    "tomat",
+    "ayam",
+    "daging",
+    "sapi",
+    "wortel",
+    "jagung",
+    "bawang",
+    "keju",
+    "mentega",
+    "saus",
+    "minyak",
+    "brokoli",
+    "udang",
+    "cumi",
+    "bebek",
+    "kambing",
+)
+
+ID_MONTH_LOOKUP: dict[str, int] = {
+    "januari": 1,
+    "jan": 1,
+    "februari": 2,
+    "feb": 2,
+    "maret": 3,
+    "mar": 3,
+    "april": 4,
+    "apr": 4,
+    "mei": 5,
+    "juni": 6,
+    "jun": 6,
+    "juli": 7,
+    "jul": 7,
+    "agustus": 8,
+    "agu": 8,
+    "ags": 8,
+    "september": 9,
+    "sep": 9,
+    "oktober": 10,
+    "okt": 10,
+    "november": 11,
+    "nov": 11,
+    "desember": 12,
+    "des": 12,
+}
+
+ISO_DATE_RE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
 ID_MONTH_DATE_RE = re.compile(
-    r"\b\d{1,2}(?:\s*(?:-|–|s\.?d\.?|sampai|hingga)\s*\d{1,2})?\s+"
-    r"(?:januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember|"
-    r"jan|feb|mar|apr|jun|jul|agu|ags|sep|okt|nov|des)(?:\s+\d{4})?\b",
+    r"\b(\d{1,2})(?:\s*(?:-|–|s\.?d\.?|sampai|hingga)\s*(\d{1,2}))?\s+"
+    r"(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember|"
+    r"jan|feb|mar|apr|jun|jul|agu|ags|sep|okt|nov|des)(?:\s+(\d{4}))?\b",
     flags=re.IGNORECASE,
 )
 NUM_TOKEN_RE = re.compile(r"(?:Rp\s*)?-?\d+(?:\.\d{3})*(?:,\d+)?|-?\d+(?:\.\d+)?")
@@ -89,6 +142,18 @@ def contains_emoji(text: str) -> bool:
 def find_prompt_injection(text: str) -> list[str]:
     lowered = (text or "").lower()
     return [pat for pat in INJECTION_PATTERNS if pat in lowered]
+
+
+def find_ungrounded_culinary_nouns(text: str, allowed_names: set[str] | list[str]) -> list[str]:
+    lowered = (text or "").lower()
+    normalized_names = [str(n or "").strip().lower() for n in allowed_names if str(n or "").strip()]
+    hits: list[str] = []
+    for noun in COMMON_CULINARY_NOUNS:
+        if any(noun in name for name in normalized_names):
+            continue
+        if re.search(rf"\b{re.escape(noun)}\b", lowered):
+            hits.append(noun)
+    return hits
 
 
 def find_external_causes(text: str, source_text: str = "") -> list[str]:
@@ -140,6 +205,37 @@ def find_ungrounded_numbers(
         if not matched:
             ungrounded.append(num)
     return ungrounded
+
+
+def extract_dates_from_text(text: str) -> set[str]:
+    """Extract canonical ISO YYYY-MM-DD dates from ISO and full-year Indonesian date mentions."""
+    found: set[str] = set()
+    raw = text or ""
+    for year_s, month_s, day_s in ISO_DATE_RE.findall(raw):
+        try:
+            found.add(date(int(year_s), int(month_s), int(day_s)).isoformat())
+        except ValueError:
+            continue
+
+    for d1_s, d2_s, month_s, year_s in ID_MONTH_DATE_RE.findall(raw):
+        if not year_s:
+            continue
+        month_num = ID_MONTH_LOOKUP.get(month_s.lower())
+        if not month_num:
+            continue
+        year_num = int(year_s)
+        for day_s in (d1_s, d2_s):
+            if not day_s:
+                continue
+            try:
+                found.add(date(year_num, month_num, int(day_s)).isoformat())
+            except ValueError:
+                continue
+    return found
+
+
+def find_ungrounded_dates(text: str, allowed_dates: set[str]) -> list[str]:
+    return sorted(d for d in extract_dates_from_text(text) if d not in allowed_dates)
 
 
 def format_id_date(d: date) -> str:

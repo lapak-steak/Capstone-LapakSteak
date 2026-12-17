@@ -117,3 +117,28 @@ def test_blocks_hallucinated_columns_and_clamps_bad_limits():
     )
     assert ok_zero is True
     assert "LIMIT 200" in safe_zero
+
+
+def test_allows_zero_arg_stock_status_and_blocks_bad_args_or_columns():
+    ok, safe_sql, msg = validate_and_prepare_sql(
+        "SELECT ingredient_name, usable_stock, expiring_soon_qty, stock_status "
+        "FROM public.fn_ai_stock_status() WHERE stock_status IN ('OUT_OF_STOCK', 'LOW') LIMIT 25",
+        allowed_views=VIEW_SCOPE_BY_ANALYSIS["chat_stock"],
+        max_limit=100,
+    )
+    assert ok is True
+    assert msg == "OK"
+    assert "fn_ai_stock_status()" in safe_sql.lower()
+
+    ok_arg, _, reason_arg = validate_and_prepare_sql(
+        "SELECT ingredient_name FROM public.fn_ai_stock_status(14) LIMIT 10",
+        allowed_views=VIEW_SCOPE_BY_ANALYSIS["chat_stock"],
+    )
+    assert ok_arg is False
+    assert "tidak menerima argumen" in reason_arg
+
+    ok_col, _, _ = validate_and_prepare_sql(
+        "SELECT secret_col FROM public.fn_ai_stock_status() LIMIT 10",
+        allowed_views=VIEW_SCOPE_BY_ANALYSIS["chat_stock"],
+    )
+    assert ok_col is False

@@ -49,6 +49,8 @@ class Settings:
     business_timezone: str
     ai_readonly_database_url: str = ""
     timeseries_cache_ttl_s: int = 300
+    embedding_model_id: str = "gemini-embedding-001"
+    chat_total_budget_s: float = 24.0
 
 
 @lru_cache(maxsize=1)
@@ -67,4 +69,6 @@ def get_settings() -> Settings:
         business_timezone=os.getenv("BUSINESS_TIMEZONE", "Asia/Makassar").strip() or "Asia/Makassar",
         ai_readonly_database_url=os.getenv("AI_READONLY_DATABASE_URL", "").strip(),
         timeseries_cache_ttl_s=_int_env("TIMESERIES_CACHE_TTL_S", 300),
+        embedding_model_id=os.getenv("EMBEDDING_MODEL_ID", "gemini-embedding-001").strip() or "gemini-embedding-001",
+        chat_total_budget_s=_float_env("CHAT_TOTAL_BUDGET_S", 24.0),
     )

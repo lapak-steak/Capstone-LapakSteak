@@ -37,7 +37,22 @@ ALLOWED_VIEW_COLUMNS: dict[str, set[str]] = {
         "total_portions",
         "total_revenue",
     },
+    "fn_ai_stock_status": {
+        "ingredient_id",
+        "ingredient_name",
+        "category",
+        "base_unit",
+        "usable_stock",
+        "min_stock_alert",
+        "default_unit_cost",
+        "expiring_soon_qty",
+        "expired_unwasted_qty",
+        "nearest_expiry_date",
+        "stock_status",
+    },
 }
+
+ZERO_ARG_FUNCTIONS: set[str] = {"fn_ai_stock_status"}
 
 VIEW_SCOPE_BY_ANALYSIS: dict[str, set[str]] = {
     "finance": {"fn_ai_daily_financial_summary"},
@@ -46,6 +61,14 @@ VIEW_SCOPE_BY_ANALYSIS: dict[str, set[str]] = {
         "fn_ai_daily_financial_summary",
         "fn_ai_daily_stock_flow",
         "fn_ai_daily_menu_sales",
+    },
+    "chat_finance": {"fn_ai_daily_financial_summary", "fn_ai_daily_menu_sales"},
+    "chat_stock": {"fn_ai_stock_status", "fn_ai_daily_stock_flow"},
+    "chat_all": {
+        "fn_ai_daily_financial_summary",
+        "fn_ai_daily_menu_sales",
+        "fn_ai_stock_status",
+        "fn_ai_daily_stock_flow",
     },
 }
 
@@ -147,11 +170,15 @@ def validate_and_prepare_sql(
                     return False, "", f"Fungsi di luar allowlist: {source_name}"
 
                 args = list(node.this.expressions or [])
-                if len(args) != 1 or not isinstance(args[0], exp.Literal) or not args[0].is_int:
-                    return False, "", f"Argumen {source_name} harus tepat 1 literal integer"
-                days_arg = int(args[0].this)
-                if days_arg < min_days or days_arg > max_days:
-                    return False, "", f"Argumen hari {source_name} harus antara {min_days} dan {max_days}"
+                if source_name in ZERO_ARG_FUNCTIONS:
+                    if len(args) != 0:
+                        return False, "", f"Fungsi {source_name} tidak menerima argumen"
+                else:
+                    if len(args) != 1 or not isinstance(args[0], exp.Literal) or not args[0].is_int:
+                        return False, "", f"Argumen {source_name} harus tepat 1 literal integer"
+                    days_arg = int(args[0].this)
+                    if days_arg < min_days or days_arg > max_days:
+                        return False, "", f"Argumen hari {source_name} harus antara {min_days} dan {max_days}"
 
                 referenced_views.add(source_name)
                 alias_to_view[source_name] = source_name

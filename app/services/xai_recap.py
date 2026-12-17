@@ -11,6 +11,7 @@ from app.guardrails.text_grounding import (
     find_english_leaks,
     find_external_causes,
     find_prompt_injection,
+    find_ungrounded_culinary_nouns,
     find_ungrounded_numbers,
     format_id_date,
     format_pct,
@@ -37,32 +38,6 @@ from app.schemas.xai_recap import (
 
 
 RP_AMOUNT_RE = re.compile(r"\bRp\s*-?\d", flags=re.IGNORECASE)
-
-COMMON_CULINARY_NOUNS = (
-    "salmon",
-    "wagyu",
-    "sirloin",
-    "tenderloin",
-    "ribeye",
-    "kentang",
-    "buncis",
-    "tomat",
-    "ayam",
-    "daging",
-    "sapi",
-    "wortel",
-    "jagung",
-    "bawang",
-    "keju",
-    "mentega",
-    "saus",
-    "minyak",
-    "brokoli",
-    "udang",
-    "cumi",
-    "bebek",
-    "kambing",
-)
 
 
 def _target_predictions(req: XaiRecapRequest) -> list[PredictionContextItem]:
@@ -144,17 +119,6 @@ def _allowed_numbers(req: XaiRecapRequest, budget: BudgetSummary) -> set[float]:
     return allowed
 
 
-def _find_ungrounded_nouns(text: str, allowed_names: set[str]) -> list[str]:
-    lowered = (text or "").lower()
-    hits: list[str] = []
-    for noun in COMMON_CULINARY_NOUNS:
-        if any(noun in name for name in allowed_names):
-            continue
-        if re.search(rf"\b{re.escape(noun)}\b", lowered):
-            hits.append(noun)
-    return hits
-
-
 def _default_bullet_text(
     pred: PredictionContextItem,
     low_item: LowStockIngredient | None,
@@ -230,7 +194,7 @@ def verify_recap_output(
     if bad_nums:
         failures.append(f"ungrounded_numbers:{bad_nums[:5]}")
 
-    bad_nouns = _find_ungrounded_nouns(full_text, allowed_names)
+    bad_nouns = find_ungrounded_culinary_nouns(full_text, allowed_names)
     if bad_nouns:
         failures.append(f"ungrounded_entities:{bad_nouns[:5]}")
 
