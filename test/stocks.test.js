@@ -414,6 +414,42 @@ describe('Units & Expiry Utilities (Phase G)', () => {
     assert.match(aliasedSql, /INTERVAL '2 days'/);
     assert.match(plainSql, /\(expired_at - NOW\(\)\) <= INTERVAL '1 day'/);
   });
+
+  it('AUD-19: inclusive manual expiry date expires at next day 00:00 WITA while preserving auto computeExpiredAt', () => {
+    const exclusiveCutoff = witaEndExclusiveIso('2026-12-20');
+    assert.equal(exclusiveCutoff, '2026-12-21T00:00:00+08:00');
+    assert.equal(witaEndExclusiveIso('2026-12-31'), '2027-01-01T00:00:00+08:00');
+    assert.equal(witaEndExclusiveIso('2028-02-28'), '2028-02-29T00:00:00+08:00');
+    assert.equal(witaEndExclusiveIso('2028-02-29'), '2028-03-01T00:00:00+08:00');
+
+    const beforeMidnight = getBatchExpiryInfo({
+      receivedAt: '2026-12-18T10:00:00+08:00',
+      expiredAt: exclusiveCutoff,
+      now: new Date('2026-12-20T23:59:59+08:00'),
+    });
+    assert.equal(beforeMidnight.expiry_status, 'WARNING');
+    assert.equal(beforeMidnight.remaining_days, 1);
+
+    const exactMidnight = getBatchExpiryInfo({
+      receivedAt: '2026-12-18T10:00:00+08:00',
+      expiredAt: exclusiveCutoff,
+      now: new Date('2026-12-21T00:00:00+08:00'),
+    });
+    assert.equal(exactMidnight.expiry_status, 'EXPIRED');
+    assert.equal(exactMidnight.remaining_days, 0);
+
+    const sameDayUsable = getBatchExpiryInfo({
+      receivedAt: '2026-12-20T09:00:00+08:00',
+      expiredAt: exclusiveCutoff,
+      now: new Date('2026-12-20T23:59:59+08:00'),
+    });
+    assert.equal(sameDayUsable.expiry_status, 'WARNING');
+
+    assert.equal(
+      computeExpiredAt('2026-12-18T10:30:00+08:00', 7).toISOString(),
+      new Date('2026-12-25T10:30:00+08:00').toISOString(),
+    );
+  });
 });
 
 describe('Stocks & FIFO Endpoints (Phase G)', () => {
@@ -699,5 +735,76 @@ describe('Stocks & FIFO Endpoints (Phase G)', () => {
       .set('Authorization', `Bearer ${ownerToken}`);
     assert.equal(missing.statusCode, 404);
     assert.equal(missing.body.code, 'MUTATION_NOT_FOUND');
+  });
+
+  it('AUD-19 API: prevents double-shift on full ISO from FE, normalizes date-only once, and preserves auto-calc', async () => {
+    const { app, stockRepo, ownerToken } = createTestContext();
+
+    const feIsoRes = await request(app)
+      .post('/api/v1/stocks/mutations')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .set('Idempotency-Key', crypto.randomUUID())
+      .send({
+        ingredient_id: KENTANG_ID,
+        type: 'in',
+        qty: 3,
+        received_at: '2026-12-18T00:00:00+08:00',
+        expired_at: '2026-12-21T00:00:00+08:00',
+      });
+    assert.equal(feIsoRes.statusCode, 201);
+    const feBatch = stockRepo.batches.find(
+      (b) => b.id === feIsoRes.body.data.mutations[0].batch_id,
+    );
+    assert.equal(feBatch.expired_at, new Date('2026-12-21T00:00:00+08:00').toISOString());
+
+    const dateOnlyRes = await request(app)
+      .post('/api/v1/stocks/mutations')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .set('Idempotency-Key', crypto.randomUUID())
+      .send({
+        ingredient_id: KENTANG_ID,
+        type: 'in',
+        qty: 2,
+        received_at: '2026-12-20',
+        expired_at: '2026-12-20',
+      });
+    assert.equal(dateOnlyRes.statusCode, 201);
+    const dateOnlyBatch = stockRepo.batches.find(
+      (b) => b.id === dateOnlyRes.body.data.mutations[0].batch_id,
+    );
+    assert.equal(dateOnlyBatch.received_at, new Date('2026-12-20T00:00:00+08:00').toISOString());
+    assert.equal(dateOnlyBatch.expired_at, new Date('2026-12-21T00:00:00+08:00').toISOString());
+
+    const autoRes = await request(app)
+      .post('/api/v1/stocks/mutations')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .set('Idempotency-Key', crypto.randomUUID())
+      .send({
+        ingredient_id: KENTANG_ID,
+        type: 'in',
+        qty: 1,
+        received_at: '2026-12-18T10:30:00+08:00',
+      });
+    assert.equal(autoRes.statusCode, 201);
+    const autoBatch = stockRepo.batches.find(
+      (b) => b.id === autoRes.body.data.mutations[0].batch_id,
+    );
+    assert.equal(autoBatch.expired_at, new Date('2026-12-25T10:30:00+08:00').toISOString());
+
+    const beforeReceivedRes = await request(app)
+      .post('/api/v1/stocks/mutations')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .set('Idempotency-Key', crypto.randomUUID())
+      .send({
+        ingredient_id: KENTANG_ID,
+        type: 'in',
+        qty: 1,
+        received_at: '2026-12-20',
+        expired_at: '2026-12-19',
+      });
+    assert.equal(beforeReceivedRes.statusCode, 400);
+    assert.equal(beforeReceivedRes.body.code, 'VALIDATION_ERROR');
+    assert.equal(beforeReceivedRes.body.errors[0].field, 'expired_at');
+    assert.equal(beforeReceivedRes.body.errors[0].message, 'Batas simpan harus setelah waktu penerimaan');
   });
 });

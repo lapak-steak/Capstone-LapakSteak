@@ -434,9 +434,9 @@ async function recordManualMutation({
         : computeExpiredAt(effectiveReceivedAt, ingredient.shelf_life_days);
 
       if (effectiveExpiredAt.getTime() <= effectiveReceivedAt.getTime()) {
-        throw new InvariantError('expired_at harus lebih besar dari received_at', {
+        throw new InvariantError('Batas simpan harus setelah waktu penerimaan', {
           code: 'VALIDATION_ERROR',
-          errors: [{ field: 'expired_at', message: 'expired_at harus lebih besar dari received_at' }],
+          errors: [{ field: 'expired_at', message: 'Batas simpan harus setelah waktu penerimaan' }],
         });
       }
 

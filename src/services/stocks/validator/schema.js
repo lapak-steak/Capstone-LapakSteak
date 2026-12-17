@@ -1,4 +1,29 @@
 const Joi = require('joi');
+const { witaEndExclusiveIso, witaStartOfDayIso } = require('../../../utils/expiry');
+
+function parseWitaDateOrIso(raw, { endExclusive = false } = {}) {
+  if (raw instanceof Date) {
+    return Number.isNaN(raw.getTime()) ? null : raw;
+  }
+  if (typeof raw !== 'string') {
+    return null;
+  }
+  const trimmed = raw.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    const [year, month, day] = trimmed.split('-').map(Number);
+    const utc = new Date(Date.UTC(year, month - 1, day));
+    if (
+      utc.getUTCFullYear() !== year
+      || utc.getUTCMonth() + 1 !== month
+      || utc.getUTCDate() !== day
+    ) {
+      return null;
+    }
+    return new Date(endExclusive ? witaEndExclusiveIso(trimmed) : witaStartOfDayIso(trimmed));
+  }
+  const isoValidation = Joi.date().iso().validate(trimmed, { convert: true });
+  return isoValidation.error ? null : isoValidation.value;
+}
 
 const BATCH_SORT_WHITELIST = [
   'received_at:asc',
@@ -72,16 +97,36 @@ const createMutationSchema = Joi.object({
     .empty('')
     .optional(),
   unit_cost: Joi.number().min(0).max(9999999999).allow(null).optional(),
-  received_at: Joi.date().iso().optional(),
-  expired_at: Joi.date().iso().optional(),
+  received_at: Joi.any()
+    .custom((value, helpers) => {
+      const parsed = parseWitaDateOrIso(value, { endExclusive: false });
+      if (!parsed) {
+        return helpers.message('Tanggal penerimaan harus berupa tanggal yang valid');
+      }
+      return parsed;
+    })
+    .optional(),
+  expired_at: Joi.any()
+    .custom((value, helpers) => {
+      const parsed = parseWitaDateOrIso(value, { endExclusive: true });
+      if (!parsed) {
+        return helpers.message('Batas simpan harus berupa tanggal yang valid');
+      }
+      const rawReceived = helpers.state.ancestors[0]?.received_at;
+      if (rawReceived !== undefined) {
+        const parsedReceived = parseWitaDateOrIso(rawReceived, { endExclusive: false });
+        if (parsedReceived && parsed <= parsedReceived) {
+          return helpers.message('Batas simpan harus setelah waktu penerimaan');
+        }
+      }
+      return parsed;
+    })
+    .optional(),
   batch_id: Joi.string().uuid().allow(null).optional(),
   notes: Joi.string().trim().max(500).empty('').allow(null).default(null),
 }).custom((value, helpers) => {
   if (value.batch_id && value.type !== 'wasted') {
     return helpers.message('batch_id hanya boleh diisi untuk mutasi bertipe wasted');
-  }
-  if (value.received_at && value.expired_at && value.expired_at <= value.received_at) {
-    return helpers.message('expired_at harus lebih besar dari received_at');
   }
   return value;
 });
