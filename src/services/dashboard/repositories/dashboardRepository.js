@@ -3,20 +3,13 @@ const env = require('../../../config/env');
 const { formatDecimal, formatMoney, formatQtyId, toMilliUnits } = require('../../../utils/units');
 const {
   addCalendarDays,
+  buildWarningConditionSql,
   getWitaDateString,
   witaEndExclusiveIso,
   witaStartOfDayIso,
 } = require('../../../utils/expiry');
 
-const WARNING_CONDITION_SQL = `
-  (
-    ((expired_at - received_at) > INTERVAL '2 days' AND (expired_at - NOW()) <= INTERVAL '2 days')
-    OR (
-      GREATEST(0, EXTRACT(EPOCH FROM (NOW() - received_at)))
-      / GREATEST(1, EXTRACT(EPOCH FROM (expired_at - received_at)))
-    ) >= 0.7
-  )
-`;
+const WARNING_CONDITION_SQL = buildWarningConditionSql();
 
 function requirePool() {
   const pool = getPool();

@@ -19,6 +19,7 @@ const {
   toMilliUnits,
 } = require('../src/utils/units');
 const {
+  buildWarningConditionSql,
   computeExpiredAt,
   getBatchExpiryInfo,
   getWitaDateString,
@@ -370,6 +371,48 @@ describe('Units & Expiry Utilities (Phase G)', () => {
       now: FIXED_NOW,
     });
     assert.equal(lateShortLife.expiry_status, 'WARNING');
+  });
+
+  it('UAT-BIZ-03: marks batches with <=24h remaining as WARNING without changing AUD-19 cutoffs', () => {
+    const short23h = getBatchExpiryInfo({
+      receivedAt: '2026-12-05T01:00:00+08:00',
+      expiredAt: '2026-12-07T01:00:00+08:00',
+      now: FIXED_NOW,
+    });
+    assert.equal(short23h.expiry_status, 'WARNING');
+    assert.equal(short23h.remaining_days, 1);
+
+    const short24hExact = getBatchExpiryInfo({
+      receivedAt: '2026-12-05T02:00:00+08:00',
+      expiredAt: '2026-12-07T02:00:00+08:00',
+      now: FIXED_NOW,
+    });
+    assert.equal(short24hExact.expiry_status, 'WARNING');
+
+    const short25h = getBatchExpiryInfo({
+      receivedAt: '2026-12-05T03:00:00+08:00',
+      expiredAt: '2026-12-07T03:00:00+08:00',
+      now: FIXED_NOW,
+    });
+    assert.equal(short25h.expiry_status, 'SAFE');
+
+    const exactCutoffExpired = getBatchExpiryInfo({
+      receivedAt: '2026-12-04T02:00:00+08:00',
+      expiredAt: '2026-12-06T02:00:00+08:00',
+      now: FIXED_NOW,
+    });
+    assert.equal(exactCutoffExpired.expiry_status, 'EXPIRED');
+
+    assert.equal(
+      computeExpiredAt('2026-12-06T02:00:00+08:00', 2).toISOString(),
+      new Date('2026-12-08T02:00:00+08:00').toISOString(),
+    );
+
+    const aliasedSql = buildWarningConditionSql('b');
+    const plainSql = buildWarningConditionSql();
+    assert.match(aliasedSql, /b\.expired_at - NOW\(\)\) <= INTERVAL '1 day'/);
+    assert.match(aliasedSql, /INTERVAL '2 days'/);
+    assert.match(plainSql, /\(expired_at - NOW\(\)\) <= INTERVAL '1 day'/);
   });
 });
 

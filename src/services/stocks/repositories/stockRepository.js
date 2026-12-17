@@ -9,6 +9,7 @@ const {
   toMilliUnits,
 } = require('../../../utils/units');
 const {
+  buildWarningConditionSql,
   computeExpiredAt,
   getBatchExpiryInfo,
   witaEndExclusiveIso,
@@ -31,15 +32,7 @@ const MUTATION_ORDER_BY_MAP = Object.freeze({
   'qty:asc': 'm.qty ASC, m.created_at DESC',
 });
 
-const WARNING_CONDITION_SQL = `
-  (
-    ((b.expired_at - b.received_at) > INTERVAL '2 days' AND (b.expired_at - NOW()) <= INTERVAL '2 days')
-    OR (
-      GREATEST(0, EXTRACT(EPOCH FROM (NOW() - b.received_at)))
-      / GREATEST(1, EXTRACT(EPOCH FROM (b.expired_at - b.received_at)))
-    ) >= 0.7
-  )
-`;
+const WARNING_CONDITION_SQL = buildWarningConditionSql('b');
 
 const EXPIRY_FILTER_SQL = Object.freeze({
   EXPIRED: 'b.expired_at <= NOW()',
