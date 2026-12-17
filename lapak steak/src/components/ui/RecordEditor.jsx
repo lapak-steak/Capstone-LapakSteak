@@ -12,11 +12,12 @@ export default function RecordEditor({ title, section, back, fields, record, onS
   async function submit(event) {
     event.preventDefault()
     if (lock.current || pending) return
-    const values = Object.fromEntries(new FormData(event.currentTarget))
+    const form = event.currentTarget
+    const values = Object.fromEntries(new FormData(form))
     const continueEntry = continueAction && event.nativeEvent.submitter?.value === 'continue'
     lock.current = true
     setSubmission(continueEntry ? 'continue' : 'save')
-    try { await (continueEntry ? continueAction.onSave : onSave)(values) }
+    try { await (continueEntry ? continueAction.onSave : onSave)(values, form) }
     finally { lock.current = false; setSubmission(null) }
   }
   return <div className="subscreen"><Heading title={title} subtitle={compact ? undefined : section}>{!compact && <Link className="button secondary" to={back}><ArrowLeft size={16} aria-hidden="true" />Kembali</Link>}</Heading>

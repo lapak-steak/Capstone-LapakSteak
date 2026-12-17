@@ -8,6 +8,7 @@ import { useApiQuery, useRequestKey } from '../hooks/useApiQuery'
 import ApiStatus from '../components/ui/ApiStatus'
 import { apiError, dateOffset, getMovement, recordedTime, saveMovement } from '../services/inventoryService'
 import { number } from '../utils/format'
+import { validateOptionalDateInput } from '../utils/formValidation'
 import ScanStruk from './ScanStruk'
 import Button from '../components/ui/Button'
 import LaporanStok from './LaporanStok'
@@ -80,8 +81,28 @@ function StockRecord({ create, state }) {
       onChange: event => { setQuantity(event.target.value); clearError() } },
     ...(alternate ? [{ key: 'inputUnit', label: 'Satuan', options: [baseUnit, alternate], value: unit, onChange: event => { setChosenUnit(event.target.value); clearError() } }] : []),
     ...(type === 'masuk' ? [
-      { key: 'date', label: 'Tanggal penerimaan (WITA)', type: 'date', max: dateOffset() },
-      { key: 'useBy', label: 'Batas simpan (kosongkan untuk otomatis)', type: 'date' },
+      {
+        key: 'date', label: 'Tanggal penerimaan (WITA)', type: 'date', max: dateOffset(),
+        onInput: clearError, onChange: clearError,
+        onInvalid: event => {
+          if (event.target.validity.badInput) {
+            event.preventDefault()
+            setError({ field: 'date', message: validateOptionalDateInput(event.target.value, { badInput: true, label: 'tanggal penerimaan' }) })
+            event.target.focus()
+          }
+        },
+      },
+      {
+        key: 'useBy', label: 'Batas simpan (kosongkan untuk otomatis)', type: 'date',
+        onInput: clearError, onChange: clearError,
+        onInvalid: event => {
+          if (event.target.validity.badInput) {
+            event.preventDefault()
+            setError({ field: 'useBy', message: validateOptionalDateInput(event.target.value, { badInput: true, label: 'tanggal batas simpan' }) })
+            event.target.focus()
+          }
+        },
+      },
       { key: 'unitCost', label: `Harga per ${baseUnit || 'satuan dasar'} (Rp, opsional)`, type: 'number', min: 0, max: 9999999999, step: '0.01',
         onChange: event => { setUnitCost(event.target.value); clearError() },
         hint: <span aria-live="polite">{baseUnit && milliUnits > 0 && Number.isFinite(expense) && expense > 0
@@ -98,7 +119,21 @@ function StockRecord({ create, state }) {
     { key: 'recordedAt', label: 'Waktu pencatatan', display: recordedTime },
   ]
 
-  async function submit(values, continueEntry = false) {
+  async function submit(values, continueEntry = false, form = null) {
+    if (type === 'masuk') {
+      const dateBad = Boolean(form?.elements?.namedItem('date')?.validity?.badInput)
+      const dateErr = validateOptionalDateInput(values.date, { badInput: dateBad, label: 'tanggal penerimaan' })
+      if (dateErr) {
+        setError({ field: 'date', message: dateErr })
+        return
+      }
+      const useByBad = Boolean(form?.elements?.namedItem('useBy')?.validity?.badInput)
+      const useByErr = validateOptionalDateInput(values.useBy, { badInput: useByBad, label: 'tanggal batas simpan' })
+      if (useByErr) {
+        setError({ field: 'useBy', message: useByErr })
+        return
+      }
+    }
     if (values.useBy && values.useBy <= (values.date || dateOffset())) {
       setError({ field: 'useBy', message: 'Batas simpan harus setelah tanggal penerimaan.' })
       return
@@ -123,7 +158,7 @@ function StockRecord({ create, state }) {
     section={create ? 'Isi catatan' : typeName[record.type]} back={back}
     fields={fields.map(field => error?.field === field.key ? { ...field, error: error.message, onChange: field.onChange ?? clearError } : field)}
     formError={error && !fields.some(field => field.key === error.field) ? error.message : undefined} record={record}
-    onSave={create ? submit : undefined}
-    continueAction={create && type === 'masuk' ? { label: 'Simpan & Catat Bahan Lain', onSave: values => submit(values, true) } : undefined}
+    onSave={create ? (values, form) => submit(values, false, form) : undefined}
+    continueAction={create && type === 'masuk' ? { label: 'Simpan & Catat Bahan Lain', onSave: (values, form) => submit(values, true, form) } : undefined}
     submitLabel="Simpan catatan" />
 }
