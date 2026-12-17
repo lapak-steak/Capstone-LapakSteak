@@ -1,5 +1,6 @@
 import { recordedTime } from '../services/inventoryService'
 import { dateLabel } from './format'
+import { buildStockExportRow, stockQuantityNumFmt } from './stockExportFormat'
 
 const safeCell = value => typeof value === 'string' && /^[\s\uFEFF]*[=+@-]/u.test(value) ? "'" + value : value
 
@@ -23,18 +24,22 @@ async function exportExcel(name, sheetName, columns, rows) {
     const column = sheet.getColumn(index + 1)
     column.width = width
     column.alignment = { vertical: 'middle', wrapText: true }
-    if (numFmt) column.numFmt = numFmt
+    if (typeof numFmt === 'string') column.numFmt = numFmt
   })
   sheet.getRow(1).height = 26
   sheet.eachRow(row => {
     const header = row.number === 1
     const fill = header ? reportColors.title : row.number % 2 ? reportColors.soft : 'FFFFFFFF'
-    columns.forEach((_, index) => {
+    columns.forEach(([, , numFmt], index) => {
       const cell = row.getCell(index + 1)
       cell.fill = reportFill(fill)
       cell.border = reportBorder
       cell.font = { bold: header, color: { argb: header ? 'FFFFFFFF' : reportColors.text } }
       cell.alignment = { vertical: 'middle', horizontal: typeof cell.value === 'number' ? 'right' : 'left', indent: 1, wrapText: true }
+      if (!header && typeof numFmt === 'function') {
+        const format = numFmt(cell.value)
+        if (format) cell.numFmt = format
+      }
     })
   })
 
@@ -175,6 +180,6 @@ export async function exportFinanceReport({ start, end, records }) {
 export function exportStock(rows) {
   return exportExcel('laporan-stok', 'Laporan Stok', [
     ['Tanggal', 15, 'dd/mm/yyyy'], ['Bahan baku', 28], ['Jenis', 16],
-    ['Jumlah', 14, '#,##0.###'], ['Satuan', 12], ['Catatan', 45],
-  ], rows.map(row => [row.date, row.name, row.type, row.quantity, row.unit, row.note]))
+    ['Jumlah', 14, stockQuantityNumFmt], ['Satuan', 12], ['Catatan', 45],
+  ], rows.map(buildStockExportRow))
 }
