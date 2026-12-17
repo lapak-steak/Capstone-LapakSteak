@@ -1,0 +1,47 @@
+{
+  "model_name": "forest-3",
+  "model_version": "stock-wita-h-minus-2-v1-forest-3-44d419cfc7",
+  "selected_policy": "forest-3",
+  "feature_version": "wita-h-minus-2-v1",
+  "features": [
+    "weekday",
+    "weekend",
+    "payday",
+    "lag_2",
+    "lag_7",
+    "lag_14",
+    "mean_7",
+    "mean_14",
+    "sd_7",
+    "weekday_mean_4"
+  ],
+  "ingredients": {
+    "B01": "Ayam Fillet",
+    "B02": "Kentang",
+    "B03": "Buncis",
+    "B04": "Wortel",
+    "B05": "Tomat"
+  },
+  "base_unit": "kg",
+  "seed": 42,
+  "sklearn_version": "1.7.2",
+  "data_ref": "complete@e63d788",
+  "data_sha256": "44d419cfc74bfb8143b5dd5d41399e235930191380737f5614409b8d559282d6",
+  "artifact_sha256": "435b4114445ee76b5c86f2b01d1e353ec820c028c0a9ae4fab56a1fd47e01dea",
+  "probe": {
+    "ds_code": "B01",
+    "features": [
+      6,
+      1,
+      1,
+      2.2,
+      2.7,
+      1.15,
+      1.6542857142857144,
+      1.3742857142857143,
+      0.5976860140814502,
+      1.5150000000000001
+    ],
+    "prediction_kg": 1.7901748631662526
+  }
+}

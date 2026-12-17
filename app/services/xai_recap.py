@@ -37,7 +37,7 @@ from app.schemas.xai_recap import (
 )
 
 
-RP_AMOUNT_RE = re.compile(r"\bRp\s*-?\d", flags=re.IGNORECASE)
+RP_AMOUNT_RE = re.compile(r"\b(?:Rp\s*\.?\s*-?\d|\d[\d.,]*\s+rupiah\b)", flags=re.IGNORECASE)
 
 
 def _target_predictions(req: XaiRecapRequest) -> list[PredictionContextItem]:
@@ -93,12 +93,9 @@ def _allowed_numbers(req: XaiRecapRequest, budget: BudgetSummary) -> set[float]:
         float(budget.total_items_to_buy),
         float(budget.priced_items_count),
         float(budget.unpriced_items_count),
-        budget.total_estimated_budget,
     ]
     for item in ctx.low_stock_ingredients:
         raw.extend([item.current_stock, item.min_stock_threshold])
-        if item.unit_cost is not None:
-            raw.append(item.unit_cost)
     for item in ctx.expiring_batches:
         raw.extend([item.remaining_qty, float(item.remaining_days)])
     for item in ctx.recent_waste_7d:
@@ -107,10 +104,6 @@ def _allowed_numbers(req: XaiRecapRequest, budget: BudgetSummary) -> set[float]:
         raw.extend([item.predicted_usage, item.recommended_buy_qty, item.trend_pct])
         if item.current_stock is not None:
             raw.append(item.current_stock)
-        if item.unit_cost is not None:
-            raw.append(item.unit_cost)
-        if item.estimated_subtotal is not None:
-            raw.append(item.estimated_subtotal)
 
     allowed: set[float] = set()
     for val in raw:
@@ -177,6 +170,9 @@ def verify_recap_output(
     failures: list[str] = []
     out_of_domain = False
 
+    if RP_AMOUNT_RE.search(full_text):
+        failures.append("currency_requires_structured_rendering")
+
     if contains_emoji(full_text):
         failures.append("contains_emoji")
 
@@ -201,9 +197,6 @@ def verify_recap_output(
     for b in parsed.bullet_narratives:
         if b.ingredient_id not in allowed_ids:
             failures.append(f"unknown_bullet_id:{b.ingredient_id}")
-        pred = pred_by_id.get(b.ingredient_id)
-        if pred and (not pred.price_available or pred.unit_cost is None) and RP_AMOUNT_RE.search(b.bullet_text):
-            failures.append(f"null_price_violation:{pred.ingredient_name}")
 
     for a in parsed.priority_actions:
         if a.ingredient_id and a.ingredient_id not in allowed_ids:
@@ -215,8 +208,6 @@ def verify_recap_output(
             continue
         pred = pred_by_id.get(e.ingredient_id)
         if pred:
-            if (not pred.price_available or pred.unit_cost is None) and RP_AMOUNT_RE.search(e.narrative):
-                failures.append(f"null_price_violation:{pred.ingredient_name}")
             for f in e.factors:
                 if "tren" in f.factor_name.lower():
                     if pred.trend_pct > 0.01 and f.direction == "decrease":
@@ -270,8 +261,10 @@ def _build_pinned_response(
                 unit_cost=round(pred.unit_cost, 2) if is_priced else None,
                 estimated_subtotal=round(pred.estimated_subtotal, 2) if is_priced else None,
                 price_available=is_priced,
-                bullet_text=bullet_text_by_id.get(pred.ingredient_id)
-                or _default_bullet_text(pred, low_by_id.get(pred.ingredient_id)),
+                bullet_text=" ".join(filter(None, (
+                    _default_bullet_text(pred, low_by_id.get(pred.ingredient_id)),
+                    bullet_text_by_id.get(pred.ingredient_id),
+                ))),
             )
         )
 

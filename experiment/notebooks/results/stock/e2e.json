@@ -1,0 +1,45 @@
+{
+  "data_ref": "complete@e63d788",
+  "model_version": "stock-wita-h-minus-2-v1-forest-3-44d419cfc7",
+  "test_target_date": "2026-12-19",
+  "history_through": "2026-12-17",
+  "mixed": {
+    "ml_items": 1,
+    "fallback_items": 1,
+    "ml_item": {
+      "name": "Kentang",
+      "predicted_usage_kg": 0.268
+    },
+    "fallback_item": {
+      "name": "Fanta",
+      "unit": "pcs",
+      "predicted_usage": 0.5,
+      "recommended_buy_qty": 0,
+      "reason": "ingredient_out_of_scope"
+    },
+    "recommendation_stored": true
+  },
+  "cache": {
+    "same_history_id": true,
+    "same_history_id_while_fastapi_stopped": true
+  },
+  "outage": {
+    "actual_fastapi_stop": true,
+    "circuit_failures_to_open": 2,
+    "fallback_items": 2,
+    "http_status": 200,
+    "fallback_cached": false
+  },
+  "recovery": {
+    "actual_fastapi_restart": true,
+    "test_clock_advanced_seconds": 61,
+    "result": "ai_model",
+    "stored_and_cached": true,
+    "upstream_prediction_calls": 4
+  },
+  "postgresql_suite": {
+    "passed": 11,
+    "total": 11,
+    "live_stock_test_enabled": true
+  }
+}
