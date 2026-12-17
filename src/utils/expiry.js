@@ -1,6 +1,7 @@
 const env = require('../config/env');
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
+const WARNING_URGENT_DAYS = 1;
 const WARNING_REMAINING_DAYS = 2;
 const WARNING_ELAPSED_RATIO = 0.7;
 
@@ -74,19 +75,39 @@ function getBatchExpiryInfo({ receivedAt, expiredAt, now = new Date() }) {
   const elapsedMs = Math.max(0, nowMs - receivedMs);
   const remainingDays = Math.ceil(remainingMs / MS_PER_DAY);
 
+  const urgentExpiryLimitMs = WARNING_URGENT_DAYS * MS_PER_DAY;
   const nearExpiryLimitMs = WARNING_REMAINING_DAYS * MS_PER_DAY;
+  const isUrgentExpiry = remainingMs <= urgentExpiryLimitMs;
   const isNearExpiry = totalMs > nearExpiryLimitMs && remainingMs <= nearExpiryLimitMs;
   const isPastElapsedThreshold = elapsedMs / totalMs >= WARNING_ELAPSED_RATIO;
 
   return {
     expiry_status:
-      isNearExpiry || isPastElapsedThreshold ? EXPIRY_STATUS.WARNING : EXPIRY_STATUS.SAFE,
+      isUrgentExpiry || isNearExpiry || isPastElapsedThreshold
+        ? EXPIRY_STATUS.WARNING
+        : EXPIRY_STATUS.SAFE,
     remaining_days: remainingDays,
   };
 }
 
+function buildWarningConditionSql(alias = '') {
+  const prefix = alias ? `${alias}.` : '';
+  return `(
+    (${prefix}expired_at - NOW()) <= INTERVAL '${WARNING_URGENT_DAYS} day'
+    OR (
+      (${prefix}expired_at - ${prefix}received_at) > INTERVAL '${WARNING_REMAINING_DAYS} days'
+      AND (${prefix}expired_at - NOW()) <= INTERVAL '${WARNING_REMAINING_DAYS} days'
+    )
+    OR (
+      GREATEST(0, EXTRACT(EPOCH FROM (NOW() - ${prefix}received_at)))
+      / GREATEST(1, EXTRACT(EPOCH FROM (${prefix}expired_at - ${prefix}received_at)))
+    ) >= ${WARNING_ELAPSED_RATIO}
+  )`;
+}
+
 module.exports = {
   MS_PER_DAY,
+  WARNING_URGENT_DAYS,
   EXPIRY_STATUS,
   getWitaDateString,
   addCalendarDays,
@@ -94,4 +115,5 @@ module.exports = {
   witaEndExclusiveIso,
   computeExpiredAt,
   getBatchExpiryInfo,
+  buildWarningConditionSql,
 };
