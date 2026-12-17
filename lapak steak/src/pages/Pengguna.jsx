@@ -12,6 +12,7 @@ import LoadingState from '../components/ui/LoadingState'
 import { OWNER, roles } from '../services/access'
 import { createUser, listUsers, updateUser } from '../services/userService'
 import { contains, number } from '../utils/format'
+import { mapUserFormApiError } from '../utils/formValidation'
 
 const back = '/pengguna'
 const badge = row => <Badge tone={row.active ? 'green' : 'neutral'}>{row.active ? 'Aktif' : 'Nonaktif'}</Badge>
@@ -68,7 +69,8 @@ export function PenggunaEditor({ create = false }) {
   const { session, notify, endSession, updateSessionName } = useDemo()
   const { users, setUsers, error, reload } = useUsers(!create)
   const [confirm, setConfirm] = useState(false)
-  const [passwordError, setPasswordError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState({})
+  const [formError, setFormError] = useState('')
   const [busy, setBusy] = useState(false)
   const statusLock = useRef(false)
   const createRequest = useRef(null)
@@ -76,26 +78,50 @@ export function PenggunaEditor({ create = false }) {
   if (!create && !users) return <LoadStatus error={error} reload={reload} />
   if (!create && !record) return <Panel title="Akun tidak ditemukan"><Link className="button secondary compact" to={back}><ArrowLeft size={16} aria-hidden="true" />Kembali</Link></Panel>
   const canChangeStatus = record && !(record.role === OWNER && record.active)
+  function clearFieldError(...keys) {
+    setFormError('')
+    setFieldErrors(previous => {
+      if (!keys.some(key => previous[key])) return previous
+      const next = { ...previous }
+      for (const key of keys) delete next[key]
+      return next
+    })
+  }
   const fields = [
-    { key: 'name', label: 'Nama lengkap', required: true, minLength: 2, maxLength: 100, autoComplete: 'name' },
-    create ? { key: 'username', label: 'Nama pengguna', required: true, autoComplete: 'username', pattern: '[a-zA-Z0-9_.\\-]{3,50}', title: '3–50 huruf, angka, titik, garis bawah, atau tanda hubung' }
+    { key: 'name', label: 'Nama lengkap', required: true, minLength: 2, maxLength: 100, autoComplete: 'name',
+      error: fieldErrors.name, onChange: () => clearFieldError('name') },
+    create ? { key: 'username', label: 'Nama pengguna', required: true, autoComplete: 'username', pattern: '[a-zA-Z0-9_.\\-]{3,50}', title: '3–50 huruf, angka, titik, garis bawah, atau tanda hubung',
+      error: fieldErrors.username, onChange: () => clearFieldError('username') }
       : { key: 'username', label: 'Nama pengguna', readOnly: true, autoComplete: 'username' },
-    { key: 'email', label: 'Email (opsional)', type: 'email', maxLength: 120, autoComplete: 'email' },
+    { key: 'email', label: 'Email (opsional)', type: 'email', maxLength: 120, autoComplete: 'email',
+      error: fieldErrors.email, onChange: () => clearFieldError('email') },
     { key: 'password', label: create ? 'Kata sandi awal' : 'Kata sandi baru (opsional)', type: 'password', required: create,
       minLength: 8, maxLength: 128, autoComplete: 'new-password', wide: true, revealPassword: true,
-      hint: create ? undefined : 'Kosongkan jika tidak ingin mengganti sandi', onChange: () => setPasswordError('') },
+      hint: create ? undefined : 'Kosongkan jika tidak ingin mengganti sandi',
+      error: fieldErrors.password, onChange: () => clearFieldError('password', 'passwordConfirmation') },
     { key: 'passwordConfirmation', label: create ? 'Konfirmasi kata sandi awal' : 'Konfirmasi kata sandi baru', type: 'password',
       required: create, maxLength: 128, autoComplete: 'new-password', wide: true, revealPassword: create,
-      error: passwordError, onChange: () => setPasswordError('') },
+      error: fieldErrors.passwordConfirmation, onChange: () => clearFieldError('password', 'passwordConfirmation') },
   ]
   async function submit(values) {
     const name = values.name.trim()
-    if (name.length < 2) return notify('Nama lengkap minimal 2 karakter.', true)
-    if (values.password !== values.passwordConfirmation) {
-      setPasswordError(values.password ? `Konfirmasi harus sama dengan kata sandi ${create ? 'awal' : 'baru'}.` : 'Isi kata sandi baru atau kosongkan kedua kolom.')
+    if (name.length < 2) {
+      setFieldErrors({ name: 'Nama lengkap minimal 2 karakter.' })
+      setFormError('')
       return
     }
-    if (values.password && values.password.toLowerCase() === (create ? values.username : record.username).trim().toLowerCase()) return notify('Kata sandi tidak boleh sama dengan nama pengguna.', true)
+    if (values.password !== values.passwordConfirmation) {
+      setFieldErrors({ passwordConfirmation: values.password ? `Konfirmasi harus sama dengan kata sandi ${create ? 'awal' : 'baru'}.` : 'Isi kata sandi baru atau kosongkan kedua kolom.' })
+      setFormError('')
+      return
+    }
+    if (values.password && values.password.toLowerCase() === (create ? values.username : record.username).trim().toLowerCase()) {
+      setFieldErrors({ password: 'Kata sandi tidak boleh sama dengan nama pengguna.' })
+      setFormError('')
+      return
+    }
+    setFieldErrors({})
+    setFormError('')
     try {
       if (create) {
         const fingerprint = JSON.stringify(values)
@@ -117,7 +143,11 @@ export function PenggunaEditor({ create = false }) {
       notify(create ? 'Akun karyawan berhasil dibuat.' : 'Akun berhasil diperbarui.')
       navigate(back)
     } catch (err) {
-      notify(errorMessage(err), true)
+      const mapped = mapUserFormApiError(err)
+      setFieldErrors(mapped.fieldErrors)
+      setFormError(mapped.formError)
+      const toastMsg = Object.values(mapped.fieldErrors)[0] || mapped.formError
+      if (toastMsg) notify(toastMsg, true)
     }
   }
   async function changeStatus() {
@@ -137,7 +167,7 @@ export function PenggunaEditor({ create = false }) {
     }
   }
   return <><RecordEditor key={id} title={create ? 'Tambah akun karyawan' : 'Edit akun pengguna'} section="Informasi akun" fields={fields}
-    record={record} back={back} onSave={submit} pending={busy} summary={record && <div className="grid gap-4">
+    record={record} back={back} onSave={submit} pending={busy} formError={formError || undefined} summary={record && <div className="grid gap-4">
       <dl className="grid gap-3">
         <div><dt className="text-sm">Peran</dt><dd className="mt-1 font-semibold">{record.role}</dd></div>
         <div><dt className="text-sm">Status</dt><dd className="mt-1">{badge(record)}</dd></div>

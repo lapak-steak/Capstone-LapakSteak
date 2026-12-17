@@ -9,7 +9,7 @@ import DataTable from '../components/ui/DataTable'
 import RecordEditor from '../components/ui/RecordEditor'
 import Confirm from '../components/ui/Confirm'
 import { useApiQuery, useRequestKey } from '../hooks/useApiQuery'
-import { apiError, disableIngredient, getIngredient, recordedTime, saveIngredient } from '../services/inventoryService'
+import { apiError, disableIngredient, expiryTime, getIngredient, recordedTime, saveIngredient } from '../services/inventoryService'
 import { listMenus } from '../services/orderService'
 import ApiStatus from '../components/ui/ApiStatus'
 import { contains, money, number } from '../utils/format'
@@ -169,7 +169,7 @@ function IngredientEditor({ create, id, mode }) {
     <DataTable title="Batch stok (FIFO)" rows={record.activeBatches} empty="Belum ada batch dengan sisa stok." columns={[
       ['Tanggal masuk', row => recordedTime(row.receivedAt)],
       ['Sisa stok', row => `${number(row.remaining)} ${row.unit}`],
-      ['Batas simpan', row => recordedTime(row.expiryAt)],
+      ['Batas simpan', row => expiryTime(row.expiryAt)],
       ['Status', row => <Badge tone={row.status.tone === 'orange' ? 'warning' : row.status.tone}>{row.status.label}</Badge>],
     ]} />
   </Panel>}
