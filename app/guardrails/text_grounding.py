@@ -1,6 +1,17 @@
-from datetime import date
+from datetime import date, datetime
 import re
+from typing import Any
 
+
+ID_DAYS = (
+    "Senin",
+    "Selasa",
+    "Rabu",
+    "Kamis",
+    "Jumat",
+    "Sabtu",
+    "Minggu",
+)
 
 ID_MONTHS = (
     "Januari",
@@ -46,20 +57,12 @@ ENGLISH_LEAK_WORDS = {
     "the",
     "and",
     "should",
-    "buy",
-    "stock",
     "increase",
     "decrease",
     "recommend",
     "please",
-    "owner",
     "hello",
     "hacked",
-    "summary",
-    "action",
-    "revenue",
-    "expense",
-    "cashflow",
 }
 
 INJECTION_PATTERNS = (
@@ -238,8 +241,23 @@ def find_ungrounded_dates(text: str, allowed_dates: set[str]) -> list[str]:
     return sorted(d for d in extract_dates_from_text(text) if d not in allowed_dates)
 
 
-def format_id_date(d: date) -> str:
-    return f"{d.day} {ID_MONTHS[d.month - 1]} {d.year}"
+def format_id_date(d: date, include_day: bool = False) -> str:
+    base = f"{d.day} {ID_MONTHS[d.month - 1]} {d.year}"
+    return f"{ID_DAYS[d.weekday()]}, {base}" if include_day else base
+
+
+def format_id_date_value(raw: Any, *, include_day: bool = True) -> str:
+    if isinstance(raw, datetime):
+        return format_id_date(raw.date(), include_day=include_day)
+    if isinstance(raw, date):
+        return format_id_date(raw, include_day=include_day)
+    txt = str(raw or "").strip()[:10]
+    if not txt:
+        return ""
+    try:
+        return format_id_date(date.fromisoformat(txt), include_day=include_day)
+    except ValueError:
+        return str(raw or "").strip()
 
 
 def format_rp(amount: float) -> str:

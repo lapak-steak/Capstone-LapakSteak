@@ -1,6 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 import json
+import logging
 import re
 import time
 from typing import Any, Callable, Iterator
@@ -10,6 +11,10 @@ from app.core.config import Settings
 from app.db.readonly import execute_readonly_query
 from app.guardrails.sql_ast import ALLOWED_VIEW_COLUMNS, validate_and_prepare_sql
 from app.guardrails.text_grounding import (
+    ID_DAYS,
+    ID_MONTH_DATE_RE,
+    ID_MONTH_LOOKUP,
+    ISO_DATE_RE,
     contains_emoji,
     extract_dates_from_text,
     extract_numbers_from_text,
@@ -19,6 +24,7 @@ from app.guardrails.text_grounding import (
     find_ungrounded_dates,
     find_ungrounded_numbers,
     format_id_date,
+    format_id_date_value,
     format_qty,
     format_rp,
     parse_number_token,
@@ -36,6 +42,8 @@ from app.services.chat_rag import retrieve_guidebook_chunks
 from app.services.chat_router import check_layer1_input_gate, route_user_intent
 
 
+logger = logging.getLogger(__name__)
+
 DOMAIN_TO_VIEW: dict[str, str] = {
     "sql_finance": "fn_ai_daily_financial_summary",
     "sql_menu_sales": "fn_ai_daily_menu_sales",
@@ -51,12 +59,204 @@ DOMAIN_SOURCE_LABELS: dict[str, str] = {
 }
 
 LIST_PREFIX_RE = re.compile(r"(?m)^\s*\d+[.)]\s+")
+INLINE_ORDINAL_RE = re.compile(
+    r"\b(?:top|peringkat|urutan|nomor|no\.?|ke[-\s]?)\s*(?:1\d|20|[1-9])\b",
+    flags=re.IGNORECASE,
+)
+_MONEY_KEY_RE = re.compile(
+    r"(?:amount|rp|revenue|expense|income|omzet|pemasukan|pengeluaran|penghasilan|pendapatan|qris|tunai|transfer|harga|cost|nilai|cashflow|profit)",
+    flags=re.IGNORECASE,
+)
+_ID_KEY_RE = re.compile(r"(?:^id$|_id$)", flags=re.IGNORECASE)
+_ISO_DATE_STR_RE = re.compile(r"^\d{4}-\d{2}-\d{2}(?:[T\s].*)?$")
 RP_TOKEN_RE = re.compile(r"\bRp\s*-?\d", flags=re.IGNORECASE)
 RP_ZERO_RE = re.compile(r"\bRp\s*0(?:[,.]0+)?\b", flags=re.IGNORECASE)
 BUDGET_CAP_RE = re.compile(
     r"\b(?:anggaran|budget|dana|batas\s+belanja)\b[^.!?\n]{0,45}?\b(?:rp\s*)?(\d+(?:\.\d{3})*(?:,\d+)?|\d+)\b",
     flags=re.IGNORECASE,
 )
+
+_DB_COL_LABELS: dict[str, str] = {
+    "expired_unwasted_qty": "stok kedaluwarsa belum dicatat terbuang",
+    "expiring_soon_qty": "stok hampir kedaluwarsa",
+    "nearest_expiry_date": "tanggal kedaluwarsa terdekat",
+    "has_missing_unit_cost": "harga acuan belum lengkap",
+    "default_unit_cost": "harga acuan bahan",
+    "wasted_value_rp": "nilai waste",
+    "used_value_rp": "nilai pemakaian",
+    "in_value_rp": "nilai barang masuk",
+    "min_stock_alert": "batas minimum stok",
+    "usable_stock": "stok layak pakai",
+    "stock_status": "status stok",
+}
+_ROUTE_LABELS: dict[str, str] = {
+    "/catat-stok": "Catat Stok",
+    "/fifo": "Pantau Usia Simpan",
+    "/keuangan": "Keuangan",
+    "/kasir/menu": "Atur Menu",
+    "/kasir": "Kasir",
+    "/bahan-baku": "Daftar Bahan & Harga",
+    "/prediksi-belanja": "Prediksi Belanja",
+    "/rencana-belanja": "Prediksi Belanja",
+    "/bantuan": "Bantuan",
+}
+_PAREN_COL_RE = re.compile(
+    r"\s*\(\s*`?(?:" + "|".join(re.escape(k) for k in _DB_COL_LABELS) + r")`?\s*\)",
+    flags=re.IGNORECASE,
+)
+_PAREN_ROUTE_RE = re.compile(
+    r"\s*\(\s*`?(?:" + "|".join(re.escape(k) for k in _ROUTE_LABELS) + r")`?\s*\)",
+    flags=re.IGNORECASE,
+)
+_STANDALONE_ROUTE_RE = re.compile(
+    r"(?<![:/\w])`?(" + "|".join(re.escape(k) for k in _ROUTE_LABELS) + r")`?(?![\w/-])",
+    flags=re.IGNORECASE,
+)
+_STANDALONE_COL_RE = re.compile(
+    r"\b(" + "|".join(re.escape(k) for k in _DB_COL_LABELS) + r")\b",
+    flags=re.IGNORECASE,
+)
+_STATUS_ENUM_RE = re.compile(
+    r"\b(?:(berstatus|status)\s+)?(OUT_OF_STOCK)|(\b(?:berstatus)\s+)(LOW|SAFE)\b"
+)
+_INLINE_BACKTICK_RE = re.compile(r"`([^`\n]+)`")
+_MD_HEADING_RE = re.compile(r"(?m)^#{1,3}\s+(.+?)\s*$")
+_DMY_NUMERIC_RE = re.compile(r"\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b")
+_SPARSE_LEAK_RE = re.compile(r"\b(?:bersifat\s+)?sparse\b", flags=re.IGNORECASE)
+
+
+def _format_with_dedup_day(d: date, text: str, start: int) -> str:
+    day_name = ID_DAYS[d.weekday()]
+    before = text[:start].rstrip(" ,(:")
+    if re.search(rf"\b{day_name}$", before, flags=re.IGNORECASE):
+        return format_id_date(d, include_day=False)
+    return format_id_date(d, include_day=True)
+
+
+def _clean_presentation_artifacts(text: str) -> str:
+    """Strip stray backticks/headings and translate accidental DB column/route/raw-date leaks without altering numbers."""
+    if not text:
+        return ""
+    cleaned = _PAREN_COL_RE.sub("", text)
+    cleaned = _PAREN_ROUTE_RE.sub("", cleaned)
+
+    def _replace_route(match: re.Match[str]) -> str:
+        route_key = match.group(1).lower()
+        label = _ROUTE_LABELS.get(route_key, route_key)
+        prefix = cleaned[: match.start()].lower().rstrip()
+        if prefix.endswith(("halaman", "menu", "tab", "tautan")):
+            return label
+        return f"halaman {label}"
+
+    cleaned = _STANDALONE_ROUTE_RE.sub(_replace_route, cleaned)
+    cleaned = _INLINE_BACKTICK_RE.sub(r"\1", cleaned).replace("`", "")
+    cleaned = _STANDALONE_COL_RE.sub(lambda m: _DB_COL_LABELS.get(m.group(1).lower(), m.group(1)), cleaned)
+
+    def _replace_status(match: re.Match[str]) -> str:
+        if match.group(2) == "OUT_OF_STOCK":
+            lead = f"{match.group(1)} " if match.group(1) else ""
+            return f"{lead}stok habis"
+        lead = match.group(3) or ""
+        enum_map = {"LOW": "stok menipis", "SAFE": "stok aman"}
+        return f"{lead}{enum_map.get(match.group(4) or '', match.group(4) or '')}"
+
+    cleaned = _STATUS_ENUM_RE.sub(_replace_status, cleaned)
+
+    def _replace_iso_date(match: re.Match[str]) -> str:
+        try:
+            d = date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
+        except ValueError:
+            return match.group(0)
+        return _format_with_dedup_day(d, cleaned, match.start())
+
+    cleaned = ISO_DATE_RE.sub(_replace_iso_date, cleaned)
+
+    def _replace_dmy_date(match: re.Match[str]) -> str:
+        try:
+            d = date(int(match.group(3)), int(match.group(2)), int(match.group(1)))
+        except ValueError:
+            return match.group(0)
+        return _format_with_dedup_day(d, cleaned, match.start())
+
+    cleaned = _DMY_NUMERIC_RE.sub(_replace_dmy_date, cleaned)
+
+    def _replace_id_month_date(match: re.Match[str]) -> str:
+        d1_s, d2_s, month_s, year_s = match.groups()
+        month_num = ID_MONTH_LOOKUP.get((month_s or "").lower())
+        if d2_s or not year_s or not month_num:
+            return match.group(0)
+        try:
+            d = date(int(year_s), month_num, int(d1_s))
+        except ValueError:
+            return match.group(0)
+        return _format_with_dedup_day(d, cleaned, match.start())
+
+    cleaned = ID_MONTH_DATE_RE.sub(_replace_id_month_date, cleaned)
+    cleaned = _SPARSE_LEAK_RE.sub("masih terbatas", cleaned)
+    cleaned = _MD_HEADING_RE.sub(lambda m: m.group(1) if "**" in m.group(1) else f"**{m.group(1)}**", cleaned)
+    cleaned = re.sub(r"[^\S\r\n]{2,}", " ", cleaned)
+    return re.sub(r"\n{3,}", "\n\n", cleaned).strip()
+
+
+def _build_display_summary(
+    sql_sections: list[dict[str, Any]],
+    ml_ctx: dict[str, Any] | None,
+) -> list[dict[str, str]]:
+    """Build at most 3 deterministic key-value highlights from verified SQL/ML data."""
+    items: list[dict[str, str]] = []
+    for sec in sql_sections:
+        domain = str(sec.get("domain") or "")
+        rows = sec.get("rows") or []
+        if not rows or len(items) >= 3:
+            continue
+        if "sql_finance" in domain and any("type" in r for r in rows):
+            inc = sum(float(r.get("total_amount") or 0) for r in rows if r.get("type") == "income")
+            exp = sum(float(r.get("total_amount") or 0) for r in rows if r.get("type") == "expense")
+            if inc or exp:
+                items.extend(
+                    [
+                        {"label": "Total Pemasukan", "value": format_rp(inc)},
+                        {"label": "Total Pengeluaran", "value": format_rp(exp)},
+                        {"label": "Selisih Arus Kas", "value": format_rp(inc - exp)},
+                    ]
+                )
+        elif "sql_stock_status" in domain:
+            habis = sum(1 for r in rows if r.get("stock_status") == "OUT_OF_STOCK")
+            menipis = sum(1 for r in rows if r.get("stock_status") == "LOW")
+            exp_soon = sum(1 for r in rows if float(r.get("expiring_soon_qty") or 0) > 0)
+            exp_unwasted = sum(1 for r in rows if float(r.get("expired_unwasted_qty") or 0) > 0)
+            if habis:
+                items.append({"label": "Stok Habis", "value": f"{habis} bahan"})
+            if menipis:
+                items.append({"label": "Stok Menipis", "value": f"{menipis} bahan"})
+            if exp_soon:
+                items.append({"label": "Hampir Kedaluwarsa", "value": f"{exp_soon} bahan"})
+            if exp_unwasted and len(items) < 3:
+                items.append({"label": "Kedaluwarsa Belum Dibuang", "value": f"{exp_unwasted} bahan"})
+        elif "sql_stock_flow" in domain:
+            total_waste = sum(float(r.get("wasted_value_rp") or 0) for r in rows)
+            if total_waste > 0:
+                items.append({"label": "Total Nilai Waste", "value": format_rp(total_waste)})
+        elif "sql_menu_sales" in domain and rows[0].get("menu_name"):
+            top = rows[0]
+            items.append(
+                {
+                    "label": f"Terlaris: {top.get('menu_name')}",
+                    "value": f"{int(top.get('total_portions') or 0)} porsi",
+                }
+            )
+
+    if ml_ctx and len(items) < 3:
+        budget = ml_ctx.get("budget_summary") or {}
+        buy_count = int(budget.get("total_items_to_buy") or 0)
+        if buy_count > 0:
+            items.append({"label": "Bahan Perlu Dibeli", "value": f"{buy_count} bahan"})
+            est = float(budget.get("total_estimated_budget") or 0)
+            if len(items) < 3 and est > 0:
+                suffix = " (parsial)" if budget.get("has_unpriced_items") else ""
+                items.append({"label": "Estimasi Anggaran", "value": f"{format_rp(est)}{suffix}"})
+
+    return items[:3]
 
 
 def _extract_sql_from_raw(raw_text: str) -> tuple[str | None, str | None]:
@@ -81,6 +281,45 @@ def _compute_sql_data_status(domains: list[str], rows: list[dict[str, Any]]) -> 
     if dates and len(dates) < 3:
         return "sparse"
     return "sufficient"
+
+
+def _exec_backup_domains(
+    domains: list[str],
+    *,
+    anchor_date: date,
+    lookback_days: int,
+    exec_fn: Callable[[str, tuple[Any, ...] | list[Any] | None], tuple[list[dict[str, Any]], int]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], int, str]:
+    sections: list[dict[str, Any]] = []
+    citations: list[dict[str, Any]] = []
+    db_latency_ms = 0
+    overall_status = "empty"
+
+    for d, fn_name, b_sql, b_params in build_chat_backup_queries(
+        domains,
+        anchor_date=anchor_date,
+        lookback_days=lookback_days,
+    ):
+        try:
+            b_rows, b_ms = exec_fn(b_sql, b_params)
+            db_latency_ms += b_ms
+        except Exception:
+            b_rows = []
+        sec_status = _compute_sql_data_status([d], b_rows)
+        if sec_status == "sufficient":
+            overall_status = "sufficient"
+        elif sec_status == "sparse" and overall_status == "empty":
+            overall_status = "sparse"
+        sections.append({"domain": d, "rows": b_rows, "data_status": sec_status})
+        cit: dict[str, Any] = {
+            "source": DOMAIN_SOURCE_LABELS[d],
+            "function": fn_name,
+            "rows_used": len(b_rows),
+        }
+        if d != "sql_stock_status":
+            cit["window_days"] = lookback_days
+        citations.append(cit)
+    return sections, citations, db_latency_ms, overall_status
 
 
 def _run_sql_domains(
@@ -170,6 +409,26 @@ def _run_sql_domains(
         if not matched_domains:
             matched_domains = list(sql_domains)
         data_status = _compute_sql_data_status(matched_domains, rows)
+
+        # Zero-row recovery: recover from overly narrow WHERE filters before declaring data empty.
+        if not rows:
+            b_secs, b_cits, b_ms, b_status = _exec_backup_domains(
+                sql_domains,
+                anchor_date=anchor_date,
+                lookback_days=plan.time_window_days,
+                exec_fn=exec_fn,
+            )
+            db_latency_ms += b_ms
+            if any(sec.get("rows") for sec in b_secs):
+                return {
+                    "sections": b_secs,
+                    "execution_mode": "backup_after_empty_sql",
+                    "retry_count": min(retries, max_sql_retries),
+                    "db_latency_ms": db_latency_ms,
+                    "citations": b_cits,
+                    "data_status": b_status,
+                }
+
         sections.append(
             {
                 "domain": ",".join(matched_domains),
@@ -189,59 +448,28 @@ def _run_sql_domains(
 
         missing_domains = [d for d in sql_domains if d not in matched_domains]
         if missing_domains:
-            for d, fn_name, b_sql, b_params in build_chat_backup_queries(
+            b_secs, b_cits, b_ms, b_status = _exec_backup_domains(
                 missing_domains,
                 anchor_date=anchor_date,
                 lookback_days=plan.time_window_days,
-            ):
-                try:
-                    b_rows, b_ms = exec_fn(b_sql, b_params)
-                    db_latency_ms += b_ms
-                except Exception:
-                    b_rows = []
-                sec_status = _compute_sql_data_status([d], b_rows)
-                if data_status == "empty" and sec_status != "empty":
-                    data_status = sec_status
-                elif sec_status == "sparse" and data_status == "sufficient":
-                    data_status = "sparse"
-                sections.append({"domain": d, "rows": b_rows, "data_status": sec_status})
-                cit_extra: dict[str, Any] = {
-                    "source": DOMAIN_SOURCE_LABELS[d],
-                    "function": fn_name,
-                    "rows_used": len(b_rows),
-                }
-                if d != "sql_stock_status":
-                    cit_extra["window_days"] = plan.time_window_days
-                citations.append(cit_extra)
+                exec_fn=exec_fn,
+            )
+            db_latency_ms += b_ms
+            sections.extend(b_secs)
+            citations.extend(b_cits)
+            if data_status == "empty" and b_status != "empty":
+                data_status = b_status
+            elif b_status == "sparse" and data_status == "sufficient":
+                data_status = "sparse"
     else:
         execution_mode = "deterministic_backup_sql"
-        backup_items = build_chat_backup_queries(
+        sections, citations, b_ms, data_status = _exec_backup_domains(
             sql_domains,
             anchor_date=anchor_date,
             lookback_days=plan.time_window_days,
+            exec_fn=exec_fn,
         )
-        overall_status = "empty"
-        for d, fn_name, b_sql, b_params in backup_items:
-            try:
-                b_rows, b_ms = exec_fn(b_sql, b_params)
-                db_latency_ms += b_ms
-            except Exception:
-                b_rows = []
-            sec_status = _compute_sql_data_status([d], b_rows)
-            if sec_status == "sufficient":
-                overall_status = "sufficient"
-            elif sec_status == "sparse" and overall_status == "empty":
-                overall_status = "sparse"
-            sections.append({"domain": d, "rows": b_rows, "data_status": sec_status})
-            cit = {
-                "source": DOMAIN_SOURCE_LABELS[d],
-                "function": fn_name,
-                "rows_used": len(b_rows),
-            }
-            if d != "sql_stock_status":
-                cit["window_days"] = plan.time_window_days
-            citations.append(cit)
-        data_status = overall_status
+        db_latency_ms += b_ms
 
     return {
         "sections": sections,
@@ -253,6 +481,33 @@ def _run_sql_domains(
     }
 
 
+_GROUP_DIMS = (
+    "type",
+    "category",
+    "payment_method",
+    "source",
+    "service_type",
+    "stock_status",
+    "period_label",
+    "ingredient_name",
+    "menu_name",
+)
+
+
+def _add_allowed_num(allowed: set[float], value: float) -> None:
+    allowed.add(float(value))
+    allowed.add(abs(float(value)))
+
+
+def _add_pct_shares(allowed: set[float], part: float, total: float) -> None:
+    if total <= 0:
+        return
+    pct = (part / total) * 100.0
+    allowed.add(abs(round(pct, 1)))
+    allowed.add(abs(round(pct, 2)))
+    allowed.add(float(round(abs(pct))))
+
+
 def _collect_chat_allowed_numbers(
     *,
     sql_sections: list[dict[str, Any]],
@@ -262,37 +517,131 @@ def _collect_chat_allowed_numbers(
     user_message: str = "",
 ) -> tuple[set[float], str, set[str]]:
     allowed: set[float] = {0.0, float(lookback_days), 1.0, 2.0, 3.0, 7.0, 14.0, 30.0}
-    source_texts: list[str] = []
+    source_texts: list[str] = [user_message.lower()] if user_message else []
     allowed_names: set[str] = set()
 
+    for num in extract_numbers_from_text(user_message or ""):
+        _add_allowed_num(allowed, num)
+
     for sec in sql_sections:
-        for row in sec.get("rows") or []:
+        rows = sec.get("rows") or []
+        if not rows:
+            continue
+        _add_allowed_num(allowed, float(len(rows)))
+
+        col_sums: dict[str, float] = {}
+        group_sums: dict[tuple[str, str, str], float] = {}
+        group_counts: dict[tuple[str, str], int] = {}
+        period_type_totals: dict[tuple[str, str], float] = {}
+        stock_counts = {
+            "out_of_stock": 0,
+            "low": 0,
+            "safe": 0,
+            "expiring": 0,
+            "expired_unwasted": 0,
+            "wasted": 0,
+        }
+
+        for row in rows:
+            numeric_cells: dict[str, float] = {}
             for key, val in row.items():
                 if isinstance(val, (int, float)) and not isinstance(val, bool):
-                    allowed.add(float(val))
-                    allowed.add(abs(float(val)))
+                    num_val = float(val)
+                    _add_allowed_num(allowed, num_val)
+                    numeric_cells[key] = num_val
+                    col_sums[key] = col_sums.get(key, 0.0) + num_val
                 elif isinstance(val, str) and val.strip():
                     lowered_val = val.strip().lower()
                     source_texts.append(lowered_val)
                     if key in ("ingredient_name", "menu_name", "category"):
                         allowed_names.add(lowered_val)
 
+            for dim in _GROUP_DIMS:
+                dim_val = row.get(dim)
+                if isinstance(dim_val, str) and dim_val.strip():
+                    dkey = dim_val.strip().lower()
+                    group_counts[(dim, dkey)] = group_counts.get((dim, dkey), 0) + 1
+                    for ncol, nval in numeric_cells.items():
+                        gk = (dim, dkey, ncol)
+                        group_sums[gk] = group_sums.get(gk, 0.0) + nval
+
+            if row.get("type") in ("income", "expense"):
+                amt = numeric_cells.get("total_amount")
+                if amt is None:
+                    amt = next((v for k, v in numeric_cells.items() if _MONEY_KEY_RE.search(k)), 0.0)
+                p_label = str(row.get("period_label") or "all").strip().lower()
+                ptk = (p_label, str(row["type"]))
+                period_type_totals[ptk] = period_type_totals.get(ptk, 0.0) + amt
+
+            st_status = row.get("stock_status")
+            if st_status == "OUT_OF_STOCK":
+                stock_counts["out_of_stock"] += 1
+            elif st_status == "LOW":
+                stock_counts["low"] += 1
+            elif st_status == "SAFE":
+                stock_counts["safe"] += 1
+            if float(row.get("expiring_soon_qty") or 0) > 0:
+                stock_counts["expiring"] += 1
+            if float(row.get("expired_unwasted_qty") or 0) > 0:
+                stock_counts["expired_unwasted"] += 1
+            if float(row.get("wasted_qty") or 0) > 0 or float(row.get("wasted_value_rp") or 0) > 0:
+                stock_counts["wasted"] += 1
+
+        for cnt in group_counts.values():
+            _add_allowed_num(allowed, float(cnt))
+        for cnt in stock_counts.values():
+            if cnt > 0:
+                _add_allowed_num(allowed, float(cnt))
+
+        for ncol, col_total in col_sums.items():
+            _add_allowed_num(allowed, col_total)
+            _add_allowed_num(allowed, round(col_total, 2))
+            for row in rows:
+                rv = row.get(ncol)
+                if isinstance(rv, (int, float)) and not isinstance(rv, bool):
+                    _add_pct_shares(allowed, float(rv), col_total)
+
+        for (_dim, _dval, ncol), sub_val in group_sums.items():
+            _add_allowed_num(allowed, sub_val)
+            _add_allowed_num(allowed, round(sub_val, 2))
+            col_total = col_sums.get(ncol, 0.0)
+            _add_pct_shares(allowed, sub_val, col_total)
+
+        # Derived cashflow nets & period comparisons across income/expense rows.
+        total_inc = sum(v for (_, t), v in period_type_totals.items() if t == "income")
+        total_exp = sum(v for (_, t), v in period_type_totals.items() if t == "expense")
+        if total_inc or total_exp:
+            _add_allowed_num(allowed, total_inc)
+            _add_allowed_num(allowed, total_exp)
+            _add_allowed_num(allowed, total_inc - total_exp)
+        for p_label in {p for p, _ in period_type_totals}:
+            p_inc = period_type_totals.get((p_label, "income"), 0.0)
+            p_exp = period_type_totals.get((p_label, "expense"), 0.0)
+            _add_allowed_num(allowed, p_inc - p_exp)
+        for t in ("income", "expense"):
+            cur_v = period_type_totals.get(("current", t), 0.0)
+            prev_v = period_type_totals.get(("previous", t), 0.0)
+            if cur_v or prev_v:
+                _add_allowed_num(allowed, cur_v - prev_v)
+                if prev_v > 0:
+                    _add_pct_shares(allowed, abs(cur_v - prev_v), prev_v)
+
     if ml_ctx:
         budget = ml_ctx.get("budget_summary") or {}
         for k in ("total_items_to_buy", "priced_items_count", "unpriced_items_count", "total_estimated_budget"):
             if budget.get(k) is not None:
-                v = float(budget[k])
-                allowed.add(v)
-                allowed.add(abs(v))
-        for item in ml_ctx.get("items") or []:
+                _add_allowed_num(allowed, float(budget[k]))
+        ml_items = ml_ctx.get("items") or []
+        _add_allowed_num(allowed, float(len(ml_items)))
+        _add_allowed_num(allowed, float(sum(1 for it in ml_items if float(it.get("recommended_buy_qty") or 0) > 0)))
+        for item in ml_items:
             if item.get("ingredient_name"):
                 name_lower = str(item["ingredient_name"]).strip().lower()
                 source_texts.append(name_lower)
                 allowed_names.add(name_lower)
             if item.get("reasoning"):
                 for num in extract_numbers_from_text(str(item["reasoning"])):
-                    allowed.add(float(num))
-                    allowed.add(abs(float(num)))
+                    _add_allowed_num(allowed, num)
             for k in (
                 "current_stock",
                 "predicted_usage",
@@ -302,14 +651,14 @@ def _collect_chat_allowed_numbers(
                 "expiring_soon_qty",
             ):
                 if item.get(k) is not None:
-                    v = float(item[k])
-                    allowed.add(v)
-                    allowed.add(abs(v))
+                    _add_allowed_num(allowed, float(item[k]))
         for match in BUDGET_CAP_RE.finditer(user_message or ""):
             try:
                 cap = parse_number_token(match.group(1))
                 if cap > 0:
                     allowed.add(cap)
+                    est = float(budget.get("total_estimated_budget") or 0)
+                    _add_allowed_num(allowed, cap - est)
             except ValueError:
                 continue
 
@@ -319,8 +668,7 @@ def _collect_chat_allowed_numbers(
         source_texts.append(lowered_chunk)
         allowed_names.add(lowered_chunk)
         for num in extract_numbers_from_text(text_chunk):
-            allowed.add(float(num))
-            allowed.add(abs(float(num)))
+            _add_allowed_num(allowed, num)
 
     return allowed, " ".join(source_texts), allowed_names
 
@@ -428,8 +776,8 @@ def _collect_chat_allowed_dates(
         )
         if has_window_domain:
             days = max(1, min(365, int(lookback_days)))
-            allowed_dates.add((today_wita - timedelta(days=days - 1)).isoformat())
-            allowed_dates.add((today_wita - timedelta(days=max(1, days // 2) - 1)).isoformat())
+            for offset in range(days):
+                allowed_dates.add((today_wita - timedelta(days=offset)).isoformat())
 
     for sec in sql_sections:
         for row in sec.get("rows") or []:
@@ -494,7 +842,7 @@ def verify_chat_response(
         failures.append(f"english_leak:{eng_hits[:5]}")
         out_of_domain = True
 
-    stripped_for_nums = LIST_PREFIX_RE.sub("", clean)
+    stripped_for_nums = INLINE_ORDINAL_RE.sub("", LIST_PREFIX_RE.sub("", clean))
     bad_nums = find_ungrounded_numbers(stripped_for_nums, allowed_nums)
     if bad_nums:
         failures.append(f"ungrounded_numbers:{bad_nums[:5]}")
@@ -529,6 +877,35 @@ def verify_chat_response(
     return False, failures, ("out_of_domain" if out_of_domain else "ungrounded_claim")
 
 
+def _format_generic_sql_rows(domain: str, rows: list[dict[str, Any]]) -> str:
+    """Format custom-alias SQL rows cleanly when domain-specific keys are absent."""
+    first_domain = str(domain or "").split(",")[0].strip()
+    label = DOMAIN_SOURCE_LABELS.get(first_domain, "Data")
+    lines: list[str] = []
+    for row in rows[:10]:
+        fields: list[str] = []
+        for k, v in row.items():
+            if v is None or _ID_KEY_RE.search(k):
+                continue
+            if isinstance(v, (date, datetime)) or ("date" in k.lower() and _ISO_DATE_STR_RE.match(str(v).strip())):
+                fields.append(format_id_date_value(v, include_day=True))
+            elif isinstance(v, bool):
+                continue
+            elif isinstance(v, (int, float)):
+                formatted_val = format_rp(float(v)) if _MONEY_KEY_RE.search(k) else format_qty(float(v))
+                pretty_key = _DB_COL_LABELS.get(k.lower(), k.replace("_", " ").strip().capitalize())
+                fields.append(f"{pretty_key}: **{formatted_val}**")
+            else:
+                txt = str(v).strip()
+                if txt:
+                    fields.append(txt)
+        if fields:
+            lines.append("- " + " | ".join(fields))
+    if not lines:
+        return ""
+    return f"**Ringkasan {label} ({len(rows)} data tercatat):**\n" + "\n".join(lines)
+
+
 def build_deterministic_chat_answer(
     *,
     sql_sections: list[dict[str, Any]],
@@ -536,7 +913,7 @@ def build_deterministic_chat_answer(
     rag_chunks: list[dict[str, Any]],
     data_status: str,
 ) -> str:
-    """Build a compact verified Indonesian answer directly from retrieved records."""
+    """Build a compact verified Indonesian Answer-First response directly from retrieved records."""
     parts: list[str] = []
 
     for sec in sql_sections:
@@ -544,14 +921,29 @@ def build_deterministic_chat_answer(
         rows = sec.get("rows") or []
         if not rows:
             continue
+        before_count = len(parts)
         if "sql_finance" in domain:
             inc = sum(float(r.get("total_amount") or 0) for r in rows if r.get("type") == "income")
             exp = sum(float(r.get("total_amount") or 0) for r in rows if r.get("type") == "expense")
             if inc or exp:
-                parts.append(
-                    f"Ringkasan keuangan pada data tersedia: pemasukan {format_rp(inc)}, "
-                    f"pengeluaran {format_rp(exp)}, selisih arus kas {format_rp(inc - exp)}."
+                summary_line = (
+                    f"**Ringkasan keuangan tercatat:** pemasukan **{format_rp(inc)}**, "
+                    f"pengeluaran **{format_rp(exp)}**, selisih arus kas **{format_rp(inc - exp)}**."
                 )
+                row_lines: list[str] = []
+                if len(rows) > 1:
+                    for r in rows[:10]:
+                        amt = r.get("total_amount")
+                        if amt is None:
+                            continue
+                        seg = [
+                            format_id_date_value(r["wita_date"], include_day=True) if r.get("wita_date") else "",
+                            str(r.get("category") or r.get("type") or "").strip(),
+                            str(r.get("payment_method") or "").strip(),
+                        ]
+                        desc = " | ".join(s for s in seg if s)
+                        row_lines.append(f"- {desc}: **{format_rp(float(amt))}**" if desc else f"- **{format_rp(float(amt))}**")
+                parts.append(f"{summary_line}\n" + "\n".join(row_lines) if row_lines else summary_line)
         if "sql_stock_status" in domain:
             critical = [
                 f"{r.get('ingredient_name')} (stok layak {format_qty(float(r.get('usable_stock') or 0))} {r.get('base_unit')})"
@@ -573,8 +965,8 @@ def build_deterministic_chat_answer(
             for r in rows:
                 if float(r.get("expiring_soon_qty") or 0) <= 0:
                     continue
-                exp_date = str(r.get("nearest_expiry_date") or "").strip()[:10]
-                date_suffix = f", kedaluwarsa {exp_date}" if exp_date else ""
+                exp_label = format_id_date_value(r.get("nearest_expiry_date"), include_day=True)
+                date_suffix = f", kedaluwarsa {exp_label}" if exp_label else ""
                 expiring.append(
                     f"{r.get('ingredient_name')} ({format_qty(float(r.get('expiring_soon_qty') or 0))} {r.get('base_unit')}{date_suffix})"
                 )
@@ -584,29 +976,31 @@ def build_deterministic_chat_answer(
                 for r in rows
                 if float(r.get("expired_unwasted_qty") or 0) > 0
             ][:5]
+            bullets: list[str] = []
             if critical:
-                parts.append("Bahan stok habis/menipis: " + ", ".join(critical) + ".")
+                bullets.append("- **Bahan stok habis/menipis:** " + ", ".join(critical))
             if expiring:
-                parts.append("Batch layak pakai mendekati kedaluwarsa (FIFO, segera gunakan): " + ", ".join(expiring) + ".")
+                bullets.append("- **Batch layak pakai mendekati kedaluwarsa (FIFO, segera gunakan):** " + ", ".join(expiring))
             if expired_unwasted:
-                parts.append(
-                    "Batch sudah kedaluwarsa (tidak boleh dipakai memasak dan wajib dicatat terbuang di Monitoring FIFO): "
+                bullets.append(
+                    "- **Batch sudah kedaluwarsa (tidak boleh dipakai memasak dan wajib dicatat terbuang di Monitoring FIFO):** "
                     + ", ".join(expired_unwasted)
-                    + "."
                 )
-            if not critical and not expiring and not expired_unwasted:
+            if bullets:
+                parts.append("**Status stok dan batch FIFO:**\n" + "\n".join(bullets))
+            else:
                 if all(r.get("stock_status") == "SAFE" for r in rows if "stock_status" in r) and any("stock_status" in r for r in rows):
                     parts.append(
-                        "Seluruh bahan baku yang dipantau berstatus stok aman dan tidak ada batch mendekati atau melewati kedaluwarsa."
+                        "**Seluruh bahan baku yang dipantau berstatus stok aman** dan tidak ada batch mendekati atau melewati kedaluwarsa."
                     )
                 else:
-                    listed = ", ".join(
-                        f"{r.get('ingredient_name')} ({format_qty(float(r.get('usable_stock') or 0))} {r.get('base_unit')})"
+                    listed = "\n".join(
+                        f"- {r.get('ingredient_name')}: {format_qty(float(r.get('usable_stock') or 0))} {r.get('base_unit')}"
                         for r in rows[:5]
                         if r.get("ingredient_name")
                     )
                     if listed:
-                        parts.append(f"Ringkasan stok layak pakai saat ini: {listed}.")
+                        parts.append(f"**Ringkasan stok layak pakai saat ini:**\n{listed}")
             if any("default_unit_cost" in r and r.get("default_unit_cost") is None for r in rows):
                 parts.append(
                     "Catatan: sebagian bahan belum memiliki harga acuan sehingga nilai stok dalam Rupiah bersifat parsial."
@@ -627,10 +1021,10 @@ def build_deterministic_chat_answer(
                     qty_txt = f"{format_qty(float(r.get('wasted_qty') or 0))} {r.get('base_unit')}"
                     wasted_rp = float(r.get("wasted_value_rp") or 0)
                     if r.get("has_missing_unit_cost") and wasted_rp <= 0:
-                        desc_items.append(f"{r.get('ingredient_name')} ({qty_txt}, harga acuan belum tersedia)")
+                        desc_items.append(f"- {r.get('ingredient_name')} ({qty_txt}, harga acuan belum tersedia)")
                     else:
-                        desc_items.append(f"{r.get('ingredient_name')} ({qty_txt}, {format_rp(wasted_rp)})")
-                parts.append(f"Bahan rusak (waste) tertinggi: {', '.join(desc_items)}.")
+                        desc_items.append(f"- {r.get('ingredient_name')} ({qty_txt}, **{format_rp(wasted_rp)}**)")
+                parts.append("**Bahan rusak (waste) tertinggi:**\n" + "\n".join(desc_items))
             else:
                 used_rows = sorted(
                     [r for r in rows if float(r.get("used_qty") or 0) > 0],
@@ -638,12 +1032,12 @@ def build_deterministic_chat_answer(
                     reverse=True,
                 )
                 if used_rows:
-                    used_desc = ", ".join(
-                        f"{r.get('ingredient_name')} ({format_qty(float(r.get('used_qty') or 0))} {r.get('base_unit')})"
+                    used_desc = "\n".join(
+                        f"- {r.get('ingredient_name')} ({format_qty(float(r.get('used_qty') or 0))} {r.get('base_unit')})"
                         for r in used_rows[:5]
                     )
                     parts.append(
-                        f"Pemakaian bahan tertinggi: {used_desc}. Tidak ada catatan bahan rusak (waste) pada periode ini."
+                        f"**Tidak ada catatan bahan rusak (waste) pada periode ini.** Pemakaian bahan tertinggi tercatat:\n{used_desc}"
                     )
                 else:
                     parts.append("Belum ada catatan pemakaian atau bahan rusak (waste) pada periode ini.")
@@ -653,42 +1047,54 @@ def build_deterministic_chat_answer(
                 )
         if "sql_menu_sales" in domain:
             top_menus = [
-                f"{r.get('menu_name')} ({int(r.get('total_portions') or 0)} porsi)"
-                for r in rows[:3]
+                f"- **{r.get('menu_name')}**: {int(r.get('total_portions') or 0)} porsi"
+                for r in rows[:5]
+                if r.get("menu_name")
             ]
             if top_menus:
-                parts.append("Menu terlaris tercatat: " + ", ".join(top_menus) + ".")
+                parts.append("**Menu terlaris tercatat:**\n" + "\n".join(top_menus))
+        if len(parts) == before_count:
+            generic = _format_generic_sql_rows(domain, rows)
+            if generic:
+                parts.append(generic)
 
     if ml_ctx:
         budget = ml_ctx.get("budget_summary") or {}
         buy_items = [it for it in (ml_ctx.get("items") or []) if float(it.get("recommended_buy_qty") or 0) > 0]
+        target_label = format_id_date_value(ml_ctx.get("target_date"), include_day=True)
+        date_phrase = f" untuk {target_label}" if target_label else ""
         if buy_items:
-            listed = ", ".join(
-                f"{it.get('ingredient_name')} {format_qty(float(it.get('recommended_buy_qty') or 0))} {it.get('base_unit')}"
-                + (f" ({format_rp(float(it.get('estimated_subtotal')))})" if it.get("price_available") and it.get("estimated_subtotal") is not None else " (Harga belum tersedia)")
+            listed = "\n".join(
+                f"- {it.get('ingredient_name')}: {format_qty(float(it.get('recommended_buy_qty') or 0))} {it.get('base_unit')}"
+                + (
+                    f" (**{format_rp(float(it.get('estimated_subtotal')))}**)"
+                    if it.get("price_available") and it.get("estimated_subtotal") is not None
+                    else " (Harga belum tersedia)"
+                )
                 for it in buy_items[:5]
             )
             partial_note = " (estimasi parsial karena sebagian harga acuan belum tersedia)" if budget.get("has_unpriced_items") else ""
             parts.append(
-                f"Saran belanja memuat {budget.get('total_items_to_buy', len(buy_items))} bahan dengan estimasi total {format_rp(float(budget.get('total_estimated_budget') or 0))}{partial_note}: {listed}."
+                f"**Saran belanja{date_phrase} memuat {budget.get('total_items_to_buy', len(buy_items))} bahan** "
+                f"dengan estimasi total **{format_rp(float(budget.get('total_estimated_budget') or 0))}**{partial_note}:\n{listed}"
             )
         elif ml_ctx.get("items"):
             parts.append(
-                "Berdasarkan prediksi belanja saat ini, stok seluruh bahan baku yang dipantau masih mencukupi sehingga belum ada item yang perlu dibeli (estimasi anggaran Rp0)."
+                "**Belum ada item yang perlu dibeli.** Berdasarkan prediksi belanja saat ini, stok seluruh bahan baku yang dipantau masih mencukupi (estimasi anggaran Rp0)."
             )
         if ml_ctx.get("is_stale"):
             parts.append("Catatan: stok berubah sejak prediksi belanja terakhir dihitung.")
 
     if rag_chunks:
         top_chunk = rag_chunks[0]
-        parts.append(f"Panduan {top_chunk.get('title')}: {top_chunk.get('content')}")
+        parts.append(f"**Panduan {top_chunk.get('title')}:**\n{top_chunk.get('content')}")
 
     if data_status == "sparse":
         parts.append("Catatan: data pada periode ini masih terbatas (kurang dari 3 hari aktif).")
 
     if not parts:
         return "Belum ditemukan data atau panduan yang cukup untuk menjawab pertanyaan tersebut."
-    return "\n\n".join(parts)
+    return _clean_presentation_artifacts("\n\n".join(parts))
 
 
 def stream_chat_events(
@@ -743,7 +1149,12 @@ def stream_chat_events(
         )
     )
 
-    plan, router_model = route_user_intent(req.message, settings, llm_caller=caller)
+    plan, router_model = route_user_intent(
+        req.message,
+        settings,
+        history=[h.model_dump() for h in req.history],
+        llm_caller=caller,
+    )
     if plan.out_of_domain:
         refusal = (
             "Asisten AI hanya melayani konsultasi operasional Lapak Steak (keuangan, stok dan FIFO, "
@@ -843,7 +1254,13 @@ def stream_chat_events(
 
     if rag_chunks:
         sources_used.append("rag_guidebook")
-        for c in rag_chunks:
+        seen_guidebook: set[str] = set()
+        for c in sorted(rag_chunks, key=lambda item: float(item.get("hybrid_score") or 0.0), reverse=True):
+            dedup_key = str(c.get("source_key") or c.get("title") or "").strip().lower()
+            if dedup_key and dedup_key in seen_guidebook:
+                continue
+            if dedup_key:
+                seen_guidebook.add(dedup_key)
             citations.append(
                 {
                     "source": "Guidebook",
@@ -853,6 +1270,8 @@ def stream_chat_events(
                     "score": round(float(c.get("hybrid_score") or 0.0), 2),
                 }
             )
+            if sum(1 for cit in citations if cit.get("source") == "Guidebook") >= 2:
+                break
 
     has_sql_rows = any(bool(s.get("rows")) for s in sql_sections)
     has_ml_items = bool(ml_ctx and (ml_ctx.get("items") or []))
@@ -869,10 +1288,10 @@ def stream_chat_events(
         else:
             empty_msg = (
                 "Belum ada data transaksi, stok, atau prediksi pada rentang yang ditanyakan "
-                f"(per {format_id_date(current_wita)})."
+                f"(per {format_id_date(current_wita, include_day=True)})."
             )
-            reason = "insufficient_context"
-            triggered = True
+            reason = "no_data_in_range"
+            triggered = False
 
         yield ("token", {"delta": empty_msg})
         yield (
@@ -946,10 +1365,12 @@ def stream_chat_events(
         source_label = "statistical_fallback"
         yield ("token", {"delta": full_answer})
 
+    cleaned_answer = _clean_presentation_artifacts(full_answer)
+
     yield ("status", {"stage": "verifying", "label": "Memverifikasi angka dan sitasi..."})
 
-    verified_ok, _failures, guardrail_reason = verify_chat_response(
-        full_answer,
+    verified_ok, failures, guardrail_reason = verify_chat_response(
+        cleaned_answer,
         sql_sections=sql_sections,
         ml_ctx=ml_ctx,
         rag_chunks=rag_chunks,
@@ -957,6 +1378,13 @@ def stream_chat_events(
         user_message=req.message,
         today_wita=current_wita,
     )
+    failure_rules = [str(f).split(":", 1)[0] for f in failures[:5]]
+    if not verified_ok:
+        logger.warning(
+            "Chat Layer 4 guardrail triggered: reason=%s rules=%s",
+            guardrail_reason,
+            failure_rules,
+        )
 
     corrected_answer: str | None = None
     if not verified_ok and source_label == "ai_model":
@@ -966,6 +1394,10 @@ def stream_chat_events(
             rag_chunks=rag_chunks,
             data_status=sql_result["data_status"],
         )
+    elif cleaned_answer != full_answer:
+        corrected_answer = cleaned_answer
+
+    display_summary = _build_display_summary(sql_sections, ml_ctx)
 
     yield (
         "verification",
@@ -973,9 +1405,11 @@ def stream_chat_events(
             "verified": verified_ok,
             "guardrail_triggered": not verified_ok,
             "guardrail_reason": guardrail_reason if not verified_ok else None,
+            "guardrail_failures": failure_rules if not verified_ok else [],
             "data_status": sql_result["data_status"],
             "sources_used": sources_used,
             "citations": citations,
+            "display_summary": display_summary,
             "sql_audit": (
                 {
                     "execution_mode": sql_result["execution_mode"],

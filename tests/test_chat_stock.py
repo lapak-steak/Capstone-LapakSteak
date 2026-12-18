@@ -219,7 +219,7 @@ def test_stock_date_hallucination_triggers_layer4_and_separates_expired_unwasted
     assert verif["guardrail_triggered"] is True
     assert verif["corrected_answer"] is not None
     assert "2026-12-25" not in verif["corrected_answer"]
-    assert "2026-12-18" in verif["corrected_answer"]
+    assert "18 Desember 2026" in verif["corrected_answer"]
     assert "5 kg" in verif["corrected_answer"]
     assert "wajib dicatat terbuang" in verif["corrected_answer"]
 

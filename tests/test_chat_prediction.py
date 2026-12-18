@@ -200,7 +200,8 @@ def test_prediction_chat_empty_items_short_circuits():
     verif = next(d for ev, d in events if ev == "verification")
     done = next(d for ev, d in events if ev == "done")
     assert verif["data_status"] == "empty"
-    assert verif["guardrail_triggered"] is True
+    assert verif["guardrail_triggered"] is False
+    assert verif["guardrail_reason"] == "no_data_in_range"
     assert done["source"] == "short_circuit"
 
 
