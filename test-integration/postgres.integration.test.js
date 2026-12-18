@@ -769,7 +769,7 @@ describe('Real PostgreSQL Integration Suite (AUD-26)', () => {
 
     const { rows: [publicExecStatus] } = await pool.query(
       `SELECT
-         has_function_privilege('PUBLIC', 'public.fn_ai_stock_status()', 'EXECUTE') AS public_exec,
+         has_function_privilege('public', 'public.fn_ai_stock_status()', 'EXECUTE') AS public_exec,
          CASE WHEN EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon')
            THEN has_function_privilege('anon', 'public.fn_ai_stock_status()', 'EXECUTE')
            ELSE false
