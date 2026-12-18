@@ -90,9 +90,16 @@ export function clearXaiCache() {
   removeByPrefix(PREFIX)
 }
 
-export function getRefreshCooldownSeconds(scope, key, cooldownMs = REFRESH_COOLDOWN_MS) {
-  const entry = readXaiCache(scope, key)
-  if (!entry) return 0
-  const elapsed = Date.now() - entry.savedAt
-  return elapsed >= cooldownMs ? 0 : Math.ceil((cooldownMs - elapsed) / 1000)
+export function markRefreshCooldown(scope, key, seconds = REFRESH_COOLDOWN_MS / 1000) {
+  const durationMs = Math.max(1000, Math.ceil(Number(seconds) || 0) * 1000)
+  const until = Date.now() + durationMs
+  writeXaiCache('cooldown', `${scope}:${key || 'default'}`, { until })
+  return Math.ceil(durationMs / 1000)
+}
+
+export function getRefreshCooldownSeconds(scope, key) {
+  const entry = readXaiCache('cooldown', `${scope}:${key || 'default'}`)
+  const until = Number(entry?.value?.until) || 0
+  const remaining = until - Date.now()
+  return remaining > 0 ? Math.ceil(remaining / 1000) : 0
 }

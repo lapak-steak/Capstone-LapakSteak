@@ -8,14 +8,32 @@ export function useApiQuery(load) {
     if (!load) return
     const controller = new AbortController()
     load(controller.signal).then(value => {
-      if (!controller.signal.aborted) setResult({ load, attempt, value })
+      if (!controller.signal.aborted) setResult({ load, attempt, value, error: undefined, status: undefined })
     }).catch(error => {
-      if (!controller.signal.aborted) setResult({ load, attempt, error: apiError(error), status: error.response?.status })
+      if (!controller.signal.aborted) {
+        setResult(prev => ({
+          load,
+          attempt,
+          value: prev?.load === load ? prev.value : undefined,
+          error: apiError(error),
+          status: error.response?.status,
+          retryAfter: error.response?.headers?.['retry-after'],
+        }))
+      }
     })
     return () => controller.abort()
   }, [load, attempt])
-  const current = result?.load === load && result.attempt === attempt ? result : null
-  return { value: current?.value, error: current?.error, status: current?.status, reload: () => setAttempt(value => value + 1) }
+  const sameLoad = result?.load === load
+  const current = sameLoad && result.attempt === attempt ? result : null
+  const preservedValue = current ? current.value : (sameLoad ? result.value : undefined)
+  return {
+    value: preservedValue,
+    error: current?.error,
+    status: current?.status,
+    retryAfter: current?.retryAfter,
+    loading: Boolean(load) && !current,
+    reload: () => setAttempt(value => value + 1),
+  }
 }
 
 export function useRequestKey(scope) {

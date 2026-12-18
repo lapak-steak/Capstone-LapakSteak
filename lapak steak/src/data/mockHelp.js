@@ -84,7 +84,7 @@ export const helpTopics = [
     path: '/kasir/menu',
     guides: [
       {
-        title: 'Tambah menu makanan, minuman, atau add-ons',
+        title: 'Tambah menu makanan, minuman, atau tambahan',
         steps: [
           'Dari Kasir, buka Atur menu dan ketuk Tambah menu.',
           'Isi Nama menu, pilih Kategori, lalu isi Harga (Rp) minimal Rp1.',

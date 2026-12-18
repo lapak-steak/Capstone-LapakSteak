@@ -1,19 +1,20 @@
 ﻿import { createRecord, listPage, request } from './apiData'
 
 import { invalidateXaiCache } from './xaiCache'
+import { normalizeMenuCategory } from '../utils/predictionDisplay'
 
 const menusPath = '/api/v1/menus'
 const transactionsPath = '/api/v1/cashier/transactions'
 const serviceTypes = { 'Makan di tempat': 'dine_in', Bungkus: 'takeaway' }
 const serviceNames = { dine_in: 'Makan di tempat', takeaway: 'Bungkus' }
 
-export const menuCategories = ['Makanan', 'Minuman', 'Add-ons']
+export const menuCategories = ['Makanan', 'Minuman', 'Tambahan']
 export const orderTypes = Object.keys(serviceTypes)
 export const drinkTemperature = { key: 'temperature', name: 'Penyajian', values: ['Hot', 'Ice'] }
 export const temperatureLabel = value => ({
   hot: 'Panas', ice: 'Dingin', es: 'Dingin', normal: 'Tanpa Es', 'room temp': 'Tanpa Es',
 })[value.toLowerCase()] ?? value
-export const menuCategory = row => row.category || 'Lainnya'
+export const menuCategory = row => normalizeMenuCategory(row?.category)
 
 function mapMenu(row) {
   return {

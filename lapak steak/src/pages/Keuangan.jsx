@@ -13,7 +13,8 @@ import ApiStatus from '../components/ui/ApiStatus'
 import { Trend } from '../components/charts/Charts'
 import { useApiQuery, useRequestKey } from '../hooks/useApiQuery'
 import { expenseCategories, getCachedFinanceXai, getFinance, getFinances, getFinanceXaiRecap, incomeCategories, receiptMethods, saveFinance } from '../services/financeService'
-import { getRefreshCooldownSeconds, getXaiCache, writeXaiCache } from '../services/xaiCache'
+import { getRefreshCooldownSeconds, getXaiCache, markRefreshCooldown, writeXaiCache } from '../services/xaiCache'
+import { formatCooldownLabel, parseRetryAfterSeconds } from '../utils/predictionDisplay'
 import { apiError, dateOffset } from '../services/inventoryService'
 import { contains, dateLabel, money, number, total } from '../utils/format'
 import { exportFinanceReport } from '../utils/exportReport'
@@ -40,10 +41,21 @@ function FinanceXaiPanel({ today, latestRecordDate }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [report, setReport] = useState(() => getCachedFinanceXai(targetDate))
+  const [cooldownSeconds, setCooldownSeconds] = useState(() => getRefreshCooldownSeconds('finance', targetDate))
   const lockRef = useRef(false)
   const abortRef = useRef(null)
 
   useEffect(() => () => abortRef.current?.abort(), [])
+  useEffect(() => {
+    setCooldownSeconds(getRefreshCooldownSeconds('finance', targetDate))
+  }, [targetDate])
+  useEffect(() => {
+    if (cooldownSeconds <= 0) return undefined
+    const timer = setInterval(() => {
+      setCooldownSeconds(getRefreshCooldownSeconds('finance', targetDate))
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [cooldownSeconds, targetDate])
   useEffect(() => {
     if (!getXaiCache('meta', 'finance-date') && latestRecordDate && latestRecordDate < today && targetDate === today) {
       setTargetDate(latestRecordDate)
@@ -56,6 +68,7 @@ function FinanceXaiPanel({ today, latestRecordDate }) {
     writeXaiCache('meta', 'finance-date', nextDate)
     setError('')
     setReport(getCachedFinanceXai(nextDate))
+    setCooldownSeconds(getRefreshCooldownSeconds('finance', nextDate))
   }
 
   async function runAnalysis(forceRefresh = false) {
@@ -64,7 +77,8 @@ function FinanceXaiPanel({ today, latestRecordDate }) {
     if (forceRefresh) {
       const wait = getRefreshCooldownSeconds('finance', selected)
       if (wait > 0) {
-        setError('Analisis baru saja diperbarui. Tunggu ' + wait + ' detik sebelum memperbarui lagi.')
+        setCooldownSeconds(wait)
+        setError('Analisis baru saja diperbarui. ' + formatCooldownLabel(wait) + ' sebelum memperbarui lagi.')
         return
       }
     }
@@ -77,9 +91,19 @@ function FinanceXaiPanel({ today, latestRecordDate }) {
     try {
       const data = await getFinanceXaiRecap(selected, controller.signal, forceRefresh)
       setReport(data)
+      if (forceRefresh) {
+        setCooldownSeconds(markRefreshCooldown('finance', selected, 60))
+      }
     } catch (err) {
       if (err?.name !== 'CanceledError' && err?.code !== 'ERR_CANCELED') {
-        setError(apiError(err))
+        const retryWait = parseRetryAfterSeconds(err, 60)
+        if (err?.response?.status === 429 && retryWait > 0) {
+          const applied = markRefreshCooldown('finance', selected, retryWait)
+          setCooldownSeconds(applied)
+          setError('Terlalu banyak permintaan. Menampilkan data terakhir; ' + formatCooldownLabel(applied) + '.')
+        } else {
+          setError(apiError(err))
+        }
       }
     } finally {
       lockRef.current = false
@@ -117,7 +141,10 @@ function FinanceXaiPanel({ today, latestRecordDate }) {
       <div className="actions finance-analysis-actions">
         <Input label="Tanggal analisis" aria-label="Tanggal analisis (WITA)" type="date" max={today} value={targetDate} onChange={event => handleDateChange(event.target.value)} />
         <Button loading={loading} onClick={() => runAnalysis(false)}>Analisis XAI Harian</Button>
-        {report && <Button variant="secondary" disabled={loading} onClick={() => runAnalysis(true)}><RefreshCw size={16} aria-hidden="true" />Perbarui</Button>}
+        {report && <Button variant="secondary" disabled={loading || cooldownSeconds > 0} onClick={() => runAnalysis(true)}>
+          <RefreshCw size={16} aria-hidden="true" />
+          {cooldownSeconds > 0 ? formatCooldownLabel(cooldownSeconds) : 'Perbarui'}
+        </Button>}
       </div>
     </div>
 
