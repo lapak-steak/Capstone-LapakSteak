@@ -1,6 +1,7 @@
 const crypto = require('node:crypto');
 const env = require('../../../config/env');
 const logger = require('../../../config/logger');
+const { validatePredictionResponse } = require('../predictionResponse');
 
 const AI_CAPABILITIES = Object.freeze(['predict', 'xaiRecap', 'xaiFinance', 'ocr']);
 
@@ -142,6 +143,17 @@ function createFastApiClient({
         } catch {
           parsedBody = null;
         }
+      }
+
+      if (response.ok && capability === 'predict') {
+        const prediction = validatePredictionResponse(parsedBody, payload, env.aiStockModelVersion);
+        if (!prediction) {
+          breaker.recordFailure();
+          logger.warn({ capability, requestId: correlationId }, 'FastAPI returned an unusable stock prediction');
+          return { ok: false, reason: 'invalid_upstream_prediction', latencyMs };
+        }
+        breaker.recordSuccess();
+        return { ok: true, data: parsedBody, prediction, latencyMs };
       }
 
       if (response.ok && parsedBody && typeof parsedBody === 'object') {
@@ -330,7 +342,10 @@ function createFastApiClient({
         },
         signal: AbortSignal.timeout(healthTimeoutMs),
       });
-      return response.ok ? { status: 'up' } : { status: 'down' };
+      const body = response.ok ? await response.json() : null;
+      const ready = body?.model_loaded === true
+        && (!env.aiStockModelVersion || body.stock_model_version === env.aiStockModelVersion);
+      return { status: ready ? 'up' : 'down' };
     } catch {
       return { status: 'down' };
     }

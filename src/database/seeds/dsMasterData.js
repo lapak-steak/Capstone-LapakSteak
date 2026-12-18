@@ -43,14 +43,13 @@ function computeMinStock(initialStock, baseUnit) {
   return formatQty(Math.max(0.5, Math.round(initialStock * 0.25 * 2) / 2));
 }
 
-// Sumber resmi: lapak-steak/datascience (update/data-analysis @ fecc3db)
-// data/processed/master_bahan.csv (45 bahan baku)
+// Sumber: datascience complete@739c59c, data/processed/master_bahan.csv (46 bahan).
 const RAW_DS_INGREDIENTS = [
-  ['Ayam Fillet', 'Protein', 'kg', 30, 48000, 25.0, 'Freezer (beku)'],
-  ['Kentang', 'Sayur/Umbi', 'kg', 10, 18000, 15.0, 'Suhu ruang, kering'],
-  ['Buncis', 'Sayur', 'kg', 6, 16000, 4.0, 'Chiller'],
-  ['Wortel', 'Sayur/Umbi', 'kg', 9, 14000, 5.0, 'Chiller'],
-  ['Tomat', 'Sayur', 'kg', 6, 15000, 3.0, 'Suhu ruang'],
+  ['Ayam Fillet', 'Protein', 'kg', 30, 48000, 6.0, 'Freezer (beku)'],
+  ['Kentang', 'Sayur/Umbi', 'kg', 10, 26500, 2.0, 'Suhu ruang, kering'],
+  ['Buncis', 'Sayur', 'kg', 6, 14000, 1.5, 'Chiller'],
+  ['Wortel', 'Sayur/Umbi', 'kg', 9, 16000, 1.5, 'Chiller'],
+  ['Tomat', 'Sayur', 'kg', 6, 15000, 0.5, 'Suhu ruang'],
   ['Saus BPR', 'Saus', 'kg', 30, 45000, 3.0, 'Chiller'],
   ['Saus BBQ', 'Saus', 'kg', 30, 40000, 3.0, 'Chiller'],
   ['Bawang Putih', 'Bumbu', 'kg', 20, 35000, 2.0, 'Suhu ruang, kering'],
@@ -91,6 +90,7 @@ const RAW_DS_INGREDIENTS = [
   ['Madu', 'Pemanis', 'kg', 365, 100000, 0.5, 'Suhu ruang'],
   ['Jeruk Nipis', 'Buah', 'kg', 10, 18000, 2.0, 'Chiller'],
   ['Bubuk Milo', 'Minuman', 'kg', 90, 120000, 4.0, 'Suhu ruang, kering'],
+  ['Air Mineral Botol', 'Minuman', 'pcs', 365, 2500, 24.0, 'Suhu ruang'],
 ];
 
 const DS_INGREDIENTS = RAW_DS_INGREDIENTS.map(
@@ -107,93 +107,139 @@ const DS_INGREDIENTS = RAW_DS_INGREDIENTS.map(
   }),
 );
 
-function buildSingleSteakRecipes(sauceName) {
-  return [
-    { ingredientName: 'Ayam Fillet', qty_per_portion: '0.150' },
-    { ingredientName: 'Kentang', qty_per_portion: '0.100' },
-    { ingredientName: 'Buncis', qty_per_portion: '0.030' },
-    { ingredientName: 'Wortel', qty_per_portion: '0.025' },
-    { ingredientName: 'Tomat', qty_per_portion: '0.020' },
-    { ingredientName: sauceName, qty_per_portion: '0.010' },
-    { ingredientName: 'Bawang Putih', qty_per_portion: '0.005' },
-    { ingredientName: 'Garam', qty_per_portion: '0.002' },
-    { ingredientName: 'Lada Bubuk', qty_per_portion: '0.001' },
-    { ingredientName: 'Kaldu Bubuk', qty_per_portion: '0.002' },
-    { ingredientName: 'Kecap Manis', qty_per_portion: '0.005' },
-    { ingredientName: 'Minyak Goreng', qty_per_portion: '0.020' },
-    { ingredientName: 'Margarin', qty_per_portion: '0.010' },
-    { ingredientName: 'Bawang Bombay', qty_per_portion: '0.010' },
-  ];
-}
-
-function buildDoubleSteakRecipes(sauceName) {
-  return [
-    { ingredientName: 'Ayam Fillet', qty_per_portion: '0.300' },
-    { ingredientName: 'Kentang', qty_per_portion: '0.150' },
-    { ingredientName: 'Buncis', qty_per_portion: '0.040' },
-    { ingredientName: 'Wortel', qty_per_portion: '0.030' },
-    { ingredientName: 'Tomat', qty_per_portion: '0.025' },
-    { ingredientName: sauceName, qty_per_portion: '0.015' },
-    { ingredientName: 'Bawang Putih', qty_per_portion: '0.008' },
-    { ingredientName: 'Garam', qty_per_portion: '0.003' },
-    { ingredientName: 'Lada Bubuk', qty_per_portion: '0.002' },
-    { ingredientName: 'Kaldu Bubuk', qty_per_portion: '0.003' },
-    { ingredientName: 'Kecap Manis', qty_per_portion: '0.008' },
-    { ingredientName: 'Minyak Goreng', qty_per_portion: '0.030' },
-    { ingredientName: 'Margarin', qty_per_portion: '0.015' },
-    { ingredientName: 'Bawang Bombay', qty_per_portion: '0.015' },
-  ];
-}
-
-// Sumber resmi: data/processed/menu_resep.csv (16 menu, 134 baris resep)
+// Sumber: data/processed/menu_resep.csv (20 menu, 134 resep).
 const DS_MENUS = [
   {
     name: 'Chicken Steak Single BPR',
     category: 'Makanan',
-    price: '20000.00',
+    price: '18000.00',
     image_url: '/menu/chicken-single.webp',
     options: STEAK_CARB_OPTIONS,
-    recipes: buildSingleSteakRecipes('Saus BPR'),
+    recipes: [
+      { ingredientName: 'Ayam Fillet', qty_per_portion: '0.120' },
+      { ingredientName: 'Kentang', qty_per_portion: '0.035' },
+      { ingredientName: 'Buncis', qty_per_portion: '0.030' },
+      { ingredientName: 'Wortel', qty_per_portion: '0.030' },
+      { ingredientName: 'Saus BPR', qty_per_portion: '0.060' },
+      { ingredientName: 'Bawang Putih', qty_per_portion: '0.005' },
+      { ingredientName: 'Garam', qty_per_portion: '0.002' },
+      { ingredientName: 'Lada Bubuk', qty_per_portion: '0.001' },
+      { ingredientName: 'Kaldu Bubuk', qty_per_portion: '0.002' },
+      { ingredientName: 'Kecap Manis', qty_per_portion: '0.005' },
+      { ingredientName: 'Minyak Goreng', qty_per_portion: '0.020' },
+      { ingredientName: 'Margarin', qty_per_portion: '0.010' },
+      { ingredientName: 'Bawang Bombay', qty_per_portion: '0.010' },
+    ],
   },
   {
     name: 'Chicken Steak Single BBQ PDS',
     category: 'Makanan',
-    price: '20000.00',
+    price: '18000.00',
     image_url: '/menu/chicken-single.webp',
     options: STEAK_CARB_OPTIONS,
-    recipes: buildSingleSteakRecipes('Saus BBQ'),
+    recipes: [
+      { ingredientName: 'Ayam Fillet', qty_per_portion: '0.120' },
+      { ingredientName: 'Kentang', qty_per_portion: '0.035' },
+      { ingredientName: 'Buncis', qty_per_portion: '0.030' },
+      { ingredientName: 'Wortel', qty_per_portion: '0.030' },
+      { ingredientName: 'Saus BBQ', qty_per_portion: '0.060' },
+      { ingredientName: 'Bawang Putih', qty_per_portion: '0.005' },
+      { ingredientName: 'Garam', qty_per_portion: '0.002' },
+      { ingredientName: 'Lada Bubuk', qty_per_portion: '0.001' },
+      { ingredientName: 'Kaldu Bubuk', qty_per_portion: '0.002' },
+      { ingredientName: 'Kecap Manis', qty_per_portion: '0.005' },
+      { ingredientName: 'Minyak Goreng', qty_per_portion: '0.020' },
+      { ingredientName: 'Margarin', qty_per_portion: '0.010' },
+      { ingredientName: 'Bawang Bombay', qty_per_portion: '0.010' },
+    ],
   },
   {
     name: 'Chicken Steak Single BBQ',
     category: 'Makanan',
-    price: '20000.00',
+    price: '18000.00',
     image_url: '/menu/chicken-single.webp',
     options: STEAK_CARB_OPTIONS,
-    recipes: buildSingleSteakRecipes('Saus BBQ'),
+    recipes: [
+      { ingredientName: 'Ayam Fillet', qty_per_portion: '0.120' },
+      { ingredientName: 'Kentang', qty_per_portion: '0.035' },
+      { ingredientName: 'Buncis', qty_per_portion: '0.030' },
+      { ingredientName: 'Wortel', qty_per_portion: '0.030' },
+      { ingredientName: 'Saus BBQ', qty_per_portion: '0.060' },
+      { ingredientName: 'Bawang Putih', qty_per_portion: '0.005' },
+      { ingredientName: 'Garam', qty_per_portion: '0.002' },
+      { ingredientName: 'Lada Bubuk', qty_per_portion: '0.001' },
+      { ingredientName: 'Kaldu Bubuk', qty_per_portion: '0.002' },
+      { ingredientName: 'Kecap Manis', qty_per_portion: '0.005' },
+      { ingredientName: 'Minyak Goreng', qty_per_portion: '0.020' },
+      { ingredientName: 'Margarin', qty_per_portion: '0.010' },
+      { ingredientName: 'Bawang Bombay', qty_per_portion: '0.010' },
+    ],
   },
   {
     name: 'Chicken Steak Double BPR',
     category: 'Makanan',
-    price: '28000.00',
+    price: '25000.00',
     image_url: '/menu/chicken-double.webp',
     options: STEAK_CARB_OPTIONS,
-    recipes: buildDoubleSteakRecipes('Saus BPR'),
+    recipes: [
+      { ingredientName: 'Ayam Fillet', qty_per_portion: '0.240' },
+      { ingredientName: 'Kentang', qty_per_portion: '0.035' },
+      { ingredientName: 'Buncis', qty_per_portion: '0.030' },
+      { ingredientName: 'Wortel', qty_per_portion: '0.030' },
+      { ingredientName: 'Saus BPR', qty_per_portion: '0.090' },
+      { ingredientName: 'Bawang Putih', qty_per_portion: '0.008' },
+      { ingredientName: 'Garam', qty_per_portion: '0.003' },
+      { ingredientName: 'Lada Bubuk', qty_per_portion: '0.002' },
+      { ingredientName: 'Kaldu Bubuk', qty_per_portion: '0.003' },
+      { ingredientName: 'Kecap Manis', qty_per_portion: '0.008' },
+      { ingredientName: 'Minyak Goreng', qty_per_portion: '0.030' },
+      { ingredientName: 'Margarin', qty_per_portion: '0.015' },
+      { ingredientName: 'Bawang Bombay', qty_per_portion: '0.015' },
+    ],
   },
   {
     name: 'Chicken Steak Double BBQ PDS',
     category: 'Makanan',
-    price: '28000.00',
+    price: '25000.00',
     image_url: '/menu/chicken-double.webp',
     options: STEAK_CARB_OPTIONS,
-    recipes: buildDoubleSteakRecipes('Saus BBQ'),
+    recipes: [
+      { ingredientName: 'Ayam Fillet', qty_per_portion: '0.240' },
+      { ingredientName: 'Kentang', qty_per_portion: '0.035' },
+      { ingredientName: 'Buncis', qty_per_portion: '0.030' },
+      { ingredientName: 'Wortel', qty_per_portion: '0.030' },
+      { ingredientName: 'Saus BBQ', qty_per_portion: '0.090' },
+      { ingredientName: 'Bawang Putih', qty_per_portion: '0.008' },
+      { ingredientName: 'Garam', qty_per_portion: '0.003' },
+      { ingredientName: 'Lada Bubuk', qty_per_portion: '0.002' },
+      { ingredientName: 'Kaldu Bubuk', qty_per_portion: '0.003' },
+      { ingredientName: 'Kecap Manis', qty_per_portion: '0.008' },
+      { ingredientName: 'Minyak Goreng', qty_per_portion: '0.030' },
+      { ingredientName: 'Margarin', qty_per_portion: '0.015' },
+      { ingredientName: 'Bawang Bombay', qty_per_portion: '0.015' },
+    ],
   },
   {
     name: 'Chicken Steak Double BBQ',
     category: 'Makanan',
-    price: '28000.00',
+    price: '25000.00',
     image_url: '/menu/chicken-double.webp',
     options: STEAK_CARB_OPTIONS,
-    recipes: buildDoubleSteakRecipes('Saus BBQ'),
+    recipes: [
+      { ingredientName: 'Ayam Fillet', qty_per_portion: '0.240' },
+      { ingredientName: 'Kentang', qty_per_portion: '0.035' },
+      { ingredientName: 'Buncis', qty_per_portion: '0.030' },
+      { ingredientName: 'Wortel', qty_per_portion: '0.030' },
+      { ingredientName: 'Saus BBQ', qty_per_portion: '0.090' },
+      { ingredientName: 'Bawang Putih', qty_per_portion: '0.008' },
+      { ingredientName: 'Garam', qty_per_portion: '0.003' },
+      { ingredientName: 'Lada Bubuk', qty_per_portion: '0.002' },
+      { ingredientName: 'Kaldu Bubuk', qty_per_portion: '0.003' },
+      { ingredientName: 'Kecap Manis', qty_per_portion: '0.008' },
+      { ingredientName: 'Minyak Goreng', qty_per_portion: '0.030' },
+      { ingredientName: 'Margarin', qty_per_portion: '0.015' },
+      { ingredientName: 'Bawang Bombay', qty_per_portion: '0.015' },
+    ],
   },
   {
     name: 'Burger Lapak Spesial',
@@ -280,9 +326,9 @@ const DS_MENUS = [
     options: DRINK_ICE_OPTIONS,
     recipes: [
       { ingredientName: 'Teh Celup', qty_per_portion: '0.003' },
-      { ingredientName: 'Gula Pasir', qty_per_portion: '0.015' },
+      { ingredientName: 'Gula Pasir', qty_per_portion: '0.025' },
       { ingredientName: 'Air', qty_per_portion: '0.200' },
-      { ingredientName: 'Es Batu', qty_per_portion: '0.120' },
+      { ingredientName: 'Es Batu', qty_per_portion: '0.100' },
     ],
   },
   {
@@ -335,14 +381,56 @@ const DS_MENUS = [
       { ingredientName: 'Es Batu', qty_per_portion: '0.120' },
     ],
   },
+  {
+    name: 'Air Mineral',
+    category: 'Minuman',
+    price: '4000.00',
+    image_url: null,
+    options: null,
+    recipes: [
+      { ingredientName: 'Air Mineral Botol', qty_per_portion: '1.000' },
+    ],
+  },
+  {
+    name: 'Keju Leleh',
+    category: 'Tambahan',
+    price: '5000.00',
+    image_url: null,
+    options: null,
+    recipes: [
+      { ingredientName: 'Keju', qty_per_portion: '0.025' },
+    ],
+  },
+  {
+    name: 'Telur',
+    category: 'Tambahan',
+    price: '4000.00',
+    image_url: null,
+    options: null,
+    recipes: [
+      { ingredientName: 'Telur', qty_per_portion: '0.060' },
+      { ingredientName: 'Minyak Goreng', qty_per_portion: '0.015' },
+    ],
+  },
+  {
+    name: 'Saus Extra',
+    category: 'Tambahan',
+    price: '3000.00',
+    image_url: null,
+    options: null,
+    recipes: [
+      { ingredientName: 'Saus BPR', qty_per_portion: '0.020' },
+      { ingredientName: 'Saus BBQ', qty_per_portion: '0.020' },
+    ],
+  },
 ];
 
 // 5 bahan segar dipecah menjadi 2 batch FIFO (1 WARNING + 1 SAFE) agar pantau usia simpan realistis
 const WARNING_SPLIT_MAP = {
-  Kentang: { warnQty: 5.0, warnDaysAgo: 9 },
-  Buncis: { warnQty: 1.5, warnDaysAgo: 5 },
-  Wortel: { warnQty: 2.0, warnDaysAgo: 8 },
-  Tomat: { warnQty: 1.0, warnDaysAgo: 5 },
+  Kentang: { warnQty: 0.5, warnDaysAgo: 9 },
+  Buncis: { warnQty: 0.5, warnDaysAgo: 5 },
+  Wortel: { warnQty: 0.5, warnDaysAgo: 8 },
+  Tomat: { warnQty: 0.2, warnDaysAgo: 5 },
   Selada: { warnQty: 0.4, warnDaysAgo: 3 },
 };
 

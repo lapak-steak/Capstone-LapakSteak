@@ -1,6 +1,7 @@
 process.env.LOG_LEVEL = 'silent';
 process.env.JWT_ACCESS_SECRET = 'test-access-secret-minimum-32-characters-long-123456';
 process.env.JWT_REFRESH_SECRET = 'test-refresh-secret-minimum-32-characters-long-123456';
+process.env.AI_STOCK_INGREDIENT_MAP = '{"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1":"B02"}';
 
 const crypto = require('node:crypto');
 const { describe, it } = require('node:test');
@@ -11,6 +12,7 @@ const { createAuthenticate } = require('../src/middlewares/auth');
 const { createAiRateLimiter } = require('../src/middlewares/rateLimiter');
 const { signAccessToken } = require('../src/utils/jwt');
 const { createFastApiClient } = require('../src/services/ai/client/fastApiClient');
+const { resolvePrediction, validatePredictionResponse } = require('../src/services/ai/predictionResponse');
 const {
   formatQtyId,
   buildStatisticalPredictions,
@@ -23,6 +25,26 @@ const OWNER_ID = '11111111-1111-4111-8111-111111111111';
 const STAFF_ID = '22222222-2222-4222-8222-222222222222';
 const KENTANG_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1';
 const BUNCIS_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2';
+const stockMappingVersion = crypto.createHash('sha256')
+  .update(JSON.stringify([[KENTANG_ID, 'B02']])).digest('hex').slice(0, 12);
+
+const PREDICTION_DATE = '2026-12-07';
+const kentangRecommendation = {
+  ingredient_id: KENTANG_ID, base_unit: 'kg', predicted_usage: 5.5, recommended_buy_qty: 4.5,
+  prediction_source: 'ai_model',
+};
+const buncisRecommendation = {
+  ingredient_id: BUNCIS_ID, base_unit: 'kg', predicted_usage: 1, recommended_buy_qty: 1.5,
+  prediction_source: 'statistical_fallback', fallback_reason: 'ingredient_out_of_scope',
+};
+
+function predictionBody(recommendations, latencyMs = 10) {
+  return {
+    target_date: PREDICTION_DATE,
+    recommendations,
+    metadata: { model_name: 'fixture', model_version: '1', provider: 'local-ml', latency_ms: latencyMs },
+  };
+}
 
 function createFakeAiRepository({ nowFn, financeContextOverride = null }) {
   const history = [];
@@ -293,6 +315,9 @@ function createTestContext({
     advanceHours: (hours) => {
       currentTimeMs += hours * 60 * 60 * 1000;
     },
+    advanceSeconds: (seconds) => {
+      currentTimeMs += seconds * 1000;
+    },
     ownerToken: signAccessToken(users[0]).token,
     staffToken: signAccessToken(users[1]).token,
   };
@@ -357,6 +382,7 @@ describe('AI Statistical Fallback & Circuit Breaker Units (Phase H)', () => {
     let shouldFail = true;
     let fakeNow = 1_000_000;
     const seenHeaders = [];
+    const payload = { target_date: PREDICTION_DATE, ingredients: [] };
 
     const client = createFastApiClient({
       baseUrl: 'http://127.0.0.1:8000',
@@ -373,30 +399,90 @@ describe('AI Statistical Fallback & Circuit Breaker Units (Phase H)', () => {
         return {
           ok: true,
           status: 200,
-          text: async () => JSON.stringify({ target_date: '2026-12-07', recommendations: [] }),
+          text: async () => JSON.stringify(predictionBody([])),
         };
       },
     });
 
-    await client.predict({ payload: {}, requestId: 'req-12345678' });
-    await client.predict({ payload: {} });
-    await client.predict({ payload: {} });
+    await client.predict({ payload, requestId: 'req-12345678' });
+    await client.predict({ payload });
+    await client.predict({ payload });
     assert.equal(client.getCircuitState(), 'OPEN');
     assert.equal(fetchCalls, 3);
     assert.equal(seenHeaders[0]['X-Internal-Api-Key'], 'internal-secret-key-minimum-32-chars-ok');
     assert.equal(seenHeaders[0]['X-Request-Id'], 'req-12345678');
 
-    const fastFail = await client.predict({ payload: {} });
+    const fastFail = await client.predict({ payload });
     assert.equal(fastFail.ok, false);
     assert.equal(fastFail.reason, 'CIRCUIT_OPEN');
     assert.equal(fetchCalls, 3);
 
     fakeNow += 61_000;
     shouldFail = false;
-    const recovered = await client.predict({ payload: {} });
+    const recovered = await client.predict({ payload });
     assert.equal(recovered.ok, true);
     assert.equal(client.getCircuitState(), 'CLOSED');
     assert.equal(fetchCalls, 4);
+  });
+
+  it('counts unusable HTTP 200 predictions as breaker failures and recovers on a usable partial response', async () => {
+    let now = 1_000;
+    let body = { ...predictionBody([kentangRecommendation]), target_date: '2026-12-08' };
+    const payload = {
+      target_date: PREDICTION_DATE,
+      ingredients: [
+        { ...kentangRecommendation, name: 'Kentang Kupas', ds_code: 'B02', current_stock: 2 },
+        { ...buncisRecommendation, name: 'Buncis Segar', current_stock: 1 },
+      ],
+    };
+    const client = createFastApiClient({
+      baseUrl: 'http://localhost:8000',
+      failureThreshold: 2,
+      openDurationMs: 500,
+      nowFn: () => now,
+      fetchImpl: async () => Response.json(body),
+    });
+    assert.equal((await client.predict({ payload })).reason, 'invalid_upstream_prediction');
+    body = predictionBody([null]);
+    assert.equal((await client.predict({ payload })).reason, 'invalid_upstream_prediction');
+    assert.equal(client.getCircuitState('predict'), 'OPEN');
+    assert.equal(client.getCircuitState('xaiRecap'), 'CLOSED');
+    assert.equal((await client.predict({ payload })).reason, 'CIRCUIT_OPEN');
+
+    body = predictionBody([kentangRecommendation, null]);
+    now += 501;
+    const recovered = await client.predict({ payload });
+    assert.equal(recovered.ok, true);
+    assert.deepEqual([...recovered.prediction.byId.keys()], [KENTANG_ID]);
+    assert.equal(client.getCircuitState('predict'), 'CLOSED');
+  });
+
+  it('only reads history to calculate a local fallback for ingredients missing a usable prediction', () => {
+    const kentang = {
+      ingredient_id: KENTANG_ID, name: 'Kentang Kupas', base_unit: 'kg', ds_code: 'B02', current_stock: 2,
+      get daily_history() { throw new Error('ML history was used to compute a local fallback'); },
+    };
+    const buncis = {
+      ingredient_id: BUNCIS_ID, name: 'Buncis Segar', base_unit: 'kg', current_stock: 1,
+      min_stock_threshold: 2, daily_history: [],
+    };
+    const ingredients = [buncis, kentang];
+    const prediction = validatePredictionResponse(
+      predictionBody([kentangRecommendation]), { target_date: PREDICTION_DATE, ingredients }, '1',
+    );
+    const { source, retryUpstream, responseData } = resolvePrediction({
+      targetDate: PREDICTION_DATE, historyThrough: '2026-12-05', ingredients, upstream: { prediction },
+    });
+    assert.equal(source, 'ai_model');
+    assert.equal(retryUpstream, true);
+    assert.equal(responseData.metadata.ml_items, 1);
+    assert.equal(responseData.metadata.fallback_items, 1);
+    const [fallback, ml] = responseData.recommendations;
+    assert.equal(fallback.ingredient_id, BUNCIS_ID);
+    assert.equal(fallback.predicted_usage, '0.500');
+    assert.equal(fallback.fallback_reason, 'invalid_upstream_prediction');
+    assert.equal(ml.ingredient_id, KENTANG_ID);
+    assert.equal(ml.predicted_usage, '5.500');
   });
 
   it('AUD-03: fastApiClient isolates circuit breakers per capability and ignores 404/405 without tripping circuit', async () => {
@@ -589,6 +675,107 @@ describe('AI & Jobs Endpoints (Phase H)', () => {
     assert.equal(aiRepo.history.length, 2);
   });
 
+  it('falls back when a prediction upstream returns a malformed success response', async () => {
+    const ctx = createTestContext({
+      aiClient: createFastApiClient({
+        baseUrl: 'http://localhost:8000',
+        fetchImpl: async () => new Response(JSON.stringify({
+          target_date: '2026-12-07',
+          metadata: { model_name: 'fixture', model_version: '1', provider: 'local-ml', latency_ms: 10 },
+          recommendations: [null],
+        }), { status: 200 }),
+      }),
+    });
+    const response = await request(ctx.app)
+      .post('/api/v1/ai/predict')
+      .set('Authorization', `Bearer ${ctx.ownerToken}`)
+      .send({ target_date: '2026-12-07', force_refresh: true });
+    assert.equal(response.status, 200);
+    assert.equal(response.body.data.source, 'statistical_fallback');
+    assert.ok(response.body.data.recommendations.length > 0);
+    assert.ok(response.body.data.recommendations.every((item) =>
+      item.prediction_source === 'statistical_fallback' && item.fallback_reason === 'invalid_upstream_prediction'));
+  });
+
+  it('stores Express latency as a PostgreSQL integer even when upstream reports an oversized latency', async () => {
+    const upstreamLatency = 2_147_483_648;
+    const ctx = createTestContext({
+      aiClient: createFastApiClient({
+        baseUrl: 'http://localhost:8000',
+        fetchImpl: async () => Response.json(predictionBody([kentangRecommendation], upstreamLatency)),
+      }),
+    });
+    const res = await request(ctx.app)
+      .post('/api/v1/ai/predict')
+      .set('Authorization', `Bearer ${ctx.ownerToken}`)
+      .send({ ingredient_ids: [KENTANG_ID] });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.data.source, 'ai_model');
+    assert.equal(res.body.data.metadata.latency_ms, upstreamLatency);
+    const [saved] = ctx.aiRepo.history;
+    assert.equal(saved.response_data.metadata.latency_ms, upstreamLatency);
+    assert.ok(Number.isInteger(saved.latency_ms) && saved.latency_ms >= 0 && saved.latency_ms <= 2_147_483_647);
+  });
+
+  it('retries transient per-ingredient inference fallback and caches a recovered response with expected fallback', async () => {
+    let fetchCalls = 0;
+    const ctx = createTestContext({
+      aiClient: createFastApiClient({
+        baseUrl: 'http://localhost:8000',
+        fetchImpl: async () => {
+          fetchCalls += 1;
+          const kentang = fetchCalls === 1
+            ? { ...kentangRecommendation, prediction_source: 'statistical_fallback', fallback_reason: 'invalid_prediction' }
+            : kentangRecommendation;
+          return Response.json(predictionBody([kentang, buncisRecommendation]));
+        },
+      }),
+    });
+    const predict = () => request(ctx.app).post('/api/v1/ai/predict')
+      .set('Authorization', `Bearer ${ctx.ownerToken}`).send({});
+
+    const failed = await predict();
+    assert.equal(failed.status, 200);
+    assert.equal(failed.body.data.recommendations[0].fallback_reason, 'invalid_prediction');
+    assert.equal(ctx.aiRepo.history[0].status, 'succeeded');
+    assert.equal(ctx.aiRepo.history[0].is_valid, false);
+    assert.equal(ctx.aiRepo.history[0].input_payload.retry_upstream, true);
+
+    const recovered = await predict();
+    assert.equal(recovered.status, 200);
+    assert.equal(recovered.body.data.source, 'ai_model');
+    assert.equal(recovered.body.data.recommendations[1].fallback_reason, 'ingredient_out_of_scope');
+    assert.equal(ctx.aiRepo.history[1].is_valid, true);
+    const cached = await predict();
+    assert.equal(cached.body.data.cached, true);
+    assert.equal(cached.body.data.history_id, recovered.body.data.history_id);
+    assert.equal(fetchCalls, 2);
+  });
+
+  it('keeps valid ML items when other entries are malformed, unknown, or duplicated', async () => {
+    const client = createFastApiClient({
+      baseUrl: 'http://localhost:8000',
+      fetchImpl: async () => Response.json(predictionBody([
+        buncisRecommendation, null, kentangRecommendation,
+        { ...buncisRecommendation, ingredient_id: 'unknown' },
+        { ...buncisRecommendation, recommended_buy_qty: 18 },
+        buncisRecommendation,
+      ])),
+    });
+    const ctx = createTestContext({ aiClient: client });
+    const res = await request(ctx.app).post('/api/v1/ai/predict')
+      .set('Authorization', `Bearer ${ctx.ownerToken}`).send({});
+    assert.equal(res.status, 200);
+    assert.equal(res.body.data.source, 'ai_model');
+    assert.equal(res.body.data.metadata.ml_items, 1);
+    const [kentang, buncis] = res.body.data.recommendations;
+    assert.equal(kentang.predicted_usage, '5.500');
+    assert.equal(buncis.prediction_source, 'statistical_fallback');
+    assert.equal(buncis.fallback_reason, 'invalid_upstream_prediction');
+    assert.equal(ctx.aiRepo.history[0].is_valid, false);
+    assert.equal(client.getCircuitState('predict'), 'CLOSED');
+  });
+
   it('AI-01 & AI-02: integrates upstream ai_model, blocks hallucinated XAI ingredients, and returns 404 for unknown ingredient_id', async () => {
     const mockClient = createFastApiClient({
       baseUrl: 'http://127.0.0.1:8000',
@@ -608,6 +795,7 @@ describe('AI & Jobs Endpoints (Phase H)', () => {
                     base_unit: 'kg',
                     predicted_usage: 5.5,
                     recommended_buy_qty: 4.5,
+                    prediction_source: 'ai_model',
                     confidence: 0.9,
                     reasoning: 'Prediksi model ML.',
                   },
@@ -982,7 +1170,11 @@ describe('AI & Jobs Endpoints (Phase H)', () => {
     await ctx.aiRepo.saveHistoryRecord({
       userId: OWNER_ID,
       requestType: 'prediction',
-      inputPayload: { cache_key: 'pred:2026-12-07:all', scope: 'all', target_date: '2026-12-07' },
+      inputPayload: {
+        cache_key: `pred:2026-12-07:2026-12-05:stock-v1:${stockMappingVersion}:all`,
+        scope: 'all',
+        target_date: '2026-12-07',
+      },
       responseData: {
         target_date: '2026-12-07',
         recommendations: [
@@ -1083,5 +1275,227 @@ describe('AI & Jobs Endpoints (Phase H)', () => {
     assert.equal(afterMidnight.statusCode, 200);
     assert.equal(afterMidnight.body.data.cached, false);
     assert.equal(afterMidnight.body.data.target_date, '2026-12-08');
+  });
+  it('INT-01 (UAT-DATA-08): xai-recap reuses stale prediction snapshot (same prediction_history_id) and force_refresh refreshes prediction once without duplicate ML call', async () => {
+    let predictCalls = 0;
+    let currentBuyQty = 4.5;
+    const mockClient = createFastApiClient({
+      baseUrl: 'http://127.0.0.1:8000',
+      apiKey: 'internal-secret-key-minimum-32-chars-ok',
+      fetchImpl: async (url) => {
+        if (url.endsWith('/internal/v1/predict')) {
+          predictCalls += 1;
+          return {
+            ok: true,
+            status: 200,
+            text: async () =>
+              JSON.stringify({
+                target_date: '2026-12-07',
+                recommendations: [
+                  {
+                    ingredient_id: KENTANG_ID,
+                    ingredient_name: 'Kentang Kupas',
+                    base_unit: 'kg',
+                    predicted_usage: 5.5,
+                    recommended_buy_qty: currentBuyQty,
+                    confidence: 0.9,
+                    prediction_source: 'ai_model',
+                    fallback_reason: null,
+                    reasoning: 'Prediksi model ML.',
+                  },
+                  {
+                    ingredient_id: BUNCIS_ID,
+                    ingredient_name: 'Buncis Segar',
+                    base_unit: 'kg',
+                    predicted_usage: 2,
+                    recommended_buy_qty: 0,
+                    confidence: null,
+                    prediction_source: 'statistical_fallback',
+                    fallback_reason: 'unmodeled_ingredient',
+                    reasoning: 'Estimasi statistik.',
+                  },
+                ],
+                metadata: {
+                  model_name: 'forest-3',
+                  provider: 'local-ml',
+                  model_version: 'stock-wita-h-minus-2-v1-forest-3-44d419cfc7',
+                  latency_ms: 85,
+                },
+              }),
+          };
+        }
+        return { ok: false, status: 503, text: async () => '' };
+      },
+    });
+
+    const { app, aiRepo, ownerToken } = createTestContext({ aiClient: mockClient });
+    const baseGetPredCtx = aiRepo.getPredictionIngredientsContext;
+    aiRepo.getPredictionIngredientsContext = async (args) =>
+      (await baseGetPredCtx(args)).map((item) => ({
+        ...item,
+        ds_code: item.ingredient_id === KENTANG_ID ? 'B02' : null,
+        default_unit_cost: item.ingredient_id === KENTANG_ID ? 18000 : 16000,
+      }));
+
+    // 1. Initial prediction (ML returns 4.5 kg Kentang = Rp81.000)
+    const initialPred = await request(app)
+      .get('/api/v1/ai/predict/latest')
+      .set('Authorization', `Bearer ${ownerToken}`);
+    assert.equal(initialPred.statusCode, 200);
+    assert.equal(predictCalls, 1);
+    const firstPredId = initialPred.body.data.history_id;
+
+    // 2. Simulate stock mutation invalidating prediction cache (is_valid = false)
+    for (const row of aiRepo.history) {
+      row.is_valid = false;
+    }
+
+    // 3. GET /predict/latest serves stale snapshot (is_stale=true), zero extra ML call
+    const stalePred = await request(app)
+      .get('/api/v1/ai/predict/latest')
+      .set('Authorization', `Bearer ${ownerToken}`);
+    assert.equal(stalePred.statusCode, 200);
+    assert.equal(stalePred.body.data.history_id, firstPredId);
+    assert.equal(stalePred.body.data.is_stale, true);
+    assert.equal(predictCalls, 1);
+
+    // 4. POST /xai-recap (force_refresh=false) MUST reuse the exact same stale ML snapshot (4.5 kg / Rp81.000),
+    //    NOT silently switch to fresh statistical fallback!
+    const staleRecap = await request(app)
+      .post('/api/v1/ai/xai-recap')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ target_date: '2026-12-07', force_refresh: false });
+    assert.equal(staleRecap.statusCode, 200);
+    assert.equal(staleRecap.body.data.prediction_history_id, firstPredId);
+    assert.equal(staleRecap.body.data.is_stale, true);
+    assert.equal(staleRecap.body.data.shopping_bullets.length, 1);
+    assert.equal(staleRecap.body.data.shopping_bullets[0].recommended_buy_qty, 4.5);
+    assert.equal(staleRecap.body.data.budget_overview.total_estimated_budget, 81000);
+    assert.equal(predictCalls, 1);
+
+    // 5. Clicking Perbarui (force_refresh=true) refreshes stale prediction ONCE (3.0 kg / Rp54.000)
+    currentBuyQty = 3.0;
+    const refreshedRecap = await request(app)
+      .post('/api/v1/ai/xai-recap')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ target_date: '2026-12-07', force_refresh: true });
+    assert.equal(refreshedRecap.statusCode, 200);
+    assert.equal(predictCalls, 2);
+    assert.equal(refreshedRecap.body.data.is_stale, false);
+    assert.notEqual(refreshedRecap.body.data.prediction_history_id, firstPredId);
+    assert.equal(refreshedRecap.body.data.shopping_bullets[0].recommended_buy_qty, 3);
+    assert.equal(refreshedRecap.body.data.budget_overview.total_estimated_budget, 54000);
+
+    // 6. Subsequent GET /predict/latest returns the exact same fresh snapshot with ZERO extra ML call
+    const syncedPred = await request(app)
+      .get('/api/v1/ai/predict/latest')
+      .set('Authorization', `Bearer ${ownerToken}`);
+    assert.equal(syncedPred.statusCode, 200);
+    assert.equal(syncedPred.body.data.history_id, refreshedRecap.body.data.prediction_history_id);
+    assert.equal(syncedPred.body.data.is_stale, false);
+    assert.equal(syncedPred.body.data.recommendations[0].recommended_buy_qty, '3.000');
+    assert.equal(predictCalls, 2);
+  });
+
+  it('INT-04 (UAT-BUG-07): enforces 60s server-side cooldown on consecutive force_refresh with 429 + Retry-After and recovers after 61s', async () => {
+    const { app, advanceSeconds, ownerToken } = createTestContext();
+
+    // First force_refresh succeeds
+    const r1 = await request(app)
+      .post('/api/v1/ai/xai-recap')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ target_date: '2026-12-07', force_refresh: true });
+    assert.equal(r1.statusCode, 200);
+
+    // Second force_refresh 15s later is blocked with 429 + Retry-After (~45s)
+    advanceSeconds(15);
+    const r2 = await request(app)
+      .post('/api/v1/ai/xai-recap')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ target_date: '2026-12-07', force_refresh: true });
+    assert.equal(r2.statusCode, 429);
+    assert.equal(r2.body.code, 'TOO_MANY_REQUESTS');
+    assert.equal(Number(r2.headers['retry-after']), 45);
+    assert.match(r2.body.message, /tunggu 45 detik/i);
+
+    // Same cooldown behavior on xai/finance
+    const f1 = await request(app)
+      .post('/api/v1/ai/xai/finance')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ target_date: '2026-12-06', force_refresh: true });
+    assert.equal(f1.statusCode, 200);
+    const f2 = await request(app)
+      .post('/api/v1/ai/xai/finance')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ target_date: '2026-12-06', force_refresh: true });
+    assert.equal(f2.statusCode, 429);
+    assert.equal(Number(f2.headers['retry-after']), 60);
+
+    // After 61s total, force_refresh works again
+    advanceSeconds(61);
+    const r3 = await request(app)
+      .post('/api/v1/ai/xai-recap')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ target_date: '2026-12-07', force_refresh: true });
+    assert.equal(r3.statusCode, 200);
+  });
+
+  it('INT-07 (UAT-UI-09): statistical fallback renders Indonesian dates (19 Desember 2026) without raw ISO dates, (wasted), or "fallback statistik"', () => {
+    const pred = buildStatisticalPredictions({
+      targetDate: '2026-12-19',
+      ingredients: [
+        {
+          ingredient_id: KENTANG_ID,
+          name: 'Kentang Kupas',
+          base_unit: 'kg',
+          shelf_life_days: 7,
+          min_stock_threshold: 3,
+          current_stock: 1,
+          expiring_soon_qty: 0,
+          daily_history: [{ date: '2026-12-12', used_qty: 2, wasted_qty: 0, in_qty: 5 }],
+        },
+      ],
+    });
+    assert.match(pred.recommendations[0].reasoning, /estimasi statistik/i);
+    assert.doesNotMatch(pred.recommendations[0].reasoning, /fallback statistik/i);
+
+    const recap = buildStatisticalXaiRecap({
+      targetDate: '2026-12-19',
+      context: {
+        low_stock_ingredients: [],
+        expiring_batches: [
+          {
+            ingredient_id: BUNCIS_ID,
+            ingredient_name: 'Buncis Segar',
+            remaining_qty: 0.5,
+            base_unit: 'kg',
+            remaining_days: 0,
+            expiry_status: 'EXPIRED',
+          },
+        ],
+        recent_waste_7d: [],
+        predictions: [
+          {
+            ingredient_id: KENTANG_ID,
+            ingredient_name: 'Kentang Kupas',
+            base_unit: 'kg',
+            current_stock: 1,
+            predicted_usage: 2,
+            recommended_buy_qty: 2,
+            unit_cost: 18000,
+            estimated_subtotal: 36000,
+            price_available: true,
+            trend_pct: 5,
+          },
+        ],
+      },
+    });
+    assert.match(recap.executive_summary, /19 Desember 2026/);
+    assert.doesNotMatch(recap.executive_summary, /2026-12-19/);
+    assert.match(recap.explanations[0].narrative, /19 Desember 2026/);
+    assert.doesNotMatch(recap.explanations[0].narrative, /2026-12-19/);
+    assert.match(recap.explanations[0].factors[0].detail, /19 Desember 2026/);
+    assert.match(recap.priority_actions[0].detail, /bahan rusak\./);
+    assert.doesNotMatch(recap.priority_actions[0].detail, /\(wasted\)/i);
   });
 });

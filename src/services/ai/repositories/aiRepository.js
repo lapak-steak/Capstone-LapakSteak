@@ -107,13 +107,15 @@ function formatHistoryRow(row) {
   };
 }
 
-async function getPredictionIngredientsContext({ targetDate, ingredientIds = null }) {
+async function getPredictionIngredientsContext({
+  targetDate, ingredientIds = null, historyThrough = addCalendarDays(targetDate, -2),
+}) {
   const pool = requirePool();
   const hasFilter = Array.isArray(ingredientIds) && ingredientIds.length > 0;
-  const historyStartDate = addCalendarDays(targetDate, -56);
+  const historyStartDate = addCalendarDays(historyThrough, -55);
   const historyStartIso = witaStartOfDayIso(historyStartDate);
-  const historyEndExclusiveIso = witaStartOfDayIso(targetDate);
-  const expiringCutoffIso = witaEndExclusiveIso(addCalendarDays(targetDate, 1));
+  const historyEndExclusiveIso = witaEndExclusiveIso(historyThrough);
+  const expiringCutoffIso = witaStartOfDayIso(targetDate);
 
   const ingParams = hasFilter ? [expiringCutoffIso, ingredientIds] : [expiringCutoffIso];
   const ingFilterSql = hasFilter ? 'AND i.id = ANY($2::uuid[])' : '';
@@ -164,7 +166,7 @@ async function getPredictionIngredientsContext({ targetDate, ingredientIds = nul
          COALESCE(SUM(CASE WHEN m.type = 'in' THEN m.qty ELSE 0 END), 0) AS in_qty
        FROM stock_mutations m
        WHERE m.created_at >= $2::timestamptz
-         AND m.created_at < $3::timestamptz
+         AND m.created_at < LEAST($3::timestamptz, NOW())
          ${histFilterSql}
        GROUP BY m.ingredient_id, (m.created_at AT TIME ZONE $1)::date
        ORDER BY date ASC`,
@@ -370,9 +372,10 @@ async function findLatestSucceeded({ requestType, scope = 'all' }) {
   return rows[0] ? formatHistoryRow(rows[0]) : null;
 }
 
-async function findPredictionCacheForDate({ targetDate, includeStale = true }) {
+async function findPredictionCacheForDate({ targetDate, cacheKey = null, includeStale = true }) {
   const pool = requirePool();
   const validClause = includeStale ? '' : 'AND is_valid = true';
+  const lookupKey = cacheKey || `pred:${targetDate}:all`;
   const { rows } = await pool.query(
     `SELECT *
      FROM ai_recommendations_history
@@ -388,7 +391,7 @@ async function findPredictionCacheForDate({ targetDate, includeStale = true }) {
        )
      ORDER BY created_at DESC
      LIMIT 1`,
-    [`pred:${targetDate}:all`, targetDate],
+    [lookupKey, targetDate],
   );
 
   return rows[0] ? formatHistoryRow(rows[0]) : null;
@@ -396,6 +399,7 @@ async function findPredictionCacheForDate({ targetDate, includeStale = true }) {
 
 function enrichMlPredictionSnapshot({
   targetDate,
+  historyThrough = null,
   ingredientId = null,
   opContext = null,
   predIngredients = [],
@@ -419,6 +423,7 @@ function enrichMlPredictionSnapshot({
 
   const baseline = buildStatisticalPredictions({
     targetDate,
+    historyThrough,
     ingredients: predIngredients,
   });
   const ingById = new Map(predIngredients.map((item) => [item.ingredient_id, item]));
@@ -538,6 +543,8 @@ async function buildMlPredictionSnapshot(argOrTargetDate) {
       : argOrTargetDate || {};
   const {
     targetDate,
+    historyThrough = null,
+    cacheKey = null,
     currentDateWita = getWitaDateString(),
     ingredientId = null,
     includeStale = true,
@@ -550,13 +557,15 @@ async function buildMlPredictionSnapshot(argOrTargetDate) {
     getXaiOperationalContext({ currentDateWita, ingredientId }),
     getPredictionIngredientsContext({
       targetDate,
+      historyThrough,
       ingredientIds: ingredientId ? [ingredientId] : null,
     }),
-    findPredictionCacheForDate({ targetDate, includeStale }),
+    findPredictionCacheForDate({ targetDate, cacheKey, includeStale }),
   ]);
 
   return enrichMlPredictionSnapshot({
     targetDate,
+    historyThrough,
     ingredientId,
     opContext,
     predIngredients,
