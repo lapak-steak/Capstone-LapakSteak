@@ -293,6 +293,9 @@ function createTestContext({
     advanceHours: (hours) => {
       currentTimeMs += hours * 60 * 60 * 1000;
     },
+    advanceSeconds: (seconds) => {
+      currentTimeMs += seconds * 1000;
+    },
     ownerToken: signAccessToken(users[0]).token,
     staffToken: signAccessToken(users[1]).token,
   };
@@ -1083,5 +1086,213 @@ describe('AI & Jobs Endpoints (Phase H)', () => {
     assert.equal(afterMidnight.statusCode, 200);
     assert.equal(afterMidnight.body.data.cached, false);
     assert.equal(afterMidnight.body.data.target_date, '2026-12-08');
+  });
+
+  it('INT-01 (UAT-DATA-08): xai-recap reuses stale prediction snapshot (same prediction_history_id) and force_refresh refreshes prediction once without duplicate ML call', async () => {
+    let predictCalls = 0;
+    let currentBuyQty = 4.5;
+    const mockClient = createFastApiClient({
+      baseUrl: 'http://127.0.0.1:8000',
+      apiKey: 'internal-secret-key-minimum-32-chars-ok',
+      fetchImpl: async (url) => {
+        if (url.endsWith('/internal/v1/predict')) {
+          predictCalls += 1;
+          return {
+            ok: true,
+            status: 200,
+            text: async () =>
+              JSON.stringify({
+                target_date: '2026-12-07',
+                recommendations: [
+                  {
+                    ingredient_id: KENTANG_ID,
+                    ingredient_name: 'Kentang Kupas',
+                    base_unit: 'kg',
+                    predicted_usage: 5.5,
+                    recommended_buy_qty: currentBuyQty,
+                    confidence: 0.9,
+                    reasoning: 'Prediksi model ML.',
+                  },
+                ],
+                metadata: {
+                  model_name: 'forest-3',
+                  provider: 'local-ml',
+                  model_version: '1.0.0',
+                  latency_ms: 85,
+                },
+              }),
+          };
+        }
+        return { ok: false, status: 503, text: async () => '' };
+      },
+    });
+
+    const { app, aiRepo, ownerToken } = createTestContext({ aiClient: mockClient });
+    const baseGetPredCtx = aiRepo.getPredictionIngredientsContext;
+    aiRepo.getPredictionIngredientsContext = async (args) =>
+      (await baseGetPredCtx(args)).map((item) => ({
+        ...item,
+        default_unit_cost: item.ingredient_id === KENTANG_ID ? 18000 : 16000,
+      }));
+
+    // 1. Initial prediction (ML returns 4.5 kg Kentang = Rp81.000)
+    const initialPred = await request(app)
+      .get('/api/v1/ai/predict/latest')
+      .set('Authorization', `Bearer ${ownerToken}`);
+    assert.equal(initialPred.statusCode, 200);
+    assert.equal(predictCalls, 1);
+    const firstPredId = initialPred.body.data.history_id;
+
+    // 2. Simulate stock mutation invalidating prediction cache (is_valid = false)
+    for (const row of aiRepo.history) {
+      row.is_valid = false;
+    }
+
+    // 3. GET /predict/latest serves stale snapshot (is_stale=true), zero extra ML call
+    const stalePred = await request(app)
+      .get('/api/v1/ai/predict/latest')
+      .set('Authorization', `Bearer ${ownerToken}`);
+    assert.equal(stalePred.statusCode, 200);
+    assert.equal(stalePred.body.data.history_id, firstPredId);
+    assert.equal(stalePred.body.data.is_stale, true);
+    assert.equal(predictCalls, 1);
+
+    // 4. POST /xai-recap (force_refresh=false) MUST reuse the exact same stale ML snapshot (4.5 kg / Rp81.000),
+    //    NOT silently switch to fresh statistical fallback!
+    const staleRecap = await request(app)
+      .post('/api/v1/ai/xai-recap')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ target_date: '2026-12-07', force_refresh: false });
+    assert.equal(staleRecap.statusCode, 200);
+    assert.equal(staleRecap.body.data.prediction_history_id, firstPredId);
+    assert.equal(staleRecap.body.data.is_stale, true);
+    assert.equal(staleRecap.body.data.shopping_bullets.length, 1);
+    assert.equal(staleRecap.body.data.shopping_bullets[0].recommended_buy_qty, 4.5);
+    assert.equal(staleRecap.body.data.budget_overview.total_estimated_budget, 81000);
+    assert.equal(predictCalls, 1);
+
+    // 5. Clicking Perbarui (force_refresh=true) refreshes stale prediction ONCE (3.0 kg / Rp54.000)
+    currentBuyQty = 3.0;
+    const refreshedRecap = await request(app)
+      .post('/api/v1/ai/xai-recap')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ target_date: '2026-12-07', force_refresh: true });
+    assert.equal(refreshedRecap.statusCode, 200);
+    assert.equal(predictCalls, 2);
+    assert.equal(refreshedRecap.body.data.is_stale, false);
+    assert.notEqual(refreshedRecap.body.data.prediction_history_id, firstPredId);
+    assert.equal(refreshedRecap.body.data.shopping_bullets[0].recommended_buy_qty, 3);
+    assert.equal(refreshedRecap.body.data.budget_overview.total_estimated_budget, 54000);
+
+    // 6. Subsequent GET /predict/latest returns the exact same fresh snapshot with ZERO extra ML call
+    const syncedPred = await request(app)
+      .get('/api/v1/ai/predict/latest')
+      .set('Authorization', `Bearer ${ownerToken}`);
+    assert.equal(syncedPred.statusCode, 200);
+    assert.equal(syncedPred.body.data.history_id, refreshedRecap.body.data.prediction_history_id);
+    assert.equal(syncedPred.body.data.is_stale, false);
+    assert.equal(syncedPred.body.data.recommendations[0].recommended_buy_qty, '3.000');
+    assert.equal(predictCalls, 2);
+  });
+
+  it('INT-04 (UAT-BUG-07): enforces 60s server-side cooldown on consecutive force_refresh with 429 + Retry-After and recovers after 61s', async () => {
+    const { app, advanceSeconds, ownerToken } = createTestContext();
+
+    // First force_refresh succeeds
+    const r1 = await request(app)
+      .post('/api/v1/ai/xai-recap')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ target_date: '2026-12-07', force_refresh: true });
+    assert.equal(r1.statusCode, 200);
+
+    // Second force_refresh 15s later is blocked with 429 + Retry-After (~45s)
+    advanceSeconds(15);
+    const r2 = await request(app)
+      .post('/api/v1/ai/xai-recap')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ target_date: '2026-12-07', force_refresh: true });
+    assert.equal(r2.statusCode, 429);
+    assert.equal(r2.body.code, 'TOO_MANY_REQUESTS');
+    assert.equal(Number(r2.headers['retry-after']), 45);
+    assert.match(r2.body.message, /tunggu 45 detik/i);
+
+    // Same cooldown behavior on xai/finance
+    const f1 = await request(app)
+      .post('/api/v1/ai/xai/finance')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ target_date: '2026-12-06', force_refresh: true });
+    assert.equal(f1.statusCode, 200);
+    const f2 = await request(app)
+      .post('/api/v1/ai/xai/finance')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ target_date: '2026-12-06', force_refresh: true });
+    assert.equal(f2.statusCode, 429);
+    assert.equal(Number(f2.headers['retry-after']), 60);
+
+    // After 61s total, force_refresh works again
+    advanceSeconds(61);
+    const r3 = await request(app)
+      .post('/api/v1/ai/xai-recap')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ target_date: '2026-12-07', force_refresh: true });
+    assert.equal(r3.statusCode, 200);
+  });
+
+  it('INT-07 (UAT-UI-09): statistical fallback renders Indonesian dates (19 Desember 2026) without raw ISO dates, (wasted), or "fallback statistik"', () => {
+    const pred = buildStatisticalPredictions({
+      targetDate: '2026-12-19',
+      ingredients: [
+        {
+          ingredient_id: KENTANG_ID,
+          name: 'Kentang Kupas',
+          base_unit: 'kg',
+          shelf_life_days: 7,
+          min_stock_threshold: 3,
+          current_stock: 1,
+          expiring_soon_qty: 0,
+          daily_history: [{ date: '2026-12-12', used_qty: 2, wasted_qty: 0, in_qty: 5 }],
+        },
+      ],
+    });
+    assert.match(pred.recommendations[0].reasoning, /estimasi statistik/i);
+    assert.doesNotMatch(pred.recommendations[0].reasoning, /fallback statistik/i);
+
+    const recap = buildStatisticalXaiRecap({
+      targetDate: '2026-12-19',
+      context: {
+        low_stock_ingredients: [],
+        expiring_batches: [
+          {
+            ingredient_id: BUNCIS_ID,
+            ingredient_name: 'Buncis Segar',
+            remaining_qty: 0.5,
+            base_unit: 'kg',
+            remaining_days: 0,
+            expiry_status: 'EXPIRED',
+          },
+        ],
+        recent_waste_7d: [],
+        predictions: [
+          {
+            ingredient_id: KENTANG_ID,
+            ingredient_name: 'Kentang Kupas',
+            base_unit: 'kg',
+            current_stock: 1,
+            predicted_usage: 2,
+            recommended_buy_qty: 2,
+            unit_cost: 18000,
+            estimated_subtotal: 36000,
+            price_available: true,
+            trend_pct: 5,
+          },
+        ],
+      },
+    });
+    assert.match(recap.executive_summary, /19 Desember 2026/);
+    assert.doesNotMatch(recap.executive_summary, /2026-12-19/);
+    assert.match(recap.explanations[0].narrative, /19 Desember 2026/);
+    assert.doesNotMatch(recap.explanations[0].narrative, /2026-12-19/);
+    assert.match(recap.explanations[0].factors[0].detail, /19 Desember 2026/);
+    assert.doesNotMatch(recap.priority_actions[0].detail, /\(wasted\)/i);
   });
 });

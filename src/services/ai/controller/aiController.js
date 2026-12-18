@@ -109,14 +109,27 @@ function formatPredictionResponse(row, { cached, isStale, intervalDays }) {
   };
 }
 
-function formatXaiResponse(row, { cached }) {
+function formatXaiResponse(row, { cached, isStale = null, predictionHistoryId = null }) {
   const data = row.response_data || {};
   const generatedAt = row.completed_at || row.created_at;
+  const resolvedPredictionHistoryId =
+    predictionHistoryId ??
+    data.prediction_history_id ??
+    row.input_payload?.prediction_history_id ??
+    null;
+  const resolvedIsStale =
+    isStale !== null
+      ? Boolean(isStale)
+      : data.is_stale !== undefined
+        ? Boolean(data.is_stale)
+        : !row.is_valid;
 
   return {
     history_id: row.id,
+    prediction_history_id: resolvedPredictionHistoryId,
     source: row.source,
     cached,
+    is_stale: resolvedIsStale,
     generated_at: generatedAt,
     last_refreshed_at: generatedAt,
     target_date: data.target_date || row.input_payload?.target_date || null,
@@ -241,11 +254,104 @@ function createAiController({
   aiClient = defaultFastApiClient,
   scheduleDays = env.aiPredictScheduleDays || 1,
   cooldownMinutes = env.aiPredictCooldownMinutes,
+  xaiCooldownSeconds = 60,
   nowFn = () => new Date(),
   scheduleOcrTask = (fn) => setImmediate(fn),
 } = {}) {
   const inFlightPredictions = new Map();
   const inFlightFinance = new Map();
+  const lastForceRefreshAt = new Map();
+
+  function assertXaiForceRefreshAllowed(req, res, scopeKey, label) {
+    if (!(xaiCooldownSeconds > 0)) {
+      return;
+    }
+    const cooldownMs = xaiCooldownSeconds * 1000;
+    const key = `${req.user?.id || 'anon'}:${scopeKey}`;
+    const prevMs = lastForceRefreshAt.get(key);
+    if (prevMs === undefined) {
+      return;
+    }
+    const elapsedMs = nowFn().getTime() - prevMs;
+    if (elapsedMs < cooldownMs) {
+      const retryAfter = Math.max(1, Math.ceil((cooldownMs - elapsedMs) / 1000));
+      res.setHeader('Retry-After', String(retryAfter));
+      throw new TooManyRequestsError(
+        `${label} baru saja diperbarui. Silakan tunggu ${retryAfter} detik sebelum memperbarui lagi.`,
+      );
+    }
+  }
+
+  function recordXaiForceRefresh(req, scopeKey) {
+    if (!(xaiCooldownSeconds > 0)) {
+      return;
+    }
+    const nowMs = nowFn().getTime();
+    const key = `${req.user?.id || 'anon'}:${scopeKey}`;
+    lastForceRefreshAt.set(key, nowMs);
+    if (lastForceRefreshAt.size > 500) {
+      const cutoff = nowMs - xaiCooldownSeconds * 1000;
+      for (const [entryKey, ts] of lastForceRefreshAt.entries()) {
+        if (ts < cutoff) {
+          lastForceRefreshAt.delete(entryKey);
+        }
+      }
+    }
+  }
+
+  async function resolvePredictionForRecap({
+    userId,
+    targetDate,
+    predictionCacheKey,
+    forceRefresh,
+    requestId,
+  }) {
+    let predictionRow = await repository.findValidCache({
+      requestType: 'prediction',
+      cacheKey: predictionCacheKey,
+    });
+
+    if (!predictionRow) {
+      const latest = await repository.findLatestSucceeded({
+        requestType: 'prediction',
+        scope: 'all',
+      });
+      if (latest) {
+        const latestTargetDate =
+          latest.response_data?.target_date || latest.input_payload?.target_date || null;
+        const latestCacheKey = latest.input_payload?.cache_key || null;
+        if (
+          latestTargetDate === targetDate &&
+          (!latestCacheKey || latestCacheKey === predictionCacheKey)
+        ) {
+          predictionRow = latest;
+        }
+      }
+    }
+
+    if (forceRefresh) {
+      if (!predictionRow || !predictionRow.is_valid) {
+        predictionRow = await executePrediction({
+          userId,
+          targetDate,
+          ingredientIds: null,
+          requestId,
+        });
+      }
+    } else if (!predictionRow) {
+      predictionRow = await executePrediction({
+        userId,
+        targetDate,
+        ingredientIds: null,
+        requestId,
+      });
+    }
+
+    return {
+      predictionRow,
+      isStale: predictionRow ? !predictionRow.is_valid : false,
+    };
+  }
 
   async function processOcrJobInBackground({
     jobId,
@@ -541,20 +647,12 @@ function createAiController({
       force_refresh: forceRefresh = false,
     } = req.body || {};
     const targetDate = requestedDate || addCalendarDays(todayWita, 1);
+    const predictionCacheKey = `pred:${targetDate}:all`;
     const cacheKey = `xai:${targetDate}:${ingredientId || 'all'}`;
+    const recapScope = ingredientId ? 'filtered' : 'all';
 
-    if (!forceRefresh) {
-      const cachedRow = await repository.findValidCache({
-        requestType: 'xai_recap',
-        cacheKey,
-      });
-      if (cachedRow) {
-        return sendSuccess(res, {
-          statusCode: 200,
-          message: 'Rekap XAI berhasil diambil dari cache',
-          data: formatXaiResponse(cachedRow, { cached: true }),
-        });
-      }
+    if (forceRefresh) {
+      assertXaiForceRefreshAllowed(req, res, `xai_recap:${cacheKey}`, 'Rekap XAI belanja');
     }
 
     const startedAt = Date.now();
@@ -569,22 +667,80 @@ function createAiController({
       });
     }
 
-    const [predIngredients, cachedPredictionRow] = await Promise.all([
-      repository.getPredictionIngredientsContext({
-        targetDate,
-        ingredientIds: ingredientId ? [ingredientId] : null,
-      }),
-      repository.findValidCache({
-        requestType: 'prediction',
-        cacheKey: `pred:${targetDate}:all`,
-      }),
-    ]);
+    const { predictionRow, isStale } = await resolvePredictionForRecap({
+      userId: req.user.id,
+      targetDate,
+      predictionCacheKey,
+      forceRefresh,
+      requestId: req.requestId,
+    });
+
+    if (!forceRefresh) {
+      const cachedRow = await repository.findValidCache({
+        requestType: 'xai_recap',
+        cacheKey,
+      });
+      if (cachedRow) {
+        const cachedPredId =
+          cachedRow.response_data?.prediction_history_id ||
+          cachedRow.input_payload?.prediction_history_id ||
+          null;
+        const predAligned =
+          !predictionRow ||
+          (cachedPredId
+            ? cachedPredId === predictionRow.id
+            : new Date(cachedRow.completed_at || cachedRow.created_at).getTime() >=
+              new Date(predictionRow.completed_at || predictionRow.created_at).getTime());
+        if (predAligned) {
+          return sendSuccess(res, {
+            statusCode: 200,
+            message: 'Rekap XAI berhasil diambil dari cache',
+            data: formatXaiResponse(cachedRow, {
+              cached: true,
+              isStale,
+              predictionHistoryId: predictionRow?.id || cachedPredId,
+            }),
+          });
+        }
+      }
+
+      if (predictionRow && isStale) {
+        const latestXai = await repository.findLatestSucceeded({
+          requestType: 'xai_recap',
+          scope: recapScope,
+        });
+        const latestXaiPredId =
+          latestXai?.response_data?.prediction_history_id ||
+          latestXai?.input_payload?.prediction_history_id ||
+          null;
+        if (
+          latestXai &&
+          latestXai.input_payload?.cache_key === cacheKey &&
+          latestXaiPredId === predictionRow.id
+        ) {
+          return sendSuccess(res, {
+            statusCode: 200,
+            message: 'Rekap XAI berhasil diambil dari cache',
+            data: formatXaiResponse(latestXai, {
+              cached: true,
+              isStale: true,
+              predictionHistoryId: predictionRow.id,
+            }),
+          });
+        }
+      }
+    }
+
+    const predIngredients = await repository.getPredictionIngredientsContext({
+      targetDate,
+      ingredientIds: ingredientId ? [ingredientId] : null,
+    });
 
     const { predictions, budget_summary: budgetSummary } = buildRecapPredictionsAndBudget({
       targetDate,
       ingredientId,
       predIngredients,
-      cachedPredictionRow,
+      cachedPredictionRow: predictionRow,
     });
 
     const contextPayload = {
@@ -671,6 +827,13 @@ function createAiController({
       };
     }
 
+    const predictionHistoryId = predictionRow?.id || null;
+    recapData = {
+      ...recapData,
+      prediction_history_id: predictionHistoryId,
+      is_stale: isStale,
+    };
+
     const latencyMs =
       metadata.latency_ms !== undefined
         ? Math.max(0, Math.round(Number(metadata.latency_ms)))
@@ -681,9 +844,10 @@ function createAiController({
       requestType: 'xai_recap',
       inputPayload: {
         cache_key: cacheKey,
-        scope: ingredientId ? 'filtered' : 'all',
+        scope: recapScope,
         target_date: targetDate,
         ingredient_id: ingredientId,
+        prediction_history_id: predictionHistoryId,
       },
       responseData: recapData,
       source,
@@ -693,13 +857,21 @@ function createAiController({
       latencyMs,
       guardrailTriggered: Boolean(metadata.guardrail_triggered),
       status: 'succeeded',
-      isValid: true,
+      isValid: !isStale,
     });
+
+    if (forceRefresh) {
+      recordXaiForceRefresh(req, `xai_recap:${cacheKey}`);
+    }
 
     return sendSuccess(res, {
       statusCode: 200,
       message: 'Rekap XAI berhasil dihasilkan',
-      data: formatXaiResponse(savedRow, { cached: false }),
+      data: formatXaiResponse(savedRow, {
+        cached: false,
+        isStale,
+        predictionHistoryId,
+      }),
     });
   }
 
@@ -718,7 +890,9 @@ function createAiController({
     }
 
     const cacheKey = `xai_finance:${targetDate}`;
-    if (!forceRefresh) {
+    if (forceRefresh) {
+      assertXaiForceRefreshAllowed(req, res, `xai_finance:${cacheKey}`, 'Analisis XAI keuangan');
+    } else {
       const cachedRow = await repository.findValidCache({
         requestType: 'xai_finance',
         cacheKey,
@@ -829,6 +1003,10 @@ function createAiController({
       savedRow = await workPromise;
     } finally {
       inFlightFinance.delete(cacheKey);
+    }
+
+    if (forceRefresh) {
+      recordXaiForceRefresh(req, `xai_finance:${cacheKey}`);
     }
 
     return sendSuccess(res, {
