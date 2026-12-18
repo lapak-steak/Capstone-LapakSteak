@@ -25,6 +25,30 @@ export function getAuthSession() {
   return storedAuth()?.value.session ?? null
 }
 
+export async function authorizedFetch(path, options = {}) {
+  const saved = storedAuth()
+  if (!saved) throw new Error('Sesi berakhir. Silakan masuk kembali.')
+  const base = (api.defaults.baseURL || '').replace(/\/+$/, '')
+  const url = base + path
+  const send = token => fetch(url, {
+    ...options,
+    headers: {
+      ...(options.headers || {}),
+      Authorization: 'Bearer ' + token,
+    },
+  })
+  const first = await send(saved.value.accessToken)
+  if (first.status !== 401) return first
+  const session = await restoreSession()
+  const latest = storedAuth()
+  if (!session || latest?.value.session.accountId !== saved.value.session.accountId) {
+    throw new Error('Sesi berakhir. Silakan masuk kembali.')
+  }
+  const retry = await send(latest.value.accessToken)
+  if (retry.status === 401) expireSession(latest.storage, latest.value.accessToken)
+  return retry
+}
+
 export function updateSessionName(accountId, name) {
   const saved = storedAuth()
   if (saved?.value.session.accountId !== accountId) return null
