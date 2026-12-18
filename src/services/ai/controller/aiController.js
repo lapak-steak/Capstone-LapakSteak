@@ -147,84 +147,89 @@ function formatXaiResponse(row, { cached, isStale = null, predictionHistoryId = 
   };
 }
 
-function buildRecapPredictionsAndBudget({
-  targetDate,
-  ingredientId,
-  predIngredients,
-  cachedPredictionRow,
-}) {
-  const baseline = buildStatisticalPredictions({
-    targetDate,
-    ingredients: predIngredients,
-  });
-  const ingById = new Map(predIngredients.map((item) => [item.ingredient_id, item]));
-  const baselineById = new Map(
-    baseline.recommendations.map((item) => [item.ingredient_id, item]),
-  );
+function buildChatSessionTitle(message) {
+  const clean = String(message || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return 'Percakapan Baru';
+  return clean.length > 72 ? `${clean.slice(0, 69)}...` : clean;
+}
 
-  const cachedRecs = Array.isArray(cachedPredictionRow?.response_data?.recommendations)
-    ? cachedPredictionRow.response_data.recommendations.filter(
-        (item) => (!ingredientId || item.ingredient_id === ingredientId) && ingById.has(item.ingredient_id),
-      )
-    : [];
+function writeSseEvent(res, event, data) {
+  if (res.writableEnded || res.destroyed) return;
+  res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+}
 
-  const sourceRecs = cachedRecs.length > 0 ? cachedRecs : baseline.recommendations;
-  const enrichedPredictions = sourceRecs.map((item) => {
-    const ing = ingById.get(item.ingredient_id);
-    const base = baselineById.get(item.ingredient_id);
-    const rawCost = ing?.default_unit_cost ?? item.unit_cost ?? null;
-    const unitCost =
-      rawCost !== null && rawCost !== undefined && Number.isFinite(Number(rawCost)) && Number(rawCost) >= 0
-        ? Math.round(Number(rawCost) * 100) / 100
-        : null;
-    const buyQty = Math.max(0, Number(item.recommended_buy_qty) || 0);
-    const priceAvailable = unitCost !== null;
-    const estimatedSubtotal = priceAvailable
-      ? Math.round(buyQty * unitCost * 100) / 100
-      : null;
+function parseSseBlock(block) {
+  let eventName = 'message';
+  const dataLines = [];
+  for (const line of block.split(/\r?\n/)) {
+    if (line.startsWith('event:')) {
+      eventName = line.slice(6).trim();
+    } else if (line.startsWith('data:')) {
+      dataLines.push(line.slice(5).trim());
+    }
+  }
+  if (!dataLines.length) return null;
+  const raw = dataLines.join('\n');
+  try {
+    return { event: eventName, data: JSON.parse(raw) };
+  } catch {
+    return { event: eventName, data: { raw } };
+  }
+}
 
-    return {
-      ingredient_id: item.ingredient_id,
-      ingredient_name: item.ingredient_name || ing?.name || 'Bahan Baku',
-      base_unit: item.base_unit || ing?.base_unit || 'kg',
-      current_stock:
-        item.current_stock !== undefined && item.current_stock !== null
-          ? Number(item.current_stock)
-          : base
-            ? Number(base.current_stock)
-            : Number(ing?.current_stock) || 0,
-      predicted_usage: Math.max(0, Number(item.predicted_usage) || 0),
-      recommended_buy_qty: buyQty,
-      unit_cost: unitCost,
-      estimated_subtotal: estimatedSubtotal,
-      price_available: priceAvailable,
-      trend_pct:
-        item.trend_pct !== undefined && item.trend_pct !== null
-          ? Number(item.trend_pct)
-          : base
-            ? Number(base.trend_pct) || 0
-            : 0,
-    };
-  });
+async function consumeSseStream(readableStream, onEvent) {
+  const reader = readableStream.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const blocks = buffer.split(/\r?\n\r?\n/);
+      buffer = blocks.pop() || '';
+      for (const block of blocks) {
+        const parsed = parseSseBlock(block);
+        if (parsed) await onEvent(parsed);
+      }
+    }
+    if (buffer.trim()) {
+      const parsed = parseSseBlock(buffer);
+      if (parsed) await onEvent(parsed);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
 
-  const buyItems = enrichedPredictions.filter((item) => item.recommended_buy_qty > 0);
-  const pricedItems = buyItems.filter((item) => item.price_available);
-  const totalEstimatedBudget =
-    Math.round(
-      pricedItems.reduce((sum, item) => sum + (item.estimated_subtotal || 0), 0) * 100,
-    ) / 100;
-  const unpricedCount = buyItems.length - pricedItems.length;
+function buildChatFallbackAnswer({ mlPredictionContext }) {
+  const items = Array.isArray(mlPredictionContext?.items) ? mlPredictionContext.items : [];
+  const buyItems = items.filter((item) => Number(item.recommended_buy_qty) > 0);
+  const budget = mlPredictionContext?.budget_summary || {};
+  const staleNote = mlPredictionContext?.is_stale
+    ? ' Catatan: stok telah berubah sejak prediksi terakhir dihitung.'
+    : '';
+  const partialNote = budget.has_unpriced_items
+    ? ' (estimasi parsial karena sebagian harga acuan belum tersedia)'
+    : '';
 
-  return {
-    predictions: enrichedPredictions,
-    budget_summary: {
-      total_items_to_buy: buyItems.length,
-      priced_items_count: pricedItems.length,
-      unpriced_items_count: unpricedCount,
-      total_estimated_budget: totalEstimatedBudget,
-      has_unpriced_items: unpricedCount > 0,
-    },
-  };
+  if (buyItems.length > 0) {
+    const names = buyItems
+      .slice(0, 5)
+      .map((item) => `${item.ingredient_name} (${item.recommended_buy_qty} ${item.base_unit})`)
+      .join(', ');
+    return (
+      `Layanan analisis naratif AI sedang sibuk, berikut ringkasan data prediksi tersimpan untuk ${mlPredictionContext.target_date}: ` +
+      `disarankan membeli ${buyItems.length} bahan (${names}) dengan estimasi total Rp${Number(budget.total_estimated_budget || 0).toLocaleString('id-ID')}${partialNote}.${staleNote}`
+    );
+  }
+  if (items.length > 0) {
+    return (
+      `Layanan analisis naratif AI sedang sibuk. Berdasarkan data prediksi tersimpan untuk ${mlPredictionContext.target_date}, ` +
+      `stok seluruh bahan yang dipantau masih mencukupi dan belum ada bahan yang perlu dibeli.${staleNote}`
+    );
+  }
+  return 'Layanan AI chat sedang sibuk atau belum terhubung. Silakan coba kembali sebentar lagi atau periksa panel Keuangan, Stok, dan Prediksi Belanja.';
 }
 
 function formatFinanceXaiResponse(row, { cached }) {
@@ -661,7 +666,7 @@ function createAiController({
       ingredientId,
     });
 
-    if (ingredientId && !opContext.ingredientExists) {
+    if (ingredientId && !opContext?.ingredientExists) {
       throw new NotFoundError('Bahan baku tidak ditemukan', {
         code: 'INGREDIENT_NOT_FOUND',
       });
@@ -736,21 +741,25 @@ function createAiController({
       ingredientIds: ingredientId ? [ingredientId] : null,
     });
 
-    const { predictions, budget_summary: budgetSummary } = buildRecapPredictionsAndBudget({
+    const snapshot = aiRepository.enrichMlPredictionSnapshot({
       targetDate,
       ingredientId,
+      opContext,
       predIngredients,
       cachedPredictionRow: predictionRow,
+      scheduleDays,
+      now,
+      prioritizeBuyItems: false,
     });
 
     const contextPayload = {
       timezone: env.businessTimezone,
       current_date_wita: todayWita,
-      budget_summary: budgetSummary,
+      budget_summary: snapshot.budget_summary,
       low_stock_ingredients: opContext.low_stock_ingredients,
       expiring_batches: opContext.expiring_batches,
       recent_waste_7d: opContext.recent_waste_7d,
-      predictions,
+      predictions: snapshot.predictions,
     };
 
     const hasContextData = opContext.allowedIngredientNames.length > 0;
@@ -1136,6 +1145,292 @@ function createAiController({
     });
   }
 
+  async function resolveMlPredictionSnapshot({
+    targetDate,
+    todayWita = getWitaDateString(nowFn()),
+    ingredientId = null,
+    includeStale = true,
+    prioritizeBuyItems = false,
+  }) {
+    if (typeof repository.buildMlPredictionSnapshot === 'function') {
+      return repository.buildMlPredictionSnapshot({
+        targetDate,
+        currentDateWita: todayWita,
+        ingredientId,
+        includeStale,
+        scheduleDays,
+        now: nowFn(),
+        prioritizeBuyItems,
+      });
+    }
+
+    const loadCache = async () => {
+      if (typeof repository.findPredictionCacheForDate === 'function') {
+        return repository.findPredictionCacheForDate({ targetDate, includeStale });
+      }
+      if (includeStale && typeof repository.findLatestSucceeded === 'function') {
+        const latest = await repository.findLatestSucceeded({
+          requestType: 'prediction',
+          scope: 'all',
+        });
+        const latestTarget = latest?.response_data?.target_date || latest?.input_payload?.target_date;
+        if (latest && latestTarget === targetDate) {
+          return latest;
+        }
+      }
+      return repository.findValidCache({
+        requestType: 'prediction',
+        cacheKey: `pred:${targetDate}:all`,
+      });
+    };
+
+    const [opContext, predIngredients, cachedPredictionRow] = await Promise.all([
+      repository.getXaiOperationalContext({ currentDateWita: todayWita, ingredientId }),
+      repository.getPredictionIngredientsContext({
+        targetDate,
+        ingredientIds: ingredientId ? [ingredientId] : null,
+      }),
+      loadCache(),
+    ]);
+
+    return aiRepository.enrichMlPredictionSnapshot({
+      targetDate,
+      ingredientId,
+      opContext,
+      predIngredients,
+      cachedPredictionRow,
+      scheduleDays,
+      now: nowFn(),
+      prioritizeBuyItems,
+    });
+  }
+
+  async function buildMlPredictionSnapshot({ targetDate, todayWita = getWitaDateString(nowFn()) }) {
+    const snapshot = await resolveMlPredictionSnapshot({
+      targetDate,
+      todayWita,
+      ingredientId: null,
+      includeStale: true,
+      prioritizeBuyItems: true,
+    });
+    return {
+      target_date: snapshot.target_date,
+      prediction_source: snapshot.prediction_source,
+      is_stale: snapshot.is_stale,
+      budget_summary: snapshot.budget_summary,
+      items: snapshot.items,
+    };
+  }
+
+  async function listChatSessions(req, res) {
+    const sessions = await repository.listChatSessions({ userId: req.user.id });
+    return sendSuccess(res, {
+      statusCode: 200,
+      message: 'Daftar sesi chat AI berhasil diambil',
+      data: sessions,
+    });
+  }
+
+  async function listChatMessages(req, res) {
+    const messages = await repository.listChatMessages({
+      sessionId: req.params.session_id,
+      userId: req.user.id,
+    });
+    return sendSuccess(res, {
+      statusCode: 200,
+      message: 'Riwayat pesan chat AI berhasil diambil',
+      data: messages,
+    });
+  }
+
+  async function deleteChatSession(req, res) {
+    const result = await repository.deleteChatSession({
+      sessionId: req.params.session_id,
+      userId: req.user.id,
+    });
+    return sendSuccess(res, {
+      statusCode: 200,
+      message: 'Sesi chat AI berhasil dihapus',
+      data: result,
+    });
+  }
+
+  async function chat(req, res) {
+    const startedAt = Date.now();
+    const todayWita = getWitaDateString(nowFn());
+    const {
+      session_id: requestedSessionId = null,
+      message,
+      target_date: requestedDate,
+    } = req.body || {};
+
+    const targetDate = requestedDate || addCalendarDays(todayWita, 1);
+    const maxAllowedDate = addCalendarDays(todayWita, 1);
+    if (targetDate > maxAllowedDate) {
+      throw new InvariantError(
+        'Tanggal target prediksi pada chat maksimal besok (zona waktu WITA)',
+        { code: 'VALIDATION_ERROR' },
+      );
+    }
+
+    const session = requestedSessionId
+      ? await repository.findChatSessionById({ sessionId: requestedSessionId, userId: req.user.id })
+      : await repository.createChatSession({
+          userId: req.user.id,
+          title: buildChatSessionTitle(message),
+        });
+
+    const recentHistory = requestedSessionId
+      ? await repository.getRecentChatHistory({ sessionId: session.id, limit: 6 })
+      : [];
+
+    await repository.appendChatMessage({
+      sessionId: session.id,
+      role: 'user',
+      content: message,
+    });
+
+    const mlPredictionContext = await buildMlPredictionSnapshot({ targetDate, todayWita });
+
+    res.status(200);
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    if (typeof res.flushHeaders === 'function') {
+      res.flushHeaders();
+    }
+
+    writeSseEvent(res, 'session', { session_id: session.id, title: session.title });
+
+    const abortController = new AbortController();
+    res.on('close', () => {
+      if (!res.writableFinished) {
+        abortController.abort();
+      }
+    });
+
+    const upstream =
+      typeof aiClient?.chatStream === 'function'
+        ? await aiClient.chatStream({
+            payload: {
+              message,
+              target_date: targetDate,
+              timezone: env.businessTimezone,
+              history: recentHistory,
+              ml_prediction_context: mlPredictionContext,
+            },
+            requestId: req.requestId,
+            signal: abortController.signal,
+          })
+        : { ok: false, reason: 'AI_NOT_CONFIGURED' };
+
+    let streamedText = '';
+    let verificationData = null;
+    let doneData = {};
+    let upstreamError = null;
+
+    if (upstream.ok && upstream.response?.body) {
+      try {
+        await consumeSseStream(upstream.response.body, ({ event, data }) => {
+          if (event === 'status') {
+            writeSseEvent(res, 'status', data);
+          } else if (event === 'token') {
+            const delta = String(data?.delta || '');
+            if (delta) {
+              streamedText += delta;
+              writeSseEvent(res, 'token', { delta });
+            }
+          } else if (event === 'verification') {
+            verificationData = data;
+            writeSseEvent(res, 'verification', data);
+          } else if (event === 'done') {
+            doneData = data || {};
+          } else if (event === 'error') {
+            upstreamError = data;
+          }
+        });
+      } catch (err) {
+        if (!abortController.signal.aborted) {
+          logger.warn({ err, requestId: req.requestId }, 'Error while relaying AI chat SSE stream');
+          upstreamError = { code: 'STREAM_INTERRUPTED', message: 'Koneksi stream terputus' };
+        }
+      }
+    } else {
+      upstreamError = { code: upstream.reason || 'AI_UNAVAILABLE', message: 'Layanan AI tidak tersedia' };
+    }
+
+    if (!streamedText.trim() || upstreamError) {
+      if (!streamedText.trim()) {
+        const fallbackText = buildChatFallbackAnswer({ mlPredictionContext });
+        streamedText = fallbackText;
+        writeSseEvent(res, 'token', { delta: fallbackText });
+      }
+      if (!verificationData) {
+        verificationData = {
+          verified: true,
+          guardrail_triggered: false,
+          guardrail_reason: null,
+          data_status: mlPredictionContext.items.length > 0 ? 'sufficient' : 'empty',
+          sources_used: mlPredictionContext.items.length > 0 ? ['ml_prediction'] : [],
+          citations:
+            mlPredictionContext.items.length > 0
+              ? [
+                  {
+                    source: 'Prediksi ML & Harga',
+                    target_date: mlPredictionContext.target_date,
+                    prediction_source: mlPredictionContext.prediction_source,
+                    is_stale: mlPredictionContext.is_stale,
+                    has_unpriced_items: mlPredictionContext.budget_summary.has_unpriced_items,
+                  },
+                ]
+              : [],
+          sql_audit: null,
+          corrected_answer: null,
+        };
+        writeSseEvent(res, 'verification', verificationData);
+      }
+    }
+
+    const finalContent =
+      (verificationData?.corrected_answer && String(verificationData.corrected_answer).trim()) ||
+      streamedText.trim();
+
+    const metadataPayload = {
+      latency_ms: doneData?.latency_ms ?? Math.max(0, Date.now() - startedAt),
+      source: upstreamError && !doneData?.source ? 'statistical_fallback' : doneData?.source || 'ai_model',
+      sql_audit: verificationData?.sql_audit || null,
+      guardrail_reason: verificationData?.guardrail_reason || null,
+      data_status: verificationData?.data_status || 'sufficient',
+    };
+    if (Array.isArray(verificationData?.display_summary) && verificationData.display_summary.length > 0) {
+      metadataPayload.display_summary = verificationData.display_summary.slice(0, 3);
+    }
+    if (Array.isArray(verificationData?.guardrail_failures) && verificationData.guardrail_failures.length > 0) {
+      metadataPayload.guardrail_failures = verificationData.guardrail_failures.slice(0, 5);
+    }
+
+    const savedAssistant = await repository.appendChatMessage({
+      sessionId: session.id,
+      role: 'assistant',
+      content: finalContent,
+      citations: verificationData?.citations || [],
+      sourcesUsed: verificationData?.sources_used || [],
+      guardrailTriggered: Boolean(verificationData?.guardrail_triggered),
+      metadata: metadataPayload,
+    });
+
+    writeSseEvent(res, 'done', {
+      message_id: savedAssistant.id,
+      session_id: session.id,
+      latency_ms: savedAssistant.metadata.latency_ms,
+      source: savedAssistant.metadata.source,
+    });
+    if (!res.writableEnded) {
+      res.end();
+    }
+  }
+
   return {
     predict,
     getLatestPrediction,
@@ -1145,6 +1440,10 @@ function createAiController({
     uploadReceiptOcr,
     confirmReceiptOcr,
     getJobById,
+    listChatSessions,
+    listChatMessages,
+    deleteChatSession,
+    chat,
   };
 }
 

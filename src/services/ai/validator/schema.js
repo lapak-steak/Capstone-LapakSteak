@@ -63,6 +63,16 @@ const confirmOcrBodySchema = Joi.object({
   items: Joi.array().items(confirmOcrItemSchema).min(1).max(100).required(),
 });
 
+const chatBodySchema = Joi.object({
+  session_id: Joi.string().uuid().allow(null).optional(),
+  message: Joi.string().trim().min(1).max(500).required(),
+  target_date: Joi.string().custom(validateCalendarDate).optional(),
+});
+
+const sessionIdParamSchema = Joi.object({
+  session_id: Joi.string().uuid().required(),
+});
+
 module.exports = {
   AI_HISTORY_SORT_WHITELIST,
   predictBodySchema,
@@ -74,4 +84,6 @@ module.exports = {
   receiptIdParamSchema,
   confirmOcrItemSchema,
   confirmOcrBodySchema,
+  chatBodySchema,
+  sessionIdParamSchema,
 };
