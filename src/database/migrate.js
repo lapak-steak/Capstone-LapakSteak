@@ -72,6 +72,7 @@ async function runMigrations() {
 if (require.main === module) {
   runMigrations().catch((err) => {
     logger.error({ err }, 'Database migration failed');
+    process.stderr.write(`Database migration failed: ${err?.message || err}\n`);
     process.exit(1);
   });
 }
