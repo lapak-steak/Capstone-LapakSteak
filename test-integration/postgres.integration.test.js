@@ -600,7 +600,7 @@ describe('Real PostgreSQL Integration Suite (AUD-26)', () => {
       `SELECT tablename FROM pg_policies
        WHERE schemaname = 'public' AND policyname = 'p_app_backend_all'`,
     );
-    assert.equal(policyRows.length, 13, `Expected 13 RLS policies for app_backend, got ${policyRows.length}`);
+    assert.equal(policyRows.length, 16, `Expected 16 RLS policies for app_backend, got ${policyRows.length}`);
 
     // 3) Verifikasi instant Access JWT & refresh token revocation pada DETIK YANG SAMA tanpa sleep (AUD-42 / P2C-BE-01)
     const tempUsername = `pr29_${crypto.randomUUID().slice(0, 8)}`;
@@ -768,9 +768,18 @@ describe('Real PostgreSQL Integration Suite (AUD-26)', () => {
     }
 
     const { rows: [publicExecStatus] } = await pool.query(
-      `SELECT has_function_privilege('anon', 'public.fn_ai_stock_status()', 'EXECUTE') AS anon_exec,
-              has_function_privilege('authenticated', 'public.fn_ai_stock_status()', 'EXECUTE') AS auth_exec`,
+      `SELECT
+         has_function_privilege('PUBLIC', 'public.fn_ai_stock_status()', 'EXECUTE') AS public_exec,
+         CASE WHEN EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon')
+           THEN has_function_privilege('anon', 'public.fn_ai_stock_status()', 'EXECUTE')
+           ELSE false
+         END AS anon_exec,
+         CASE WHEN EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated')
+           THEN has_function_privilege('authenticated', 'public.fn_ai_stock_status()', 'EXECUTE')
+           ELSE false
+         END AS auth_exec`,
     );
+    assert.equal(publicExecStatus.public_exec, false);
     assert.equal(publicExecStatus.anon_exec, false);
     assert.equal(publicExecStatus.auth_exec, false);
 
