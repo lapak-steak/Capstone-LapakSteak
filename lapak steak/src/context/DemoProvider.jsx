@@ -42,7 +42,7 @@ export function DemoProvider({ children }) {
         setSession(null)
       }
     }
-    const expired = () => { setSession(null); notify('Sesi berakhir. Silakan masuk kembali.', true) }
+    const expired = () => { clearXaiCache(); setSession(null); notify('Sesi berakhir. Silakan masuk kembali.', true) }
     const restoreFromCache = event => {
       if (event.persisted) {
         const restored = auth.getAuthSession()
@@ -60,6 +60,7 @@ export function DemoProvider({ children }) {
     }
   }, [])
   async function login(name, password, remember) {
+    clearXaiCache()
     try { setSession(await auth.login(name, password, remember)); return true }
     catch (error) {
       const message = error.response?.data?.message
@@ -73,10 +74,11 @@ export function DemoProvider({ children }) {
   async function logout() {
     try { await auth.logout() }
     catch { notify('Sesi lokal ditutup, tetapi server tidak dapat dihubungi.', true) }
-    finally { setSession(null) }
+    finally { clearXaiCache(); setSession(null) }
   }
   function endSession() {
     auth.clearAuthSession()
+    clearXaiCache()
     setSession(null)
   }
   function updateSessionName(id, name) {

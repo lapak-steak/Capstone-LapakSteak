@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { BookOpen, ChevronDown, History, MessageSquare, Package, Plus, Send, ShieldAlert, ShoppingBag, Sparkles, Trash2, TrendingUp } from 'lucide-react'
+import { useDemo } from '../context/DemoContext.js'
 import Button from '../components/ui/Button'
 import Confirm from '../components/ui/Confirm'
 import { Badge, Heading, Panel } from '../components/ui/Screen'
@@ -23,6 +24,8 @@ function citationLabel(cit) {
 }
 
 export default function AsistenAI() {
+  const { session } = useDemo()
+  const accountId = session?.accountId ?? null
   const [sessions, setSessions] = useState([])
   const [activeSessionId, setActiveSessionId] = useState(null)
   const [messages, setMessages] = useState([])
@@ -42,18 +45,37 @@ export default function AsistenAI() {
   const followLatest = useRef(true)
 
   useEffect(() => {
+    abortRef.current?.abort()
+    historyRequest.current?.abort()
+    setSessions([])
+    setActiveSessionId(null)
+    setMessages([])
+    setError('')
+    setHistoryError('')
+    setStatusLabel('')
+    setSessionToDelete(null)
+    setLoadingMessages(false)
+    setStreaming(false)
+    if (!accountId) {
+      setLoadingSessions(false)
+      return undefined
+    }
     const controller = new AbortController()
     setLoadingSessions(true)
     listChatSessions(controller.signal)
       .then(list => setSessions(Array.isArray(list) ? list : []))
       .catch(err => {
-        if (!controller.signal.aborted) setHistoryError(err?.response?.data?.message || 'Gagal memuat riwayat percakapan.')
+        if (!controller.signal.aborted) {
+          setHistoryError(err?.response?.status === 429
+            ? 'Terlalu banyak permintaan ke layanan AI. Coba muat ulang sebentar lagi.'
+            : (err?.response?.data?.message || 'Gagal memuat riwayat percakapan.'))
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoadingSessions(false)
       })
     return () => controller.abort()
-  }, [])
+  }, [accountId])
 
   useEffect(() => {
     const container = messagesRef.current

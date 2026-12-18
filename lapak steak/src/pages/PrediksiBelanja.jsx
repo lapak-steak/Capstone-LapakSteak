@@ -8,26 +8,48 @@ import DataTable from '../components/ui/DataTable'
 import { useApiQuery } from '../hooks/useApiQuery'
 import ApiStatus from '../components/ui/ApiStatus'
 import { apiError, recordedTime } from '../services/inventoryService'
-import { getCachedShoppingXai, getLatestPrediction, getXaiRecap } from '../services/shoppingService'
-import { getRefreshCooldownSeconds } from '../services/xaiCache'
+import { getCachedLatestPrediction, getCachedShoppingXai, getLatestPrediction, getXaiRecap } from '../services/shoppingService'
+import { getRefreshCooldownSeconds, markRefreshCooldown } from '../services/xaiCache'
+import {
+  formatCooldownLabel,
+  isPredictionRecapAligned,
+  parseRetryAfterSeconds,
+  predictionSourceBadge,
+  summarizePredictionSources,
+} from '../utils/predictionDisplay'
 import { dateLabel, money, number, total } from '../utils/format'
 
-function ShoppingXaiPanel({ targetDate, stale }) {
+function ShoppingXaiPanel({ prediction, onRefreshed }) {
+  const targetDate = prediction?.targetDate
+  const stale = Boolean(prediction?.stale)
+  const cooldownKey = targetDate || 'latest'
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [report, setReport] = useState(() => getCachedShoppingXai(targetDate))
+  const [cooldownSeconds, setCooldownSeconds] = useState(() => getRefreshCooldownSeconds('shopping', cooldownKey))
   const lockRef = useRef(false)
   const abortRef = useRef(null)
 
-  useEffect(() => { setReport(getCachedShoppingXai(targetDate)) }, [targetDate])
+  useEffect(() => {
+    setReport(getCachedShoppingXai(targetDate))
+    setCooldownSeconds(getRefreshCooldownSeconds('shopping', cooldownKey))
+  }, [targetDate, cooldownKey])
   useEffect(() => () => abortRef.current?.abort(), [])
+  useEffect(() => {
+    if (cooldownSeconds <= 0) return undefined
+    const timer = setInterval(() => {
+      setCooldownSeconds(getRefreshCooldownSeconds('shopping', cooldownKey))
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [cooldownSeconds, cooldownKey])
 
   async function runRecap(forceRefresh = false) {
     if (lockRef.current) return
-    if (forceRefresh && !stale) {
-      const wait = getRefreshCooldownSeconds('shopping', targetDate || 'latest')
+    if (forceRefresh) {
+      const wait = getRefreshCooldownSeconds('shopping', cooldownKey)
       if (wait > 0) {
-        setError('Rekap baru saja diperbarui. Tunggu ' + wait + ' detik sebelum memperbarui lagi.')
+        setCooldownSeconds(wait)
+        setError('Rekap baru saja diperbarui. ' + formatCooldownLabel(wait) + ' sebelum memperbarui lagi.')
         return
       }
     }
@@ -40,9 +62,21 @@ function ShoppingXaiPanel({ targetDate, stale }) {
     try {
       const data = await getXaiRecap(null, targetDate, controller.signal, forceRefresh)
       setReport(data)
+      if (forceRefresh) {
+        const applied = markRefreshCooldown('shopping', cooldownKey, 60)
+        setCooldownSeconds(applied)
+        onRefreshed?.()
+      }
     } catch (err) {
       if (err?.name !== 'CanceledError' && err?.code !== 'ERR_CANCELED') {
-        setError(apiError(err))
+        const retryWait = parseRetryAfterSeconds(err, 60)
+        if (err?.response?.status === 429 && retryWait > 0) {
+          const applied = markRefreshCooldown('shopping', cooldownKey, retryWait)
+          setCooldownSeconds(applied)
+          setError('Terlalu banyak permintaan. Menampilkan data terakhir; ' + formatCooldownLabel(applied) + '.')
+        } else {
+          setError(apiError(err))
+        }
       }
     } finally {
       lockRef.current = false
@@ -51,6 +85,8 @@ function ShoppingXaiPanel({ targetDate, stale }) {
   }
 
   const budget = report?.budgetOverview
+  const aligned = isPredictionRecapAligned(prediction, report)
+  const reportStale = Boolean(report && (stale || report.isStale))
 
   return <Panel className="grid gap-4">
     <div className="heading">
@@ -61,16 +97,28 @@ function ShoppingXaiPanel({ targetDate, stale }) {
             {report.source === 'statistical_fallback' ? 'Estimasi statistik' : 'Ringkasan AI'}
           </Badge>}
           {report?.cached && <Badge tone="neutral">Tersimpan</Badge>}
+          {reportStale && <Badge tone="orange">Data lama</Badge>}
         </div>
         <small>Penjelasan daftar belanja, estimasi anggaran, dan prioritas FIFO</small>
       </div>
       <div className="actions">
         <Button loading={loading} onClick={() => runRecap(false)}><Sparkles size={16} aria-hidden="true" />Analisis XAI Belanja</Button>
-        {report && <Button variant="secondary" disabled={loading} onClick={() => runRecap(true)}><RefreshCw size={16} aria-hidden="true" />Perbarui</Button>}
+        {report && <Button variant="secondary" disabled={loading || cooldownSeconds > 0} onClick={() => runRecap(true)}>
+          <RefreshCw size={16} aria-hidden="true" />
+          {cooldownSeconds > 0 ? formatCooldownLabel(cooldownSeconds) : 'Perbarui'}
+        </Button>}
       </div>
     </div>
 
     {error && <p className="danger" role="alert">{error}</p>}
+    {report && !aligned && <div className="flex items-center gap-2 rounded-lg border border-[#f2d4ba] bg-[#fff7ef] px-3.5 py-2.5 text-[13px]" role="status">
+      <Info size={16} className="orange shrink-0" aria-hidden="true" />
+      <span>Snapshot Rekap XAI belum selaras dengan tabel Prediksi di atas. Tekan Perbarui untuk menyelaraskan keduanya.</span>
+    </div>}
+    {reportStale && aligned && <div className="flex items-center gap-2 rounded-lg border border-[#f2d4ba] bg-[#fff7ef] px-3.5 py-2.5 text-[13px]" role="status">
+      <Info size={16} className="orange shrink-0" aria-hidden="true" />
+      <span>Stok berubah sejak rekap ini disusun. Tekan Perbarui untuk menghitung ulang Prediksi Belanja dan Rekap XAI secara serentak.</span>
+    </div>}
     {!report && !error && !loading && <p>Tekan tombol Analisis XAI Belanja untuk melihat rincian daftar belanja, alasan pembelian, dan estimasi total anggaran.</p>}
 
     {report && <div className="grid gap-4" aria-live="polite">
@@ -134,17 +182,27 @@ function ShoppingXaiPanel({ targetDate, stale }) {
 export default function PrediksiBelanja() {
   const { ingredients } = useDemo()
   const resource = useApiQuery(getLatestPrediction)
-  const prediction = resource.value
+  const prediction = resource.value ?? (resource.status === 429 ? getCachedLatestPrediction() : null)
   const items = new Map(ingredients.value?.map(row => [row.id, row]))
   const recommendations = prediction?.rows.filter(row => row.recommended > 0) ?? []
   const hasPrices = recommendations.every(row => items.get(row.id)?.price != null)
+  const sourceSummary = prediction ? summarizePredictionSources(prediction.rows, prediction.source) : null
 
   return <>
     <Heading title="Prediksi Belanja" />
     {!prediction ? <ApiStatus {...resource} label="Memuat hasil prediksi…" /> : <>
+      {resource.error && <p className="notice" role="alert">
+        {resource.status === 429
+          ? 'Terlalu banyak permintaan ke layanan AI. Menampilkan data prediksi terakhir yang tersimpan.'
+          : resource.error}
+      </p>}
       <Panel className="prediction-schedule">
         <div className="heading">
-          <h2>Jadwal prediksi</h2>
+          <div className="actions">
+            <h2>Jadwal prediksi</h2>
+            {sourceSummary && <Badge tone={sourceSummary.tone}>{sourceSummary.label}</Badge>}
+            {prediction.stale && <Badge tone="orange">Data lama</Badge>}
+          </div>
           {prediction.intervalDays > 0 && <Badge>{Number(prediction.intervalDays) === 1
             ? 'Setiap hari' : `Setiap ${number(prediction.intervalDays)} hari`}</Badge>}
         </div>
@@ -158,11 +216,11 @@ export default function PrediksiBelanja() {
             <dd>{value}</dd>
           </div>)}
         </dl>
-        {prediction.stale && <p className="notice">Stok berubah sejak hasil ini dihitung. Gunakan stok aktual sebagai acuan sebelum belanja.</p>}
+        {prediction.stale && <p className="notice">Stok berubah sejak hasil ini dihitung. Gunakan stok aktual atau tekan Perbarui di bawah untuk menghitung ulang.</p>}
       </Panel>
       <section className="summary-kpi-grid" aria-label="Ringkasan prediksi belanja">
         <KpiCard label="Bahan disarankan dibeli" value={recommendations.length} unit="bahan" tone="blue" icon={ShoppingBasket} />
-        <KpiCard label="Estimasi anggaran" value={hasPrices ? total(recommendations, row => row.recommended * items.get(row.id).price) : null}
+        <KpiCard label="Estimasi anggaran" value={hasPrices ? total(recommendations, row => Math.round(row.recommended * items.get(row.id).price * 100) / 100) : null}
           currency detail={!hasPrices ? 'Harga sebagian bahan belum tersedia.' : undefined} tone="warning" icon={Coins} />
       </section>
       <Panel>
@@ -172,9 +230,13 @@ export default function PrediksiBelanja() {
           ['Stok saat dihitung', row => number(row.stock) + ' ' + row.unit],
           ['Perkiraan terpakai', row => number(row.usage) + ' ' + row.unit],
           ['Saran beli', row => <Badge tone="orange">+{number(row.recommended)} {row.unit}</Badge>],
+          ['Sumber', row => {
+            const badge = predictionSourceBadge(row.predictionSource)
+            return <Badge tone={badge.tone}>{badge.label}</Badge>
+          }],
         ]} />
       </Panel>
-      <ShoppingXaiPanel targetDate={prediction.targetDate} stale={prediction.stale} />
+      <ShoppingXaiPanel prediction={prediction} onRefreshed={resource.reload} />
     </>}
   </>
 }
