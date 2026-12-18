@@ -13,6 +13,8 @@ const {
   jobIdParamSchema,
   receiptIdParamSchema,
   confirmOcrBodySchema,
+  chatBodySchema,
+  sessionIdParamSchema,
 } = require('../validator/schema');
 const { createAiController } = require('../controller/aiController');
 
@@ -120,6 +122,38 @@ function createAiRouter({
     authorize('owner', 'staff'),
     validate(jobIdParamSchema, 'params'),
     controller.getJobById,
+  );
+
+  router.get(
+    '/ai/chat/sessions',
+    authenticateMiddleware,
+    authorize('owner', 'staff'),
+    controller.listChatSessions,
+  );
+
+  router.get(
+    '/ai/chat/sessions/:session_id/messages',
+    authenticateMiddleware,
+    authorize('owner', 'staff'),
+    validate(sessionIdParamSchema, 'params'),
+    controller.listChatMessages,
+  );
+
+  router.delete(
+    '/ai/chat/sessions/:session_id',
+    authenticateMiddleware,
+    authorize('owner', 'staff'),
+    validate(sessionIdParamSchema, 'params'),
+    controller.deleteChatSession,
+  );
+
+  router.post(
+    '/ai/chat',
+    authenticateMiddleware,
+    authorize('owner', 'staff'),
+    aiRateLimiter,
+    validate(chatBodySchema, 'body'),
+    controller.chat,
   );
 
   return router;

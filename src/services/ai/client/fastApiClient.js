@@ -86,6 +86,11 @@ function createFastApiClient({
       }),
     ]),
   );
+  const chatBreaker = createCircuitBreaker({
+    failureThreshold,
+    openDurationMs,
+    nowFn,
+  });
 
   function normalizedBaseUrl() {
     return String(baseUrl || '').trim().replace(/\/+$/, '');
@@ -244,6 +249,73 @@ function createFastApiClient({
     });
   }
 
+  async function chatStream({ payload, requestId, signal } = {}) {
+    const cleanBase = normalizedBaseUrl();
+    if (!cleanBase) {
+      return { ok: false, reason: 'AI_NOT_CONFIGURED', latencyMs: 0 };
+    }
+
+    const breaker = chatBreaker;
+    if (!breaker.canExecute()) {
+      return { ok: false, reason: 'CIRCUIT_OPEN', latencyMs: 0 };
+    }
+
+    const correlationId = requestId || crypto.randomUUID();
+    const targetUrl = `${cleanBase}/internal/v1/chat`;
+    const startedAt = nowFn();
+    const timeoutSignal = AbortSignal.timeout(Math.max(timeoutMs, 30000));
+    const combinedSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal;
+
+    try {
+      const response = await fetchImpl(targetUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'text/event-stream',
+          'X-Internal-Api-Key': apiKey || '',
+          'X-Request-Id': correlationId,
+          'X-Correlation-Id': correlationId,
+        },
+        body: JSON.stringify(payload),
+        signal: combinedSignal,
+      });
+
+      const latencyMs = Math.max(0, nowFn() - startedAt);
+      if (response.ok && response.body) {
+        breaker.recordSuccess();
+        return { ok: true, response, latencyMs };
+      }
+
+      if (response.status === 400 || response.status === 422 || response.status === 404 || response.status === 405) {
+        return {
+          ok: false,
+          statusCode: response.status,
+          reason: response.status === 404 || response.status === 405 ? 'AI_ENDPOINT_NOT_FOUND' : 'AI_INVALID_PAYLOAD',
+          latencyMs,
+        };
+      }
+
+      breaker.recordFailure();
+      return {
+        ok: false,
+        statusCode: response.status,
+        reason: response.status === 429 ? 'UPSTREAM_RATE_LIMIT' : 'AI_UNAVAILABLE',
+        latencyMs,
+      };
+    } catch (err) {
+      const latencyMs = Math.max(0, nowFn() - startedAt);
+      if (!signal?.aborted) {
+        breaker.recordFailure();
+      }
+      const isTimeout = err?.name === 'TimeoutError' || err?.name === 'AbortError';
+      return {
+        ok: false,
+        reason: isTimeout ? 'AI_TIMEOUT' : 'AI_CONNECTION_ERROR',
+        latencyMs,
+      };
+    }
+  }
+
   async function checkHealth() {
     const cleanBase = normalizedBaseUrl();
     if (!cleanBase) {
@@ -265,6 +337,9 @@ function createFastApiClient({
   }
 
   function getCircuitState(capability) {
+    if (capability === 'chat') {
+      return chatBreaker.getState();
+    }
     if (capability && Object.prototype.hasOwnProperty.call(breakers, capability)) {
       return breakers[capability].getState();
     }
@@ -281,10 +356,15 @@ function createFastApiClient({
   }
 
   function resetCircuit(capability) {
+    if (capability === 'chat') {
+      chatBreaker.reset();
+      return;
+    }
     if (capability && Object.prototype.hasOwnProperty.call(breakers, capability)) {
       breakers[capability].reset();
       return;
     }
+    chatBreaker.reset();
     for (const cap of AI_CAPABILITIES) {
       breakers[cap].reset();
     }
@@ -295,6 +375,7 @@ function createFastApiClient({
     xaiRecap,
     xaiFinance,
     extractOcr,
+    chatStream,
     checkHealth,
     getCircuitState,
     getCircuitStates,
