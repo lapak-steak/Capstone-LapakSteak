@@ -353,6 +353,16 @@ describe('Real PostgreSQL Integration Suite (AUD-26)', () => {
     assert.equal(buncisDetail.body.data.is_low_stock, true);
     assert.equal(buncisDetail.body.data.base_unit_locked, true);
 
+    const { rows: [aiStockRow] } = await pool.query(
+      'SELECT usable_stock, expiring_soon_qty, expired_unwasted_qty, stock_status FROM public.fn_ai_stock_status() WHERE ingredient_id = $1',
+      [buncisId],
+    );
+    assert.ok(aiStockRow, 'fn_ai_stock_status() wajib mengembalikan baris bahan aktif');
+    assert.equal(Number(aiStockRow.usable_stock), 0.5);
+    assert.equal(Number(aiStockRow.expiring_soon_qty), 0.5);
+    assert.equal(Number(aiStockRow.expired_unwasted_qty), 1.5);
+    assert.equal(aiStockRow.stock_status, 'LOW');
+
     const emptyDetail = await request(app)
       .get(`/api/v1/ingredients/${emptyId}`)
       .set('Authorization', `Bearer ${ownerToken}`);
@@ -732,6 +742,7 @@ describe('Real PostgreSQL Integration Suite (AUD-26)', () => {
       'public.fn_ai_daily_financial_summary(integer)',
       'public.fn_ai_daily_stock_flow(integer)',
       'public.fn_ai_daily_menu_sales(integer)',
+      'public.fn_ai_stock_status()',
     ];
     for (const sig of fnSignatures) {
       const { rows } = await pool.query(
@@ -741,13 +752,22 @@ describe('Real PostgreSQL Integration Suite (AUD-26)', () => {
       assert.equal(rows[0].can_exec, true, `lapak_ai_readonly wajib punya EXECUTE pada ${sig}`);
     }
 
-    // Buktikan tipe kolom & eksekusi ketiga fungsi SECURITY DEFINER valid di PostgreSQL nyata
+    const { rows: [publicExecStatus] } = await pool.query(
+      `SELECT has_function_privilege('anon', 'public.fn_ai_stock_status()', 'EXECUTE') AS anon_exec,
+              has_function_privilege('authenticated', 'public.fn_ai_stock_status()', 'EXECUTE') AS auth_exec`,
+    );
+    assert.equal(publicExecStatus.anon_exec, false);
+    assert.equal(publicExecStatus.auth_exec, false);
+
+    // Buktikan tipe kolom & eksekusi keempat fungsi SECURITY DEFINER valid di PostgreSQL nyata
     const finAgg = await pool.query('SELECT * FROM public.fn_ai_daily_financial_summary(30)');
     const stockAgg = await pool.query('SELECT * FROM public.fn_ai_daily_stock_flow(30)');
     const menuAgg = await pool.query('SELECT * FROM public.fn_ai_daily_menu_sales(30)');
+    const stockStatusAgg = await pool.query('SELECT * FROM public.fn_ai_stock_status()');
     assert.ok(Array.isArray(finAgg.rows));
     assert.ok(Array.isArray(stockAgg.rows));
     assert.ok(Array.isArray(menuAgg.rows));
+    assert.ok(Array.isArray(stockStatusAgg.rows));
 
     // Verifikasi AUD-43: createIngredient menginvalidasi Smart Cache prediksi secara atomik
     const cacheRow = await pool.query(

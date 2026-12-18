@@ -12,10 +12,13 @@ const {
   addCalendarDays,
   computeExpiredAt,
   getBatchExpiryInfo,
+  getWitaDateString,
+  MS_PER_DAY,
   witaEndExclusiveIso,
   witaStartOfDayIso,
 } = require('../../../utils/expiry');
 const { fromMilliUnits, toMilliUnits } = require('../../../utils/units');
+const { buildStatisticalPredictions } = require('../../../utils/statisticalFallback');
 const { invalidateAiSmartCache } = require('../../stocks/repositories/stockRepository');
 
 const {
@@ -365,6 +368,203 @@ async function findLatestSucceeded({ requestType, scope = 'all' }) {
   );
 
   return rows[0] ? formatHistoryRow(rows[0]) : null;
+}
+
+async function findPredictionCacheForDate({ targetDate, includeStale = true }) {
+  const pool = requirePool();
+  const validClause = includeStale ? '' : 'AND is_valid = true';
+  const { rows } = await pool.query(
+    `SELECT *
+     FROM ai_recommendations_history
+     WHERE request_type = 'prediction'
+       AND status = 'succeeded'
+       ${validClause}
+       AND (
+         input_payload->>'cache_key' = $1
+         OR (
+           input_payload->>'scope' = 'all'
+           AND COALESCE(response_data->>'target_date', input_payload->>'target_date') = $2
+         )
+       )
+     ORDER BY created_at DESC
+     LIMIT 1`,
+    [`pred:${targetDate}:all`, targetDate],
+  );
+
+  return rows[0] ? formatHistoryRow(rows[0]) : null;
+}
+
+function enrichMlPredictionSnapshot({
+  targetDate,
+  ingredientId = null,
+  opContext = null,
+  predIngredients = [],
+  cachedPredictionRow = null,
+  scheduleDays = env.aiPredictScheduleDays || 1,
+  now = new Date(),
+  prioritizeBuyItems = false,
+}) {
+  const refreshedRaw = cachedPredictionRow?.completed_at || cachedPredictionRow?.created_at || null;
+  const refreshedMs = refreshedRaw ? new Date(refreshedRaw).getTime() : NaN;
+  const withinSchedule =
+    !Number.isFinite(refreshedMs) ||
+    now.getTime() - refreshedMs < scheduleDays * MS_PER_DAY;
+  const rowTargetDate =
+    cachedPredictionRow?.response_data?.target_date ||
+    cachedPredictionRow?.input_payload?.target_date ||
+    null;
+  const dateMatches = !rowTargetDate || rowTargetDate === targetDate;
+  const activeCachedRow =
+    cachedPredictionRow && withinSchedule && dateMatches ? cachedPredictionRow : null;
+
+  const baseline = buildStatisticalPredictions({
+    targetDate,
+    ingredients: predIngredients,
+  });
+  const ingById = new Map(predIngredients.map((item) => [item.ingredient_id, item]));
+  const baselineById = new Map(
+    baseline.recommendations.map((item) => [item.ingredient_id, item]),
+  );
+
+  const expiringByIng = new Map();
+  for (const batch of opContext?.expiring_batches || []) {
+    expiringByIng.set(
+      batch.ingredient_id,
+      (expiringByIng.get(batch.ingredient_id) || 0) + (Number(batch.remaining_qty) || 0),
+    );
+  }
+
+  const cachedRecs = Array.isArray(activeCachedRow?.response_data?.recommendations)
+    ? activeCachedRow.response_data.recommendations.filter(
+        (item) => (!ingredientId || item.ingredient_id === ingredientId) && ingById.has(item.ingredient_id),
+      )
+    : [];
+
+  const sourceRecs = cachedRecs.length > 0 ? cachedRecs : baseline.recommendations;
+  const enrichedPredictions = sourceRecs.map((item) => {
+    const ing = ingById.get(item.ingredient_id);
+    const base = baselineById.get(item.ingredient_id);
+    const rawCost = ing?.default_unit_cost ?? item.unit_cost ?? null;
+    const unitCost =
+      rawCost !== null && rawCost !== undefined && Number.isFinite(Number(rawCost)) && Number(rawCost) >= 0
+        ? Math.round(Number(rawCost) * 100) / 100
+        : null;
+    const buyQty = Math.max(0, Number(item.recommended_buy_qty) || 0);
+    const priceAvailable = unitCost !== null;
+    const estimatedSubtotal = priceAvailable
+      ? Math.round(buyQty * unitCost * 100) / 100
+      : null;
+
+    return {
+      ingredient_id: item.ingredient_id,
+      ingredient_name: item.ingredient_name || ing?.name || 'Bahan Baku',
+      base_unit: item.base_unit || ing?.base_unit || 'kg',
+      current_stock:
+        item.current_stock !== undefined && item.current_stock !== null
+          ? Number(item.current_stock)
+          : base
+            ? Number(base.current_stock)
+            : Number(ing?.current_stock) || 0,
+      predicted_usage: Math.max(0, Number(item.predicted_usage) || 0),
+      recommended_buy_qty: buyQty,
+      unit_cost: unitCost,
+      estimated_subtotal: estimatedSubtotal,
+      price_available: priceAvailable,
+      trend_pct:
+        item.trend_pct !== undefined && item.trend_pct !== null
+          ? Number(item.trend_pct)
+          : base
+            ? Number(base.trend_pct) || 0
+            : 0,
+      expiring_soon_qty: expiringByIng.has(item.ingredient_id)
+        ? expiringByIng.get(item.ingredient_id)
+        : Number(ing?.expiring_soon_qty) || 0,
+      reasoning: item.reasoning || base?.reasoning || null,
+    };
+  });
+
+  const buyItems = enrichedPredictions.filter((item) => item.recommended_buy_qty > 0);
+  const pricedItems = buyItems.filter((item) => item.price_available);
+  const totalEstimatedBudget =
+    Math.round(
+      pricedItems.reduce((sum, item) => sum + (item.estimated_subtotal || 0), 0) * 100,
+    ) / 100;
+  const unpricedCount = buyItems.length - pricedItems.length;
+
+  // ponytail: surface items to buy (most expensive first) before zero-buy rows so context truncation never drops shopping priorities.
+  const orderedForChat = prioritizeBuyItems
+    ? [...enrichedPredictions].sort((a, b) => {
+        const buyDiff = (b.recommended_buy_qty > 0 ? 1 : 0) - (a.recommended_buy_qty > 0 ? 1 : 0);
+        if (buyDiff !== 0) return buyDiff;
+        const costDiff = (b.estimated_subtotal ?? -1) - (a.estimated_subtotal ?? -1);
+        if (costDiff !== 0) return costDiff;
+        return b.recommended_buy_qty - a.recommended_buy_qty;
+      })
+    : enrichedPredictions;
+
+  return {
+    target_date: targetDate,
+    prediction_source: activeCachedRow?.source || 'statistical_fallback',
+    is_stale: activeCachedRow ? !activeCachedRow.is_valid : false,
+    budget_summary: {
+      total_items_to_buy: buyItems.length,
+      priced_items_count: pricedItems.length,
+      unpriced_items_count: unpricedCount,
+      total_estimated_budget: totalEstimatedBudget,
+      has_unpriced_items: unpricedCount > 0,
+    },
+    predictions: enrichedPredictions,
+    items: orderedForChat.slice(0, 60).map((item) => ({
+      ingredient_id: item.ingredient_id,
+      ingredient_name: item.ingredient_name,
+      base_unit: item.base_unit,
+      current_stock: item.current_stock,
+      predicted_usage: item.predicted_usage,
+      recommended_buy_qty: item.recommended_buy_qty,
+      unit_cost: item.unit_cost,
+      estimated_subtotal: item.estimated_subtotal,
+      price_available: item.price_available,
+      expiring_soon_qty: item.expiring_soon_qty,
+      reasoning: item.reasoning,
+    })),
+    opContext,
+  };
+}
+
+async function buildMlPredictionSnapshot(argOrTargetDate) {
+  const options =
+    typeof argOrTargetDate === 'string'
+      ? { targetDate: argOrTargetDate }
+      : argOrTargetDate || {};
+  const {
+    targetDate,
+    currentDateWita = getWitaDateString(),
+    ingredientId = null,
+    includeStale = true,
+    scheduleDays = env.aiPredictScheduleDays || 1,
+    now = new Date(),
+    prioritizeBuyItems = false,
+  } = options;
+
+  const [opContext, predIngredients, cachedPredictionRow] = await Promise.all([
+    getXaiOperationalContext({ currentDateWita, ingredientId }),
+    getPredictionIngredientsContext({
+      targetDate,
+      ingredientIds: ingredientId ? [ingredientId] : null,
+    }),
+    findPredictionCacheForDate({ targetDate, includeStale }),
+  ]);
+
+  return enrichMlPredictionSnapshot({
+    targetDate,
+    ingredientId,
+    opContext,
+    predIngredients,
+    cachedPredictionRow,
+    scheduleDays,
+    now,
+    prioritizeBuyItems,
+  });
 }
 
 async function saveHistoryRecord({
@@ -1087,10 +1287,157 @@ async function getFinanceXaiContext({ targetDate }) {
   };
 }
 
+async function assertChatSessionOwnership(pool, { sessionId, userId }) {
+  const { rows } = await pool.query(
+    `SELECT id, user_id, title, created_at, updated_at
+     FROM ai_chat_sessions
+     WHERE id = $1`,
+    [sessionId],
+  );
+  const session = rows[0];
+  if (!session) {
+    throw new NotFoundError('Sesi chat tidak ditemukan', {
+      code: 'CHAT_SESSION_NOT_FOUND',
+    });
+  }
+  if (session.user_id !== userId) {
+    throw new AuthorizationError('Anda tidak memiliki akses ke sesi chat pengguna lain', {
+      code: 'FORBIDDEN',
+    });
+  }
+  return session;
+}
+
+async function createChatSession({ userId, title }) {
+  const pool = requirePool();
+  const cleanTitle = String(title || 'Percakapan Baru').trim().slice(0, 120) || 'Percakapan Baru';
+  const { rows } = await pool.query(
+    `INSERT INTO ai_chat_sessions (user_id, title)
+     VALUES ($1, $2)
+     RETURNING id, user_id, title, created_at, updated_at`,
+    [userId, cleanTitle],
+  );
+  return rows[0];
+}
+
+async function findChatSessionById({ sessionId, userId }) {
+  const pool = requirePool();
+  return assertChatSessionOwnership(pool, { sessionId, userId });
+}
+
+async function listChatSessions({ userId, limit = 30 }) {
+  const pool = requirePool();
+  const safeLimit = Math.max(1, Math.min(100, Number(limit) || 30));
+  const { rows } = await pool.query(
+    `SELECT id, user_id, title, created_at, updated_at
+     FROM ai_chat_sessions
+     WHERE user_id = $1
+     ORDER BY updated_at DESC, id DESC
+     LIMIT $2`,
+    [userId, safeLimit],
+  );
+  return rows;
+}
+
+async function deleteChatSession({ sessionId, userId }) {
+  const pool = requirePool();
+  await assertChatSessionOwnership(pool, { sessionId, userId });
+  await pool.query('DELETE FROM ai_chat_sessions WHERE id = $1 AND user_id = $2', [
+    sessionId,
+    userId,
+  ]);
+  return { deleted: true, session_id: sessionId };
+}
+
+async function listChatMessages({ sessionId, userId, limit = 100 }) {
+  const pool = requirePool();
+  await assertChatSessionOwnership(pool, { sessionId, userId });
+  const safeLimit = Math.max(1, Math.min(200, Number(limit) || 100));
+  const { rows } = await pool.query(
+    `SELECT id, session_id, role, content, citations, sources_used, guardrail_triggered, metadata, created_at
+     FROM ai_chat_messages
+     WHERE session_id = $1
+     ORDER BY created_at ASC, id ASC
+     LIMIT $2`,
+    [sessionId, safeLimit],
+  );
+  return rows;
+}
+
+async function getRecentChatHistory({ sessionId, limit = 6 }) {
+  const pool = requirePool();
+  const safeLimit = Math.max(1, Math.min(12, Number(limit) || 6));
+  const { rows } = await pool.query(
+    `SELECT role, content
+     FROM ai_chat_messages
+     WHERE session_id = $1
+     ORDER BY created_at DESC, id DESC
+     LIMIT $2`,
+    [sessionId, safeLimit],
+  );
+  return rows.reverse().map((r) => ({ role: r.role, content: r.content }));
+}
+
+async function appendChatMessage({
+  sessionId,
+  role,
+  content,
+  citations = [],
+  sourcesUsed = [],
+  guardrailTriggered = false,
+  metadata = {},
+}) {
+  const pool = requirePool();
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const { rows } = await client.query(
+      `INSERT INTO ai_chat_messages (
+         session_id,
+         role,
+         content,
+         citations,
+         sources_used,
+         guardrail_triggered,
+         metadata
+       )
+       VALUES ($1, $2, $3, $4::jsonb, $5::text[], $6, $7::jsonb)
+       RETURNING id, session_id, role, content, citations, sources_used, guardrail_triggered, metadata, created_at`,
+      [
+        sessionId,
+        role,
+        String(content || ''),
+        JSON.stringify(Array.isArray(citations) ? citations : []),
+        Array.isArray(sourcesUsed) ? sourcesUsed : [],
+        Boolean(guardrailTriggered),
+        JSON.stringify(metadata && typeof metadata === 'object' ? metadata : {}),
+      ],
+    );
+    await client.query('UPDATE ai_chat_sessions SET updated_at = NOW() WHERE id = $1', [sessionId]);
+    await client.query('COMMIT');
+    return rows[0];
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
 module.exports = {
   getPredictionIngredientsContext,
   getXaiOperationalContext,
   getFinanceXaiContext,
+  enrichMlPredictionSnapshot,
+  buildMlPredictionSnapshot,
+  findPredictionCacheForDate,
+  createChatSession,
+  findChatSessionById,
+  listChatSessions,
+  deleteChatSession,
+  listChatMessages,
+  getRecentChatHistory,
+  appendChatMessage,
   findValidCache,
   findLatestSucceeded,
   saveHistoryRecord,

@@ -18,7 +18,8 @@
     "migrate:up": "node src/database/migrate.js up",
     "migrate:down": "node src/database/migrate.js down",
     "seed": "node src/database/seeds/seed.js",
-    "user:reset-password": "node src/scripts/resetPassword.js"
+    "user:reset-password": "node src/scripts/resetPassword.js",
+    "ai:ingest-guidebook": "node src/scripts/ingestGuidebook.js"
   },
   "license": "UNLICENSED",
   "dependencies": {
