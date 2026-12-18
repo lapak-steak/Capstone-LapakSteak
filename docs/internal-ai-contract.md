@@ -50,16 +50,23 @@ Dipanggil oleh `GET /ready` milik Express (timeout 2 detik).
 ### 3.2 `POST /internal/v1/predict` — Prediksi Belanja Harian *(Wajib MVP)*
 Express hanya memanggil ini jika **Smart Cache** kosong atau ada mutasi stok baru.
 
+Express menjalankan ML untuk target besok di Asia/Makassar. `history_through` adalah tanggal hari lengkap terakhir, yaitu H−2. Histori berisi maksimal 56 hari aktual hingga tanggal tersebut. Hari tanpa catatan tidak dikirim sebagai nol, dan entri di luar jendela diabaikan. Bahan B01–B05 dalam kg dapat memakai ML bila historinya cukup. Gunakan `ds_code` dari pemetaan UUID dan kirim `default_unit_cost: null` jika harga belum tersedia. Kontrak lama tanpa cutoff tetap diterima dan memakai fallback.
+
+Stok sekarang menjumlahkan sisa batch yang valid saat permintaan dibuat. `expiring_soon_qty` menjumlahkan sisa batch dari kelompok tersebut yang kedaluwarsa pada atau sebelum pukul 00.00 WITA tanggal target. Saran beli menggunakan stok layak, ambang minimum, prediksi dan safety stock, lalu dibulatkan ke atas per 0,5 kg atau satu pcs.
+
 **Request (Express → FastAPI):**
 ```json
 {
   "target_date": "2026-11-24",
   "timezone": "Asia/Makassar",
+  "history_through": "2026-11-22",
   "ingredients": [
     {
       "ingredient_id": "11111111-1111-4111-8111-111111111111",
       "name": "Kentang Kupas",
       "base_unit": "kg",
+      "ds_code": "B02",
+      "default_unit_cost": null,
       "shelf_life_days": 7,
       "min_stock_threshold": 3.0,
       "current_stock": 2.5,
@@ -84,19 +91,24 @@ Express hanya memanggil ini jika **Smart Cache** kosong atau ada mutasi stok bar
       "base_unit": "kg",
       "predicted_usage": 5.8,
       "recommended_buy_qty": 4.5,
-      "confidence": 0.86,
+      "prediction_source": "ai_model",
+      "fallback_reason": null,
       "reasoning": "Pemakaian 7 hari terakhir naik; stok layak di bawah batas aman."
     }
   ],
   "metadata": {
-    "model_name": "demand-model-v1",
+    "model_name": "forest-3",
     "provider": "local-ml",
-    "model_version": "1.0.0",
-    "latency_ms": 185
+    "model_version": "stock-wita-h-minus-2-v1-forest-3-44d419cfc7",
+    "latency_ms": 185,
+    "ml_items": 1,
+    "fallback_items": 0
   }
 }
 ```
 > **Aturan:** `predicted_usage` & `recommended_buy_qty` wajib `>= 0` (tidak boleh negatif/`NaN`). Field `metadata` wajib ada untuk dicatat ke tabel `ai_recommendations_history`.
+
+Contoh request di atas hanya memperlihatkan dua hari. Payload tersebut menghasilkan fallback karena histori aktual belum cukup. Respons ML memperlihatkan bentuk hasil ketika data lengkap. Bila artefak hilang atau tidak kompatibel, FastAPI mengembalikan 503 `STOCK_MODEL_UNAVAILABLE` dan Express menjalankan fallback. Gunakan `model_loaded` dan `stock_model_version` dari health untuk kesiapan stok. Kolom `xai_provider_configured` melaporkan konfigurasi provider XAI secara terpisah.
 
 ---
 

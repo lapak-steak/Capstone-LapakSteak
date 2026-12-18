@@ -18,7 +18,10 @@ async function checkAiHealth() {
       },
       signal: AbortSignal.timeout(2000),
     });
-    return response.ok ? { status: 'up' } : { status: 'down' };
+    const body = response.ok ? await response.json() : null;
+    const ready = body?.model_loaded === true
+      && (!env.aiStockModelVersion || body.stock_model_version === env.aiStockModelVersion);
+    return { status: ready ? 'up' : 'down' };
   } catch {
     return { status: 'down' };
   }

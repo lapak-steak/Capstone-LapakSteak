@@ -36,6 +36,8 @@ const schema = Joi.object({
   AI_RATE_LIMIT_MAX: Joi.number().integer().min(1).max(500).default(30),
   AI_PREDICT_COOLDOWN_MINUTES: Joi.number().integer().min(0).max(1440).default(0),
   AI_PREDICT_SCHEDULE_DAYS: Joi.number().integer().min(1).max(30).default(1),
+  AI_STOCK_MODEL_VERSION: Joi.string().trim().max(50).pattern(/^[a-z0-9-]+$/).allow('').default(''),
+  AI_STOCK_INGREDIENT_MAP: Joi.string().default('{}'),
   STREAMLIT_DASHBOARD_URL: Joi.string().uri().allow('').optional(),
   DS_TOKEN_SECRET: Joi.string().allow('').optional(),
   DS_TOKEN_TTL_SECONDS: Joi.number().integer().min(30).max(300).default(300),
@@ -52,6 +54,22 @@ const { value, error } = schema.validate(process.env, {
 
 if (error) {
   throw new Error(`Invalid environment configuration: ${error.message}`);
+}
+
+const { value: stockIngredientMap, error: stockMapError } = Joi.object()
+  .pattern(Joi.string().guid({ separator: '-' }).lowercase(), Joi.string().valid('B01', 'B02', 'B03', 'B04', 'B05'))
+  .validate(parseStockIngredientMap(value.AI_STOCK_INGREDIENT_MAP), { convert: false });
+
+function parseStockIngredientMap(raw) {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    throw new Error('AI_STOCK_INGREDIENT_MAP must be a JSON object');
+  }
+}
+
+if (stockMapError || Object.keys(stockIngredientMap).length !== new Set(Object.values(stockIngredientMap)).size) {
+  throw new Error('AI_STOCK_INGREDIENT_MAP must map UUIDs to unique DS codes B01–B05');
 }
 
 const serverHeadersTimeoutMs =
@@ -92,6 +110,8 @@ const env = Object.freeze({
   aiRateLimitMax: value.AI_RATE_LIMIT_MAX,
   aiPredictCooldownMinutes: value.AI_PREDICT_COOLDOWN_MINUTES,
   aiPredictScheduleDays: value.AI_PREDICT_SCHEDULE_DAYS,
+  aiStockModelVersion: value.AI_STOCK_MODEL_VERSION,
+  aiStockIngredientMap: Object.freeze(stockIngredientMap),
   streamlitDashboardUrl: value.STREAMLIT_DASHBOARD_URL || '',
   dsTokenSecret: value.DS_TOKEN_SECRET || '',
   dsTokenTtlSeconds: value.DS_TOKEN_TTL_SECONDS,

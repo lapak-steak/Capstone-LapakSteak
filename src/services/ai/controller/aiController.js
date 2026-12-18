@@ -1,31 +1,37 @@
+const crypto = require('node:crypto');
+const { performance } = require('node:perf_hooks');
 const env = require('../../../config/env');
 const logger = require('../../../config/logger');
 const { AuthorizationError, InvariantError, NotFoundError, TooManyRequestsError } = require('../../../exceptions');
 const { sendSuccess } = require('../../../utils/response');
 const { addCalendarDays, getWitaDateString, MS_PER_DAY } = require('../../../utils/expiry');
-const { formatDecimal } = require('../../../utils/units');
 const {
-  buildStatisticalPredictions,
   buildStatisticalXaiRecap,
   evaluateXaiGuardrail,
   buildStatisticalXaiFinance,
   evaluateFinanceXaiGuardrail,
 } = require('../../../utils/statisticalFallback');
 const { defaultFastApiClient } = require('../client/fastApiClient');
+const { resolvePrediction } = require('../predictionResponse');
 const aiRepository = require('../repositories/aiRepository');
 
-function buildPredictCacheKey(targetDate, ingredientIds) {
+const stockMappingVersion = crypto.createHash('sha256')
+  .update(JSON.stringify(Object.entries(env.aiStockIngredientMap).sort()))
+  .digest('hex').slice(0, 12);
+
+function buildPredictCacheKey(targetDate, ingredientIds, historyThrough) {
+  const prefix = `pred:${targetDate}:${historyThrough}:${env.aiStockModelVersion || 'stock-v1'}:${stockMappingVersion}`;
   if (Array.isArray(ingredientIds) && ingredientIds.length > 0) {
     const sorted = [...ingredientIds].sort();
     return {
       scope: 'filtered',
-      cacheKey: `pred:${targetDate}:${sorted.join(',')}`,
+      cacheKey: `${prefix}:${sorted.join(',')}`,
     };
   }
 
   return {
     scope: 'all',
-    cacheKey: `pred:${targetDate}:all`,
+    cacheKey: `${prefix}:all`,
   };
 }
 
@@ -38,29 +44,6 @@ function buildScheduleMeta(refreshedAtIso, intervalDays) {
     next_scheduled_refresh_at: nextRefreshIso,
     refresh_interval_days: intervalDays,
   };
-}
-
-function normalizeUpstreamRecommendations(rawRecommendations, ingredientsContext) {
-  const byId = new Map(ingredientsContext.map((item) => [item.ingredient_id, item]));
-
-  return rawRecommendations.map((item) => {
-    const matched = byId.get(item.ingredient_id);
-    const predictedUsage = Math.max(0, Number(item.predicted_usage) || 0);
-    const recommendedBuy = Math.max(0, Number(item.recommended_buy_qty) || 0);
-    const currentStock = matched ? matched.current_stock : Math.max(0, Number(item.current_stock) || 0);
-
-    return {
-      ingredient_id: item.ingredient_id,
-      ingredient_name: item.ingredient_name || matched?.name || 'Bahan Baku',
-      base_unit: item.base_unit || matched?.base_unit || 'kg',
-      current_stock: formatDecimal(currentStock, 3),
-      predicted_usage: formatDecimal(predictedUsage, 3),
-      recommended_buy_qty: formatDecimal(recommendedBuy, 3),
-      confidence: item.confidence === undefined ? null : Number(item.confidence),
-      reasoning:
-        item.reasoning || 'Prediksi dihasilkan oleh model AI berdasarkan histori pemakaian.',
-    };
-  });
 }
 
 function normalizeOcrResponse(upstreamData, receiptId) {
@@ -105,6 +88,7 @@ function formatPredictionResponse(row, { cached, isStale, intervalDays }) {
     is_stale: isStale,
     ...scheduleMeta,
     target_date: data.target_date || row.input_payload?.target_date || null,
+    metadata: data.metadata || null,
     recommendations: Array.isArray(data.recommendations) ? data.recommendations : [],
   };
 }
@@ -307,6 +291,7 @@ function createAiController({
   async function resolvePredictionForRecap({
     userId,
     targetDate,
+    predictionContextMeta,
     predictionCacheKey,
     forceRefresh,
     requestId,
@@ -335,10 +320,11 @@ function createAiController({
     }
 
     if (forceRefresh) {
-      if (!predictionRow || !predictionRow.is_valid) {
+      if (!predictionRow || !predictionRow.is_valid || predictionRow.input_payload?.retry_upstream) {
         predictionRow = await executePrediction({
           userId,
           targetDate,
+          ...predictionContextMeta,
           ingredientIds: null,
           requestId,
         });
@@ -347,6 +333,7 @@ function createAiController({
       predictionRow = await executePrediction({
         userId,
         targetDate,
+        ...predictionContextMeta,
         ingredientIds: null,
         requestId,
       });
@@ -355,6 +342,15 @@ function createAiController({
     return {
       predictionRow,
       isStale: predictionRow ? !predictionRow.is_valid : false,
+    };
+  }
+
+  function predictionContext(targetDate, todayWita) {
+    const targetCutoff = addCalendarDays(targetDate, -2);
+    const lastClosedDay = addCalendarDays(todayWita, -1);
+    return {
+      historyThrough: targetCutoff < lastClosedDay ? targetCutoff : lastClosedDay,
+      supportsModel: targetDate === addCalendarDays(todayWita, 1),
     };
   }
 
@@ -444,61 +440,42 @@ function createAiController({
     }
   }
 
-  async function executePrediction({ userId, targetDate, ingredientIds = null, requestId }) {
-    const { scope, cacheKey } = buildPredictCacheKey(targetDate, ingredientIds);
+  async function executePrediction({
+    userId, targetDate, historyThrough, supportsModel, ingredientIds = null, requestId,
+  }) {
+    const { scope, cacheKey } = buildPredictCacheKey(targetDate, ingredientIds, historyThrough);
 
     if (inFlightPredictions.has(cacheKey)) {
       return inFlightPredictions.get(cacheKey);
     }
 
     const workPromise = (async () => {
-      const startedAt = Date.now();
-      const ingredientsContext = await repository.getPredictionIngredientsContext({
+      const startedAt = performance.now();
+      const ingredients = await repository.getPredictionIngredientsContext({
         targetDate,
+        historyThrough,
         ingredientIds,
       });
+      const ingredientsContext = ingredients.map((item) => ({
+        ...item,
+        ds_code: env.aiStockIngredientMap[item.ingredient_id] || null,
+      }));
 
       const upstreamPayload = {
         target_date: targetDate,
         timezone: env.businessTimezone,
+        history_through: historyThrough,
         ingredients: ingredientsContext,
       };
 
-      const upstream = await aiClient.predict({
+      const upstream = supportsModel ? await aiClient.predict({
         payload: upstreamPayload,
         requestId,
+      }) : { ok: false, reason: 'unsupported_target_date' };
+      const { source, retryUpstream, responseData } = resolvePrediction({
+        targetDate, historyThrough, ingredients: ingredientsContext, upstream,
       });
-
-      let source = 'statistical_fallback';
-      let responseData;
-      let metadata;
-
-      if (upstream.ok && Array.isArray(upstream.data?.recommendations)) {
-        source = 'ai_model';
-        responseData = {
-          target_date: upstream.data.target_date || targetDate,
-          recommendations: normalizeUpstreamRecommendations(
-            upstream.data.recommendations,
-            ingredientsContext,
-          ),
-        };
-        metadata = upstream.data.metadata || {};
-      } else {
-        const fallback = buildStatisticalPredictions({
-          targetDate,
-          ingredients: ingredientsContext,
-        });
-        responseData = {
-          target_date: fallback.target_date,
-          recommendations: fallback.recommendations,
-        };
-        metadata = fallback.metadata;
-      }
-
-      const latencyMs =
-        metadata.latency_ms !== undefined
-          ? Math.max(0, Math.round(Number(metadata.latency_ms)))
-          : Math.max(0, Date.now() - startedAt);
+      const { model_name, provider, model_version } = responseData.metadata;
 
       return repository.saveHistoryRecord({
         userId,
@@ -509,16 +486,18 @@ function createAiController({
           target_date: targetDate,
           ingredient_ids: ingredientIds || null,
           ingredient_count: ingredientsContext.length,
+          history_through: historyThrough,
+          retry_upstream: retryUpstream,
         },
         responseData,
         source,
-        modelName: metadata.model_name || null,
-        provider: metadata.provider || null,
-        modelVersion: metadata.model_version || null,
-        latencyMs,
+        modelName: model_name,
+        provider,
+        modelVersion: model_version,
+        latencyMs: Math.min(2_147_483_647, Math.round(performance.now() - startedAt)),
         guardrailTriggered: false,
         status: 'succeeded',
-        isValid: true,
+        isValid: !retryUpstream,
       });
     })();
 
@@ -538,7 +517,8 @@ function createAiController({
       force_refresh: forceRefresh = false,
     } = req.body || {};
     const targetDate = requestedDate || addCalendarDays(todayWita, 1);
-    const { cacheKey } = buildPredictCacheKey(targetDate, ingredientIds);
+    const context = predictionContext(targetDate, todayWita);
+    const { cacheKey } = buildPredictCacheKey(targetDate, ingredientIds, context.historyThrough);
 
     if (!forceRefresh) {
       const cachedRow = await repository.findValidCache({
@@ -578,6 +558,7 @@ function createAiController({
     const savedRow = await executePrediction({
       userId: req.user.id,
       targetDate,
+      ...context,
       ingredientIds: ingredientIds || null,
       requestId: req.requestId,
     });
@@ -598,6 +579,8 @@ function createAiController({
     const todayWita = getWitaDateString(now);
     const requestedDate = req.query.target_date || null;
     const targetDate = requestedDate || addCalendarDays(todayWita, 1);
+    const context = predictionContext(targetDate, todayWita);
+    const { cacheKey } = buildPredictCacheKey(targetDate, null, context.historyThrough);
 
     const latest = await repository.findLatestSucceeded({
       requestType: 'prediction',
@@ -610,9 +593,9 @@ function createAiController({
       const withinSchedule = ageMs < scheduleDays * MS_PER_DAY;
       const latestTargetDate =
         latest.response_data?.target_date || latest.input_payload?.target_date || null;
-      const dateMatches = latestTargetDate === targetDate;
+      const dateMatches = latestTargetDate === targetDate && latest.input_payload?.cache_key === cacheKey;
 
-      if (withinSchedule && dateMatches) {
+      if (withinSchedule && dateMatches && !latest.input_payload?.retry_upstream) {
         return sendSuccess(res, {
           statusCode: 200,
           message: 'Prediksi terjadwal terbaru berhasil diambil',
@@ -628,6 +611,7 @@ function createAiController({
     const generated = await executePrediction({
       userId: req.user.id,
       targetDate,
+      ...context,
       ingredientIds: null,
       requestId: req.requestId,
     });
@@ -652,8 +636,14 @@ function createAiController({
       force_refresh: forceRefresh = false,
     } = req.body || {};
     const targetDate = requestedDate || addCalendarDays(todayWita, 1);
-    const predictionCacheKey = `pred:${targetDate}:all`;
-    const cacheKey = `xai:${targetDate}:${ingredientId || 'all'}`;
+    const predictionContextMeta = predictionContext(targetDate, todayWita);
+    const { historyThrough } = predictionContextMeta;
+    const { cacheKey: predictionCacheKey } = buildPredictCacheKey(
+      targetDate,
+      null,
+      historyThrough,
+    );
+    const cacheKey = `xai:${predictionCacheKey}:${ingredientId || 'all'}`;
     const recapScope = ingredientId ? 'filtered' : 'all';
 
     if (forceRefresh) {
@@ -675,6 +665,7 @@ function createAiController({
     const { predictionRow, isStale } = await resolvePredictionForRecap({
       userId: req.user.id,
       targetDate,
+      predictionContextMeta,
       predictionCacheKey,
       forceRefresh,
       requestId: req.requestId,
@@ -738,11 +729,13 @@ function createAiController({
 
     const predIngredients = await repository.getPredictionIngredientsContext({
       targetDate,
+      historyThrough,
       ingredientIds: ingredientId ? [ingredientId] : null,
     });
 
     const snapshot = aiRepository.enrichMlPredictionSnapshot({
       targetDate,
+      historyThrough,
       ingredientId,
       opContext,
       predIngredients,
@@ -1152,9 +1145,14 @@ function createAiController({
     includeStale = true,
     prioritizeBuyItems = false,
   }) {
+    const { historyThrough } = predictionContext(targetDate, todayWita);
+    const { cacheKey: predictionCacheKey } = buildPredictCacheKey(targetDate, null, historyThrough);
+
     if (typeof repository.buildMlPredictionSnapshot === 'function') {
       return repository.buildMlPredictionSnapshot({
         targetDate,
+        historyThrough,
+        cacheKey: predictionCacheKey,
         currentDateWita: todayWita,
         ingredientId,
         includeStale,
@@ -1166,7 +1164,11 @@ function createAiController({
 
     const loadCache = async () => {
       if (typeof repository.findPredictionCacheForDate === 'function') {
-        return repository.findPredictionCacheForDate({ targetDate, includeStale });
+        return repository.findPredictionCacheForDate({
+          targetDate,
+          cacheKey: predictionCacheKey,
+          includeStale,
+        });
       }
       if (includeStale && typeof repository.findLatestSucceeded === 'function') {
         const latest = await repository.findLatestSucceeded({
@@ -1180,7 +1182,7 @@ function createAiController({
       }
       return repository.findValidCache({
         requestType: 'prediction',
-        cacheKey: `pred:${targetDate}:all`,
+        cacheKey: predictionCacheKey,
       });
     };
 
@@ -1188,6 +1190,7 @@ function createAiController({
       repository.getXaiOperationalContext({ currentDateWita: todayWita, ingredientId }),
       repository.getPredictionIngredientsContext({
         targetDate,
+        historyThrough,
         ingredientIds: ingredientId ? [ingredientId] : null,
       }),
       loadCache(),
@@ -1195,6 +1198,7 @@ function createAiController({
 
     return aiRepository.enrichMlPredictionSnapshot({
       targetDate,
+      historyThrough,
       ingredientId,
       opContext,
       predIngredients,
