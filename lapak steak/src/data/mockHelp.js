@@ -280,16 +280,22 @@ export const helpTopics = [
     ],
   },
   {
-    title: 'Rekap XAI',
+    title: 'Asisten AI',
     path: '/asisten-ai',
     guides: [
       {
-        title: 'Pahami alasan saran beli per bahan',
+        title: 'Tanya tentang stok, belanja, atau keuangan',
         steps: [
-          'Cek tanggal kebutuhan pada Rekap XAI, lalu pilih bahan yang ingin diperiksa.',
-          'Bandingkan Stok saat dihitung dengan Perkiraan terpakai. Baca label Saran beli atau Stok cukup.',
-          'Buka Lihat alasan lengkap. Jika muncul Estimasi statistik, penjelasan menggunakan hasil perhitungan statistik.',
-          'Pilih Lihat prediksi belanja untuk kembali ke daftar saran.',
+          'Pilih salah satu contoh pertanyaan, atau ketik pertanyaan lalu pilih Kirim.',
+          'Sebutkan periode atau nama bahan jika pertanyaannya tentang data tertentu.',
+          'Baca jawaban dan sumber datanya jika tersedia.',
+        ],
+      },
+      {
+        title: 'Buka riwayat atau mulai chat baru',
+        steps: [
+          'Buka Riwayat dan pilih percakapan yang ingin dilanjutkan. Di desktop, daftar riwayat ada di sisi kiri.',
+          'Pilih Chat baru untuk memulai percakapan baru.',
         ],
       },
     ],
