@@ -2,6 +2,8 @@
 
 Folder `experiment/` berisi seluruh notebook riset, benchmark model LLM, prototipe RAG, serta artefak hasil pengujian yang digunakan sebagai dasar pengambilan keputusan arsitektur layanan AI pada repositori `ai/`.
 
+Untuk model yang dikonfigurasi pada aplikasi dan bukti perilaku fitur, lihat [Model dan Evaluasi](../docs/model-dan-evaluasi.md) dan [Bukti untuk Reviewer](../docs/bukti-reviewer.md).
+
 ---
 
 ## Struktur Direktori
@@ -82,10 +84,12 @@ Sebelum memilih model utama (*primary*) dan cadangan (*failover*) untuk fitur **
 > *Catatan: Latency p50 rendah pada `qwen3.8-27b (groq)` disebabkan mayoritas panggilan langsung gagal cepat dengan error HTTP 400 `json_validate_failed` saat mencoba menghasilkan strict JSON schema.*
 
 ### Kesimpulan Benchmark
-- **`openai/gpt-oss-20b` (Groq)** unggul mutlak pada kepatuhan skema (`100,0%`), ketahanan serangan *prompt injection* (`100,0%`), *fact/numeric/entity/direction grounding*, serta biaya termurah (`$0.3088` per 1.000 request).
+- **`openai/gpt-oss-20b` (Groq)** mencapai validitas skema tertinggi (`100,0%`) dan biaya terendah (`$0.3088` per 1.000 permintaan) pada konfigurasi dan sampel ini.
 - **`gemini-3.5-flash-lite`** unggul pada kecepatan respons rata-rata (`2.756,4 ms`) dan tingkat kelulusan *output guardrail* keseluruhan (`81,8%`) dengan bahasa yang sangat natural untuk UMKM.
-- **`qwen/qwen3.8-27b` (Groq)** tidak layak digunakan untuk *strict JSON schema* pada konfigurasi ini karena hanya mencapai `21,2%` validitas skema.
+- **`qwen/qwen3.8-27b` (Groq)** mencapai `21,2%` validitas skema dalam percobaan rekap teks ini.
 - Temuan ini menjadi dasar desain **Split Model Architecture** (menggabungkan keandalan struktur `gpt-oss-20b` dan keunggulan narasi `gemini-3.5-flash-lite`) pada Eksperimen 3.
+
+Ketiga kandidat gagal memenuhi ambang gabungan eksperimen. Penilaian ini memakai tugas rekap teks. Lihat [demo OCR](../docs/ocr-scan-struk.md#contoh-isi-hasil) untuk bukti pembacaan gambar Qwen pada aplikasi.
 
 ---
 

@@ -2,6 +2,8 @@
 
 Dokumen ini merangkum hasil uji coba langsung fitur pengaman (*guardrail*) pada **Asisten AI Lapak Steak**, langkah demi langkah dari versi awal sampai versi yang sudah diperbaiki agar lebih ramah dan bisa diajak lanjut ngobrol (*follow-up*).
 
+Catatan ini merekam versi pengujian terdahulu. Untuk bukti demo dan batas yang diperiksa pada review terakhir, lihat [guardrail Asisten AI](chatbot/guardrail-dan-kondisi-gagal.md) dan [Bukti untuk Reviewer](bukti-reviewer.md).
+
 ---
 
 ## Ringkasan Alur Pengujian

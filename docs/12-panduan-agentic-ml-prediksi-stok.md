@@ -1,8 +1,8 @@
 # Panduan Agentic Coding: Fitur ML Prediksi Stok (`POST /internal/v1/predict`)
 
-Dokumen ini adalah spesifikasi dan instruksi kerja untuk **tim ML (dan AI coding agent)** agar proses **pembuatan model ML**, **format output ML**, dan **integrasi ke layanan `ai/` (FastAPI)** selaras 100% dengan sistem `backend/` (Express) dan fitur XAI yang sudah berjalan di repositori `lapak-steak`.
+Dokumen ini merupakan arsip panduan perancangan awal untuk tim ML. Untuk model yang dipaketkan, hasil evaluasi, dan cara hasil prediksi dipakai pada fitur saat ini, lihat [Model dan Evaluasi](model-dan-evaluasi.md) dan [Bukti untuk Reviewer](bukti-reviewer.md).
 
-> **Cara pakai untuk agentic coding:** Sertakan atau referensikan file ini sebagai konteks utama sebelum meminta coding agent membuat pipeline training, inference service, schema Pydantic, router FastAPI, atau unit test.
+> Bagian berikut menyimpan konteks rancangan awal dan contoh dari masa perencanaan.
 
 ---
 
