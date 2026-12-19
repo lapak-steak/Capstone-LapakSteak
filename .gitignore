@@ -1,0 +1,29 @@
+# Root workspace local files/folders (anchored with / so subproject docs/ and test/ stay tracked)
+/vid/
+/docs/
+/AGENTS.md
+/checkbox.md
+/CONTEXT.md
+/skills-lock.json
+/test.md
+/.agents/
+/.git-backup/
+/datascience-data/
+
+# Root Python & cache artifacts
+/.venv/
+/.pytest_cache/
+/__pycache__/
+
+# Safety ignores for secrets & runtime artifacts across subprojects
+.env
+.env.*
+!.env.example
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+Thumbs.db
