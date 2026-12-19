@@ -45,17 +45,23 @@ Pada host yang mendukung format ini, `public/_redirects` menangani refresh rute 
 
 - **Beranda.** Pantau stok layak pakai (`46` bahan aktif), batch yang perlu diperiksa, aktivitas terbaru, dan Ringkasan Penjualan dan Stok. Pilihan periode 7, 14, dan 30 hari berlaku untuk ringkasan dan grafik stok.
 - **Kasir.** Catat pesanan makan di tempat atau bungkus (`20` menu aktif & `134` resep), lihat riwayat, serta atur menu, foto, ketersediaan, dan resep. Saat pesanan disimpan, backend memotong stok FIFO sesuai resep dan mencatat pemasukan Kasir.
-- **Catat stok dan Pantau Usia Simpan.** Catat stok masuk, terpakai, dan rusak. Pantau batch berdasarkan batas simpan (`AUD-19` WITA), pindai struk belanja dengan konversi satuan otomatis, hitung harga satuan dari subtotal, penanda bahan tidak cocok, buka ulang struk belum dikonfirmasi (`reused: true`), dan unduh laporan stok Excel.
-- **Prediksi Belanja dan Rekap XAI.** Lihat saran pembelian (ML Random Forest 5 bahan segar + estimasi statistik 41 bahan lainnya), estimasi anggaran, dan alasan saran. Jadwal pembaruan prediksi mengikuti konfigurasi backend.
+- **Catat stok dan Pantau Usia Simpan.** Catat stok masuk, terpakai, dan rusak. Pantau batch berdasarkan batas simpan (zona waktu WITA), pindai struk belanja dengan konversi satuan otomatis, hitung harga satuan dari subtotal, penanda bahan tidak cocok, buka ulang struk belum dikonfirmasi, dan unduh laporan stok Excel.
+- **Prediksi Belanja dan Rekap XAI.** Lihat saran pembelian (model prediksi untuk 5 bahan segar utama dan estimasi statistik untuk 41 bahan lainnya), estimasi anggaran, dan alasan saran. Jadwal pembaruan prediksi mengikuti konfigurasi backend.
 - **Keuangan.** Catat pemasukan dan pengeluaran, lihat Analisis XAI Harian, cek transaksi otomatis dari Kasir dan belanja bahan, serta unduh laporan arus kas Excel.
-- **Asisten AI (Chatbot 2 Arah SSE).** Tanya jawab operasional stok, keuangan, menu, prediksi belanja, dan panduan aplikasi secara *streaming* (`text/event-stream`), lengkap dengan riwayat sesi per pengguna dan mode cadangan otomatis saat layanan AI offline.
+- **Asisten AI (Chatbot 2 Arah SSE).** Tanya jawab operasional stok, keuangan, menu, prediksi belanja, dan panduan aplikasi secara *streaming* (`text/event-stream`), lengkap dengan riwayat sesi per pengguna dan mode cadangan otomatis saat layanan AI tidak tersedia.
 - **Pengaturan.** Kelola bahan dan harga, atau buka menu Bantuan untuk mencari tutorial. Pemilik usaha dan staf menggunakan akun masing-masing. Menu Pengguna khusus Pemilik Usaha.
 
 ## Bukti Pengujian & Responsivitas
 
-- **Unit Tests (`npm test`):** `21/21` lulus (ekstraksi & konversi satuan OCR, auto-hitung harga satuan, validasi form, dan tampilan usia simpan WITA).
-- **Production Build (`npm run build`):** Lulus tanpa error dan `0` referensi `localhost:3000` pada bundle produksi `dist/`.
-- **Uji Integrasi & UI Responsif:** Lulus `26/26` skenario integrasi Scan Struk OCR (Mock AI) + `10/10` verifikasi database PG17, serta uji tampilan responsif di 4 viewport (Desktop `1920×1080`, Laptop `1280×800`, Mobile `390×844` & `440×956`) pada seluruh 10 halaman utama dengan `0` console error.
+- **Unit Tests (`npm test`):** `21/21` lulus (ekstraksi & konversi satuan OCR, perhitungan otomatis harga satuan dari subtotal, validasi form konfirmasi, dan tampilan batas usia simpan WITA).
+- **Production Build (`npm run build`):** Lulus tanpa error dan bebas dari referensi alamat lokal (`localhost`) pada berkas build produksi `dist/`.
+- **Uji Integrasi & Tampilan Responsif:** Lulus `26/26` skenario integrasi Scan Struk OCR (menggunakan simulasi layanan AI) + `10/10` verifikasi konsistensi database PostgreSQL 17, serta uji tampilan responsif di 4 ukuran layar (Desktop `1920×1080`, Laptop `1280×800`, Ponsel `390×844` & `440×956`) pada seluruh 10 halaman utama dengan `0` error konsol browser.
+
+### Keterbatasan
+
+- **Ketergantungan Koneksi & Layanan Backend/AI:** Aplikasi web membutuhkan koneksi ke API backend agar transaksi dapat tersimpan (belum mendukung mode *offline-first*). Fitur pembacaan struk otomatis (OCR) dan jawaban AI generatif juga bergantung pada ketersediaan layanan AI; bila sedang tidak tersedia, pengguna tetap dapat mencatat stok masuk dan melihat estimasi belanja secara manual/cadangan.
+- **Akurasi Pembacaan Struk Foto:** Pengujian otomatis alur Scan Struk dilakukan menggunakan simulasi respons AI dan data contoh. Pada penggunaan nyata, hasil pembacaan bergantung pada pencahayaan dan kejelasan foto struk, sehingga pengguna tetap diminta memeriksa dan mengonfirmasi jumlah, satuan, serta harga sebelum data disimpan.
+- **Cakupan Pengujian Lapangan:** Evaluasi antarmuka dan alur kerja baru dilakukan oleh tim pengembang secara internal menggunakan data simulasi, belum melalui pengujian penggunaan jangka panjang di operasional harian UMKM.
 
 ## Teknologi
 
