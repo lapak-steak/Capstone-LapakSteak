@@ -1,0 +1,1120 @@
+id_transaksi,tanggal,menu,kategori,variasi_saus,pilihan_karbo,qty,harga_satuan,total_harga,metode_pembayaran,kanal,jenis_data
+TRX-20260801-001,2026-08-01,Chicken Steak Double,Makanan,Blackpepper,Nasi Putih Pulen,1,25000,25000,Tunai,Dine-in,asli
+TRX-20260801-001,2026-08-01,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,asli
+TRX-20260801-001,2026-08-01,Keju Leleh,Add-ons+,,,1,5000,5000,Tunai,Dine-in,asli
+TRX-20260801-002,2026-08-01,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260801-002,2026-08-01,Telur,Add-ons+,,,1,4000,4000,Tunai,Dine-in,asli
+TMB-20260801-001,2026-08-01,Chicken Steak Double,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,25000,25000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260801-001,2026-08-01,Es Teh,Minuman,,,1,5000,5000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260801-002,2026-08-01,Chicken Steak Double,Makanan,BBQ Pedas,Nasi Putih Pulen,1,25000,25000,Tunai,Dine-in,tambahan
+TMB-20260801-003,2026-08-01,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260801-004,2026-08-01,Chicken Steak Double,Makanan,BBQ Pedas,Nasi Putih Pulen,1,25000,25000,Tunai,Dine-in,tambahan
+TMB-20260801-004,2026-08-01,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,tambahan
+TMB-20260801-005,2026-08-01,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,tambahan
+TMB-20260801-005,2026-08-01,Es Milo,Minuman,,,1,10000,10000,Tunai,Dine-in,tambahan
+TMB-20260801-005,2026-08-01,Telur,Add-ons+,,,1,4000,4000,Tunai,Dine-in,tambahan
+TMB-20260801-006,2026-08-01,Chicken Steak Double,Makanan,Blackpepper,Kentang Goreng Renyah,1,25000,25000,Tunai,Dine-in,tambahan
+TMB-20260801-006,2026-08-01,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,tambahan
+TMB-20260801-006,2026-08-01,Es Milo,Minuman,,,1,10000,10000,Tunai,Dine-in,tambahan
+TMB-20260801-007,2026-08-01,Chicken Steak Double,Makanan,Blackpepper,Kentang Goreng Renyah,1,25000,25000,Tunai,Dine-in,tambahan
+TMB-20260801-007,2026-08-01,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,tambahan
+TMB-20260801-008,2026-08-01,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,Tunai,Dine-in,tambahan
+TRX-20260802-001,2026-08-02,Chicken Steak Double,Makanan,BBQ Pedas,Nasi Putih Pulen,1,25000,25000,QRIS,Dine-in,asli
+TRX-20260802-002,2026-08-02,Chicken Steak Single,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,18000,18000,QRIS,Dine-in,asli
+TRX-20260802-003,2026-08-02,Chicken Steak Single,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,18000,18000,QRIS,Dine-in,asli
+TRX-20260802-003,2026-08-02,Saus Extra,Add-ons+,,,1,3000,3000,QRIS,Dine-in,asli
+TRX-20260802-004,2026-08-02,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,QRIS,Dine-in,asli
+TRX-20260802-004,2026-08-02,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,asli
+TMB-20260802-001,2026-08-02,Chicken Steak Single,Makanan,BBQ Original,Kentang Goreng Renyah,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260802-001,2026-08-02,Jeruk Nipis,Minuman,,,1,6000,6000,GoFood,GoFood,tambahan
+TMB-20260802-001,2026-08-02,Saus Extra,Add-ons+,,,1,3000,3000,GoFood,GoFood,tambahan
+TMB-20260802-002,2026-08-02,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260802-002,2026-08-02,Telur,Add-ons+,,,1,4000,4000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260802-003,2026-08-02,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260802-003,2026-08-02,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260802-003,2026-08-02,Telur,Add-ons+,,,1,4000,4000,GoFood,GoFood,tambahan
+TMB-20260802-004,2026-08-02,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260802-004,2026-08-02,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260802-004,2026-08-02,Frestea,Minuman,,,1,6000,6000,GoFood,GoFood,tambahan
+TMB-20260802-005,2026-08-02,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260802-005,2026-08-02,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260802-005,2026-08-02,Air Mineral,Minuman,,,1,4000,4000,GoFood,GoFood,tambahan
+TMB-20260802-006,2026-08-02,Chicken Steak Double,Makanan,BBQ Original,Nasi Putih Pulen,1,25000,25000,Tunai,Dine-in,tambahan
+TMB-20260802-006,2026-08-02,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,tambahan
+TRX-20260803-001,2026-08-03,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260803-001,2026-08-03,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,asli
+TRX-20260803-001,2026-08-03,Keju Leleh,Add-ons+,,,1,5000,5000,Tunai,Dine-in,asli
+TMB-20260803-001,2026-08-03,Chicken Steak Single,Makanan,BBQ Original,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,tambahan
+TMB-20260803-001,2026-08-03,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,tambahan
+TMB-20260803-001,2026-08-03,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,tambahan
+TMB-20260803-002,2026-08-03,Chicken Steak Double,Makanan,BBQ Original,Kentang Goreng Renyah,1,25000,25000,GoFood,GoFood,tambahan
+TMB-20260803-002,2026-08-03,Frestea,Minuman,,,1,6000,6000,GoFood,GoFood,tambahan
+TMB-20260803-003,2026-08-03,Chicken Steak Single,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260803-003,2026-08-03,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260803-003,2026-08-03,Air Mineral,Minuman,,,1,4000,4000,GoFood,GoFood,tambahan
+TMB-20260803-003,2026-08-03,Keju Leleh,Add-ons+,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260803-003,2026-08-03,Saus Extra,Add-ons+,,,1,3000,3000,GoFood,GoFood,tambahan
+TMB-20260803-004,2026-08-03,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260803-004,2026-08-03,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260803-004,2026-08-03,Air Mineral,Minuman,,,1,4000,4000,GoFood,GoFood,tambahan
+TMB-20260803-005,2026-08-03,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,GoFood,GoFood,tambahan
+TMB-20260803-006,2026-08-03,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,tambahan
+TMB-20260803-006,2026-08-03,Jeruk Nipis,Minuman,,,1,6000,6000,Tunai,Dine-in,tambahan
+TRX-20260804-001,2026-08-04,Chicken Steak Double,Makanan,BBQ Pedas,Nasi Putih Pulen,1,25000,25000,Tunai,Dine-in,asli
+TRX-20260804-001,2026-08-04,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,asli
+TRX-20260804-002,2026-08-04,Chicken Steak Double,Makanan,Blackpepper,Nasi Putih Pulen,1,25000,25000,QRIS,Dine-in,asli
+TRX-20260804-002,2026-08-04,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,asli
+TRX-20260804-002,2026-08-04,Telur,Add-ons+,,,1,4000,4000,QRIS,Dine-in,asli
+TMB-20260804-001,2026-08-04,Chicken Steak Double,Makanan,BBQ Original,Nasi Putih Pulen,1,25000,25000,QRIS,Dine-in,tambahan
+TMB-20260804-001,2026-08-04,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,tambahan
+TMB-20260804-002,2026-08-04,Burger Lapak Spesial,Makanan,,,1,25000,25000,Tunai,Dine-in,tambahan
+TMB-20260804-003,2026-08-04,Chicken Steak Single,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,tambahan
+TMB-20260804-003,2026-08-04,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,tambahan
+TMB-20260804-003,2026-08-04,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,tambahan
+TMB-20260804-004,2026-08-04,Chicken Steak Double,Makanan,BBQ Original,Kentang Goreng Renyah,1,25000,25000,GoFood,GoFood,tambahan
+TMB-20260804-004,2026-08-04,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260804-004,2026-08-04,Saus Extra,Add-ons+,,,1,3000,3000,GoFood,GoFood,tambahan
+TMB-20260804-005,2026-08-04,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260804-005,2026-08-04,Es Kopi Susu,Minuman,,,1,10000,10000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260804-005,2026-08-04,Keju Leleh,Add-ons+,,,1,5000,5000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260804-005,2026-08-04,Telur,Add-ons+,,,1,4000,4000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260804-005,2026-08-04,Saus Extra,Add-ons+,,,1,3000,3000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260804-006,2026-08-04,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,Tunai,Dine-in,tambahan
+TMB-20260804-006,2026-08-04,Es Kopi Susu,Minuman,,,1,10000,10000,Tunai,Dine-in,tambahan
+TRX-20260805-001,2026-08-05,Chicken Steak Double,Makanan,BBQ Original,Kentang Goreng Renyah,1,25000,25000,QRIS,Dine-in,asli
+TRX-20260805-001,2026-08-05,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,asli
+TRX-20260805-001,2026-08-05,Telur,Add-ons+,,,1,4000,4000,QRIS,Dine-in,asli
+TRX-20260805-002,2026-08-05,Chicken Steak Single,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,18000,18000,QRIS,Dine-in,asli
+TRX-20260805-002,2026-08-05,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,asli
+TMB-20260805-001,2026-08-05,Burger Lapak Spesial,Makanan,,,1,25000,25000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260805-002,2026-08-05,Burger Lapak Spesial,Makanan,,,1,25000,25000,GoFood,GoFood,tambahan
+TMB-20260805-002,2026-08-05,Frestea,Minuman,,,1,6000,6000,GoFood,GoFood,tambahan
+TMB-20260805-003,2026-08-05,Chicken Steak Double,Makanan,Blackpepper,Nasi Putih Pulen,1,25000,25000,Tunai,Dine-in,tambahan
+TMB-20260805-004,2026-08-05,Chicken Steak Double,Makanan,BBQ Pedas,Nasi Putih Pulen,1,25000,25000,QRIS,Dine-in,tambahan
+TMB-20260805-004,2026-08-05,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,tambahan
+TMB-20260805-004,2026-08-05,Keju Leleh,Add-ons+,,,1,5000,5000,QRIS,Dine-in,tambahan
+TMB-20260805-005,2026-08-05,Burger Lapak Spesial,Makanan,,,1,25000,25000,Tunai,Dine-in,tambahan
+TMB-20260805-006,2026-08-05,Chicken Steak Single,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,tambahan
+TMB-20260805-006,2026-08-05,Jamu Segar Waras,Minuman,,,1,10000,10000,Tunai,Dine-in,tambahan
+TRX-20260806-001,2026-08-06,Chicken Steak Single,Makanan,BBQ Original,Kentang Goreng Renyah,1,18000,18000,QRIS,Dine-in,asli
+TRX-20260806-001,2026-08-06,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,asli
+TRX-20260806-002,2026-08-06,Chicken Steak Double,Makanan,Blackpepper,Nasi Putih Pulen,1,25000,25000,QRIS,Dine-in,asli
+TRX-20260806-002,2026-08-06,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,asli
+TRX-20260806-002,2026-08-06,Saus Extra,Add-ons+,,,1,3000,3000,QRIS,Dine-in,asli
+TRX-20260806-003,2026-08-06,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260806-003,2026-08-06,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,asli
+TRX-20260806-003,2026-08-06,Telur,Add-ons+,,,1,4000,4000,Tunai,Dine-in,asli
+TMB-20260806-001,2026-08-06,Burger Lapak Spesial,Makanan,,,1,25000,25000,QRIS,Dine-in,tambahan
+TMB-20260806-002,2026-08-06,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260806-003,2026-08-06,Burger Lapak Spesial,Makanan,,,1,25000,25000,GoFood,GoFood,tambahan
+TMB-20260806-004,2026-08-06,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260806-004,2026-08-06,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260806-004,2026-08-06,Es Kopi Susu,Minuman,,,1,10000,10000,GoFood,GoFood,tambahan
+TMB-20260806-005,2026-08-06,Chicken Steak Double,Makanan,BBQ Pedas,Nasi Putih Pulen,1,25000,25000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260806-005,2026-08-06,Es Teh,Minuman,,,1,5000,5000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260806-006,2026-08-06,Chicken Steak Double,Makanan,Blackpepper,Kentang Goreng Renyah,1,25000,25000,Tunai,Dine-in,tambahan
+TMB-20260806-006,2026-08-06,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,tambahan
+TMB-20260806-006,2026-08-06,Keju Leleh,Add-ons+,,,1,5000,5000,Tunai,Dine-in,tambahan
+TRX-20260807-001,2026-08-07,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260807-001,2026-08-07,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,asli
+TRX-20260807-002,2026-08-07,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,QRIS,Dine-in,asli
+TRX-20260807-002,2026-08-07,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,asli
+TRX-20260807-003,2026-08-07,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,QRIS,Dine-in,asli
+TRX-20260807-003,2026-08-07,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,asli
+TRX-20260807-003,2026-08-07,Saus Extra,Add-ons+,,,1,3000,3000,QRIS,Dine-in,asli
+TMB-20260807-001,2026-08-07,Chicken Steak Double,Makanan,Blackpepper,Kentang Goreng Renyah,1,25000,25000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260807-001,2026-08-07,Es Teh,Minuman,,,1,5000,5000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260807-002,2026-08-07,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260807-003,2026-08-07,Chicken Steak Single,Makanan,BBQ Original,Kentang Goreng Renyah,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260807-003,2026-08-07,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260807-003,2026-08-07,Air Mineral,Minuman,,,1,4000,4000,GoFood,GoFood,tambahan
+TMB-20260807-003,2026-08-07,Frestea,Minuman,,,1,6000,6000,GoFood,GoFood,tambahan
+TMB-20260807-004,2026-08-07,Chicken Steak Single,Makanan,BBQ Original,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,tambahan
+TMB-20260807-004,2026-08-07,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,tambahan
+TMB-20260807-004,2026-08-07,Keju Leleh,Add-ons+,,,1,5000,5000,Tunai,Dine-in,tambahan
+TMB-20260807-005,2026-08-07,Chicken Steak Single,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260807-005,2026-08-07,Keju Leleh,Add-ons+,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260807-005,2026-08-07,Saus Extra,Add-ons+,,,1,3000,3000,GoFood,GoFood,tambahan
+TMB-20260807-006,2026-08-07,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260807-006,2026-08-07,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,tambahan
+TRX-20260808-001,2026-08-08,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260808-001,2026-08-08,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,asli
+TRX-20260808-002,2026-08-08,Chicken Steak Double,Makanan,BBQ Original,Nasi Putih Pulen,1,25000,25000,QRIS,Dine-in,asli
+TRX-20260808-002,2026-08-08,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,asli
+TRX-20260808-002,2026-08-08,Telur,Add-ons+,,,1,4000,4000,QRIS,Dine-in,asli
+TRX-20260808-003,2026-08-08,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,asli
+TMB-20260808-001,2026-08-08,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,GoFood,GoFood,tambahan
+TMB-20260808-002,2026-08-08,Burger Lapak Spesial,Makanan,,,1,25000,25000,GoFood,GoFood,tambahan
+TMB-20260808-003,2026-08-08,Burger Lapak Spesial,Makanan,,,1,25000,25000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260808-004,2026-08-08,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260808-004,2026-08-08,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260808-004,2026-08-08,Saus Extra,Add-ons+,,,1,3000,3000,GoFood,GoFood,tambahan
+TMB-20260808-005,2026-08-08,Chicken Steak Double,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,25000,25000,Tunai,Dine-in,tambahan
+TMB-20260808-005,2026-08-08,Telur,Add-ons+,,,1,4000,4000,Tunai,Dine-in,tambahan
+TMB-20260808-006,2026-08-08,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260808-006,2026-08-08,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260808-007,2026-08-08,Burger Lapak Spesial,Makanan,,,1,25000,25000,Tunai,Dine-in,tambahan
+TMB-20260808-007,2026-08-08,Jeruk Nipis,Minuman,,,1,6000,6000,Tunai,Dine-in,tambahan
+TRX-20260809-001,2026-08-09,Chicken Steak Double,Makanan,Blackpepper,Kentang Goreng Renyah,1,25000,25000,Tunai,Dine-in,asli
+TRX-20260809-001,2026-08-09,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,asli
+TRX-20260809-001,2026-08-09,Saus Extra,Add-ons+,,,1,3000,3000,Tunai,Dine-in,asli
+TRX-20260809-002,2026-08-09,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260809-002,2026-08-09,Saus Extra,Add-ons+,,,1,3000,3000,Tunai,Dine-in,asli
+TRX-20260809-003,2026-08-09,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260809-003,2026-08-09,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,asli
+TRX-20260809-004,2026-08-09,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260809-004,2026-08-09,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,asli
+TMB-20260809-001,2026-08-09,Chicken Steak Double,Makanan,Blackpepper,Nasi Putih Pulen,1,25000,25000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260809-001,2026-08-09,Saus Extra,Add-ons+,,,1,3000,3000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260809-002,2026-08-09,Chicken Steak Single,Makanan,BBQ Original,Kentang Goreng Renyah,1,18000,18000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260809-002,2026-08-09,Es Teh,Minuman,,,1,5000,5000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260809-002,2026-08-09,Air Mineral,Minuman,,,1,4000,4000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260809-002,2026-08-09,Keju Leleh,Add-ons+,,,1,5000,5000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260809-003,2026-08-09,Chicken Steak Single,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260809-003,2026-08-09,Keju Leleh,Add-ons+,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260809-004,2026-08-09,Chicken Steak Double,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,25000,25000,GoFood,GoFood,tambahan
+TMB-20260809-004,2026-08-09,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260809-004,2026-08-09,Telur,Add-ons+,,,1,4000,4000,GoFood,GoFood,tambahan
+TMB-20260809-005,2026-08-09,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260809-005,2026-08-09,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260809-005,2026-08-09,Jeruk Nipis,Minuman,,,1,6000,6000,GoFood,GoFood,tambahan
+TMB-20260809-005,2026-08-09,Keju Leleh,Add-ons+,,,1,5000,5000,GoFood,GoFood,tambahan
+TRX-20260810-001,2026-08-10,Chicken Steak Double,Makanan,BBQ Original,Nasi Putih Pulen,1,25000,25000,Tunai,Dine-in,asli
+TRX-20260810-001,2026-08-10,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,asli
+TRX-20260810-001,2026-08-10,Saus Extra,Add-ons+,,,1,3000,3000,Tunai,Dine-in,asli
+TMB-20260810-001,2026-08-10,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,Tunai,Dine-in,tambahan
+TMB-20260810-002,2026-08-10,Chicken Steak Double,Makanan,BBQ Original,Kentang Goreng Renyah,1,25000,25000,GoFood,GoFood,tambahan
+TMB-20260810-002,2026-08-10,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260810-003,2026-08-10,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260810-004,2026-08-10,Burger Lapak Spesial,Makanan,,,1,25000,25000,GoFood,GoFood,tambahan
+TMB-20260810-004,2026-08-10,Es Sirup,Minuman,,,1,10000,10000,GoFood,GoFood,tambahan
+TMB-20260810-005,2026-08-10,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,QRIS,Dine-in,tambahan
+TMB-20260810-005,2026-08-10,Es Milo,Minuman,,,1,10000,10000,QRIS,Dine-in,tambahan
+TMB-20260810-006,2026-08-10,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260810-006,2026-08-10,Saus Extra,Add-ons+,,,1,3000,3000,GoFood,GoFood,tambahan
+TMB-20260810-007,2026-08-10,Burger Lapak Spesial,Makanan,,,1,25000,25000,QRIS,Dine-in,tambahan
+TRX-20260811-001,2026-08-11,Chicken Steak Double,Makanan,Blackpepper,Kentang Goreng Renyah,1,25000,25000,Tunai,Dine-in,asli
+TRX-20260811-001,2026-08-11,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,asli
+TRX-20260811-002,2026-08-11,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260811-002,2026-08-11,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,asli
+TMB-20260811-001,2026-08-11,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,tambahan
+TMB-20260811-001,2026-08-11,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,tambahan
+TMB-20260811-001,2026-08-11,Keju Leleh,Add-ons+,,,1,5000,5000,Tunai,Dine-in,tambahan
+TMB-20260811-001,2026-08-11,Telur,Add-ons+,,,1,4000,4000,Tunai,Dine-in,tambahan
+TMB-20260811-002,2026-08-11,Chicken Steak Double,Makanan,BBQ Original,Nasi Putih Pulen,1,25000,25000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260811-002,2026-08-11,Es Teh,Minuman,,,1,5000,5000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260811-002,2026-08-11,Telur,Add-ons+,,,1,4000,4000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260811-003,2026-08-11,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260811-003,2026-08-11,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260811-003,2026-08-11,Air Mineral,Minuman,,,1,4000,4000,GoFood,GoFood,tambahan
+TMB-20260811-003,2026-08-11,Es Milo,Minuman,,,1,10000,10000,GoFood,GoFood,tambahan
+TMB-20260811-004,2026-08-11,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260811-005,2026-08-11,Burger Lapak Spesial,Makanan,,,1,25000,25000,QRIS,Dine-in,tambahan
+TMB-20260811-006,2026-08-11,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,tambahan
+TMB-20260811-006,2026-08-11,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,tambahan
+TMB-20260811-006,2026-08-11,Telur,Add-ons+,,,1,4000,4000,Tunai,Dine-in,tambahan
+TRX-20260812-001,2026-08-12,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260812-001,2026-08-12,Keju Leleh,Add-ons+,,,1,5000,5000,Tunai,Dine-in,asli
+TRX-20260812-002,2026-08-12,Chicken Steak Double,Makanan,BBQ Original,Nasi Putih Pulen,1,25000,25000,Tunai,Dine-in,asli
+TRX-20260812-002,2026-08-12,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,asli
+TRX-20260812-002,2026-08-12,Telur,Add-ons+,,,1,4000,4000,Tunai,Dine-in,asli
+TMB-20260812-001,2026-08-12,Chicken Steak Single,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260812-001,2026-08-12,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260812-001,2026-08-12,Es Sirup,Minuman,,,1,10000,10000,GoFood,GoFood,tambahan
+TMB-20260812-002,2026-08-12,Chicken Steak Double,Makanan,Blackpepper,Nasi Putih Pulen,1,25000,25000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260812-003,2026-08-12,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,QRIS,Dine-in,tambahan
+TMB-20260812-004,2026-08-12,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260812-004,2026-08-12,Es Teh,Minuman,,,1,5000,5000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260812-005,2026-08-12,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260812-005,2026-08-12,Jeruk Nipis,Minuman,,,1,6000,6000,ShopeeFood,ShopeeFood,tambahan
+TRX-20260813-001,2026-08-13,Chicken Steak Double,Makanan,Blackpepper,Nasi Putih Pulen,1,25000,25000,Tunai,Dine-in,asli
+TRX-20260813-001,2026-08-13,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,asli
+TRX-20260813-002,2026-08-13,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,asli
+TMB-20260813-001,2026-08-13,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,tambahan
+TMB-20260813-002,2026-08-13,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260813-003,2026-08-13,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,QRIS,Dine-in,tambahan
+TMB-20260813-003,2026-08-13,Jamu Segar Waras,Minuman,,,1,10000,10000,QRIS,Dine-in,tambahan
+TMB-20260813-004,2026-08-13,Chicken Steak Single,Makanan,BBQ Original,Kentang Goreng Renyah,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260813-004,2026-08-13,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260813-004,2026-08-13,Saus Extra,Add-ons+,,,1,3000,3000,GoFood,GoFood,tambahan
+TMB-20260813-005,2026-08-13,Chicken Steak Double,Makanan,Blackpepper,Nasi Putih Pulen,1,25000,25000,GoFood,GoFood,tambahan
+TMB-20260813-006,2026-08-13,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,QRIS,Dine-in,tambahan
+TMB-20260813-006,2026-08-13,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,tambahan
+TMB-20260813-006,2026-08-13,Telur,Add-ons+,,,1,4000,4000,QRIS,Dine-in,tambahan
+TRX-20260814-001,2026-08-14,Chicken Steak Double,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,25000,25000,Tunai,Dine-in,asli
+TRX-20260814-001,2026-08-14,Telur,Add-ons+,,,1,4000,4000,Tunai,Dine-in,asli
+TRX-20260814-002,2026-08-14,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260814-002,2026-08-14,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,asli
+TRX-20260814-003,2026-08-14,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260814-003,2026-08-14,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,asli
+TRX-20260814-003,2026-08-14,Saus Extra,Add-ons+,,,1,3000,3000,Tunai,Dine-in,asli
+TMB-20260814-001,2026-08-14,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,GoFood,GoFood,tambahan
+TMB-20260814-002,2026-08-14,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260814-002,2026-08-14,Keju Leleh,Add-ons+,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260814-003,2026-08-14,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,GoFood,GoFood,tambahan
+TMB-20260814-004,2026-08-14,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260814-004,2026-08-14,Es Teh,Minuman,,,1,5000,5000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260814-004,2026-08-14,Fanta,Minuman,,,1,5000,5000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260814-005,2026-08-14,Chicken Steak Double,Makanan,BBQ Original,Nasi Putih Pulen,1,25000,25000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260814-005,2026-08-14,Es Teh,Minuman,,,1,5000,5000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260814-005,2026-08-14,Telur,Add-ons+,,,1,4000,4000,ShopeeFood,ShopeeFood,tambahan
+TRX-20260815-001,2026-08-15,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260815-001,2026-08-15,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,asli
+TRX-20260815-001,2026-08-15,Keju Leleh,Add-ons+,,,1,5000,5000,Tunai,Dine-in,asli
+TRX-20260815-002,2026-08-15,Chicken Steak Single,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,18000,18000,QRIS,Dine-in,asli
+TRX-20260815-002,2026-08-15,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,asli
+TRX-20260815-003,2026-08-15,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,QRIS,Dine-in,asli
+TRX-20260815-003,2026-08-15,Telur,Add-ons+,,,1,4000,4000,QRIS,Dine-in,asli
+TRX-20260815-004,2026-08-15,Chicken Steak Double,Makanan,BBQ Original,Nasi Putih Pulen,1,25000,25000,Tunai,Dine-in,asli
+TMB-20260815-001,2026-08-15,Burger Lapak Spesial,Makanan,,,1,25000,25000,GoFood,GoFood,tambahan
+TMB-20260815-002,2026-08-15,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,QRIS,Dine-in,tambahan
+TMB-20260815-003,2026-08-15,Chicken Steak Double,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,25000,25000,QRIS,Dine-in,tambahan
+TMB-20260815-003,2026-08-15,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,tambahan
+TMB-20260815-003,2026-08-15,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,tambahan
+TMB-20260815-003,2026-08-15,Keju Leleh,Add-ons+,,,1,5000,5000,QRIS,Dine-in,tambahan
+TMB-20260815-004,2026-08-15,Burger Lapak Spesial,Makanan,,,1,25000,25000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260815-005,2026-08-15,Chicken Steak Double,Makanan,BBQ Pedas,Nasi Putih Pulen,1,25000,25000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260815-005,2026-08-15,Keju Leleh,Add-ons+,,,1,5000,5000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260815-005,2026-08-15,Saus Extra,Add-ons+,,,1,3000,3000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260815-006,2026-08-15,Chicken Steak Double,Makanan,Blackpepper,Nasi Putih Pulen,1,25000,25000,GoFood,GoFood,tambahan
+TMB-20260815-006,2026-08-15,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,tambahan
+TRX-20260816-001,2026-08-16,Chicken Steak Single,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260816-001,2026-08-16,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,asli
+TRX-20260816-002,2026-08-16,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,QRIS,Dine-in,asli
+TRX-20260816-003,2026-08-16,Chicken Steak Single,Makanan,BBQ Original,Kentang Goreng Renyah,1,18000,18000,QRIS,Dine-in,asli
+TRX-20260816-004,2026-08-16,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,QRIS,Dine-in,asli
+TRX-20260816-005,2026-08-16,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260816-005,2026-08-16,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,asli
+TMB-20260816-001,2026-08-16,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260816-001,2026-08-16,Frestea,Minuman,,,1,6000,6000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260816-002,2026-08-16,Chicken Steak Double,Makanan,BBQ Original,Kentang Goreng Renyah,1,25000,25000,GoFood,GoFood,tambahan
+TMB-20260816-002,2026-08-16,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260816-003,2026-08-16,Chicken Steak Double,Makanan,Blackpepper,Nasi Putih Pulen,1,25000,25000,Tunai,Dine-in,tambahan
+TMB-20260816-003,2026-08-16,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,tambahan
+TMB-20260816-003,2026-08-16,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,tambahan
+TMB-20260816-003,2026-08-16,Jamu Segar Waras,Minuman,,,1,10000,10000,Tunai,Dine-in,tambahan
+TMB-20260816-004,2026-08-16,Burger Lapak Spesial,Makanan,,,1,25000,25000,Tunai,Dine-in,tambahan
+TMB-20260816-004,2026-08-16,Jeruk Nipis,Minuman,,,1,6000,6000,Tunai,Dine-in,tambahan
+TMB-20260816-005,2026-08-16,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,tambahan
+TRX-20260817-001,2026-08-17,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260817-001,2026-08-17,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,asli
+TRX-20260817-001,2026-08-17,Telur,Add-ons+,,,1,4000,4000,Tunai,Dine-in,asli
+TRX-20260817-002,2026-08-17,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260817-002,2026-08-17,Keju Leleh,Add-ons+,,,1,5000,5000,Tunai,Dine-in,asli
+TRX-20260817-003,2026-08-17,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,QRIS,Dine-in,asli
+TRX-20260817-003,2026-08-17,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,asli
+TRX-20260817-003,2026-08-17,Saus Extra,Add-ons+,,,1,3000,3000,QRIS,Dine-in,asli
+TMB-20260817-001,2026-08-17,Chicken Steak Double,Makanan,BBQ Pedas,Nasi Putih Pulen,1,25000,25000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260817-001,2026-08-17,Es Teh,Minuman,,,1,5000,5000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260817-001,2026-08-17,Jamu Segar Waras,Minuman,,,1,10000,10000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260817-002,2026-08-17,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260817-002,2026-08-17,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260817-002,2026-08-17,Saus Extra,Add-ons+,,,1,3000,3000,GoFood,GoFood,tambahan
+TMB-20260817-003,2026-08-17,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260817-004,2026-08-17,Chicken Steak Single,Makanan,BBQ Original,Kentang Goreng Renyah,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260817-004,2026-08-17,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260817-004,2026-08-17,Air Mineral,Minuman,,,1,4000,4000,GoFood,GoFood,tambahan
+TMB-20260817-004,2026-08-17,Es Kopi Susu,Minuman,,,1,10000,10000,GoFood,GoFood,tambahan
+TMB-20260817-005,2026-08-17,Chicken Steak Double,Makanan,Blackpepper,Kentang Goreng Renyah,1,25000,25000,GoFood,GoFood,tambahan
+TMB-20260817-005,2026-08-17,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260817-005,2026-08-17,Es Kopi Susu,Minuman,,,1,10000,10000,GoFood,GoFood,tambahan
+TRX-20260818-001,2026-08-18,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,QRIS,Dine-in,asli
+TRX-20260818-001,2026-08-18,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,asli
+TRX-20260818-001,2026-08-18,Telur,Add-ons+,,,1,4000,4000,QRIS,Dine-in,asli
+TRX-20260818-002,2026-08-18,Chicken Steak Double,Makanan,BBQ Original,Kentang Goreng Renyah,1,25000,25000,Tunai,Dine-in,asli
+TRX-20260818-002,2026-08-18,Saus Extra,Add-ons+,,,1,3000,3000,Tunai,Dine-in,asli
+TMB-20260818-001,2026-08-18,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260818-001,2026-08-18,Jamu Segar Waras,Minuman,,,1,10000,10000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260818-002,2026-08-18,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260818-002,2026-08-18,Frestea,Minuman,,,1,6000,6000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260818-003,2026-08-18,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,QRIS,Dine-in,tambahan
+TMB-20260818-004,2026-08-18,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,QRIS,Dine-in,tambahan
+TMB-20260818-004,2026-08-18,Jeruk Nipis,Minuman,,,1,6000,6000,QRIS,Dine-in,tambahan
+TMB-20260818-005,2026-08-18,Chicken Steak Double,Makanan,Blackpepper,Nasi Putih Pulen,1,25000,25000,Tunai,Dine-in,tambahan
+TMB-20260818-005,2026-08-18,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,tambahan
+TMB-20260818-005,2026-08-18,Frestea,Minuman,,,1,6000,6000,Tunai,Dine-in,tambahan
+TRX-20260819-001,2026-08-19,Chicken Steak Single,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,simulasi
+TRX-20260819-002,2026-08-19,Chicken Steak Double,Makanan,Blackpepper,Nasi Putih Pulen,1,25000,25000,QRIS,Dine-in,simulasi
+TRX-20260819-002,2026-08-19,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,simulasi
+TRX-20260819-002,2026-08-19,Telur,Add-ons+,,,1,4000,4000,QRIS,Dine-in,simulasi
+TMB-20260819-001,2026-08-19,Chicken Steak Single,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260819-001,2026-08-19,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260819-001,2026-08-19,Telur,Add-ons+,,,1,4000,4000,GoFood,GoFood,simulasi
+TMB-20260819-002,2026-08-19,Burger Lapak Spesial,Makanan,,,1,25000,25000,QRIS,Dine-in,simulasi
+TMB-20260819-003,2026-08-19,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,GoFood,GoFood,simulasi
+TMB-20260819-004,2026-08-19,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,QRIS,Dine-in,simulasi
+TMB-20260819-004,2026-08-19,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,simulasi
+TMB-20260819-004,2026-08-19,Es Kopi Susu,Minuman,,,1,10000,10000,QRIS,Dine-in,simulasi
+TMB-20260819-004,2026-08-19,Keju Leleh,Add-ons+,,,1,5000,5000,QRIS,Dine-in,simulasi
+TMB-20260819-004,2026-08-19,Telur,Add-ons+,,,1,4000,4000,QRIS,Dine-in,simulasi
+TMB-20260819-005,2026-08-19,Chicken Steak Double,Makanan,BBQ Original,Kentang Goreng Renyah,1,25000,25000,GoFood,GoFood,simulasi
+TMB-20260819-005,2026-08-19,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260819-005,2026-08-19,Air Mineral,Minuman,,,1,4000,4000,GoFood,GoFood,simulasi
+TRX-20260820-001,2026-08-20,Chicken Steak Double,Makanan,Blackpepper,Kentang Goreng Renyah,1,25000,25000,QRIS,Dine-in,simulasi
+TRX-20260820-002,2026-08-20,Chicken Steak Double,Makanan,BBQ Original,Kentang Goreng Renyah,1,25000,25000,QRIS,Dine-in,simulasi
+TRX-20260820-002,2026-08-20,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,simulasi
+TRX-20260820-003,2026-08-20,Chicken Steak Double,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,25000,25000,Tunai,Dine-in,simulasi
+TRX-20260820-003,2026-08-20,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,simulasi
+TMB-20260820-001,2026-08-20,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260820-001,2026-08-20,Jamu Segar Waras,Minuman,,,1,10000,10000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260820-002,2026-08-20,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260820-002,2026-08-20,Es Milo,Minuman,,,1,10000,10000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260820-003,2026-08-20,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260820-004,2026-08-20,Burger Lapak Spesial,Makanan,,,1,25000,25000,GoFood,GoFood,simulasi
+TRX-20260821-001,2026-08-21,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,QRIS,Dine-in,simulasi
+TRX-20260821-001,2026-08-21,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,simulasi
+TRX-20260821-001,2026-08-21,Saus Extra,Add-ons+,,,1,3000,3000,QRIS,Dine-in,simulasi
+TRX-20260821-002,2026-08-21,Chicken Steak Double,Makanan,Blackpepper,Nasi Putih Pulen,1,25000,25000,QRIS,Dine-in,simulasi
+TRX-20260821-002,2026-08-21,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,simulasi
+TRX-20260821-003,2026-08-21,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,QRIS,Dine-in,simulasi
+TRX-20260821-003,2026-08-21,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,simulasi
+TMB-20260821-001,2026-08-21,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,GoFood,GoFood,simulasi
+TMB-20260821-002,2026-08-21,Chicken Steak Double,Makanan,Blackpepper,Nasi Putih Pulen,1,25000,25000,GoFood,GoFood,simulasi
+TMB-20260821-002,2026-08-21,Jamu Segar Waras,Minuman,,,1,10000,10000,GoFood,GoFood,simulasi
+TMB-20260821-002,2026-08-21,Keju Leleh,Add-ons+,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260821-003,2026-08-21,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,GoFood,GoFood,simulasi
+TMB-20260821-003,2026-08-21,Jeruk Nipis,Minuman,,,1,6000,6000,GoFood,GoFood,simulasi
+TMB-20260821-004,2026-08-21,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260821-004,2026-08-21,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260821-005,2026-08-21,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,GoFood,GoFood,simulasi
+TRX-20260822-001,2026-08-22,Chicken Steak Double,Makanan,Blackpepper,Nasi Putih Pulen,1,25000,25000,Tunai,Dine-in,simulasi
+TRX-20260822-001,2026-08-22,Keju Leleh,Add-ons+,,,1,5000,5000,Tunai,Dine-in,simulasi
+TRX-20260822-002,2026-08-22,Chicken Steak Single,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,simulasi
+TRX-20260822-002,2026-08-22,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,simulasi
+TRX-20260822-003,2026-08-22,Chicken Steak Double,Makanan,Blackpepper,Nasi Putih Pulen,1,25000,25000,QRIS,Dine-in,simulasi
+TRX-20260822-003,2026-08-22,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,simulasi
+TRX-20260822-003,2026-08-22,Keju Leleh,Add-ons+,,,1,5000,5000,QRIS,Dine-in,simulasi
+TMB-20260822-001,2026-08-22,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260822-001,2026-08-22,Es Teh,Minuman,,,1,5000,5000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260822-002,2026-08-22,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260822-002,2026-08-22,Air Mineral,Minuman,,,1,4000,4000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260822-002,2026-08-22,Saus Extra,Add-ons+,,,1,3000,3000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260822-003,2026-08-22,Burger Lapak Spesial,Makanan,,,1,25000,25000,GoFood,GoFood,simulasi
+TMB-20260822-004,2026-08-22,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260822-004,2026-08-22,Es Teh,Minuman,,,1,5000,5000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260822-004,2026-08-22,Jamu Segar Waras,Minuman,,,1,10000,10000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260822-004,2026-08-22,Saus Extra,Add-ons+,,,1,3000,3000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260822-005,2026-08-22,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260822-005,2026-08-22,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260822-006,2026-08-22,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,simulasi
+TMB-20260822-006,2026-08-22,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,simulasi
+TMB-20260822-006,2026-08-22,Es Milo,Minuman,,,1,10000,10000,Tunai,Dine-in,simulasi
+TMB-20260822-006,2026-08-22,Keju Leleh,Add-ons+,,,1,5000,5000,Tunai,Dine-in,simulasi
+TMB-20260822-007,2026-08-22,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,QRIS,Dine-in,simulasi
+TRX-20260823-001,2026-08-23,Chicken Steak Double,Makanan,BBQ Pedas,Nasi Putih Pulen,1,25000,25000,Tunai,Dine-in,simulasi
+TRX-20260823-001,2026-08-23,Saus Extra,Add-ons+,,,1,3000,3000,Tunai,Dine-in,simulasi
+TRX-20260823-002,2026-08-23,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,simulasi
+TRX-20260823-002,2026-08-23,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,simulasi
+TRX-20260823-003,2026-08-23,Chicken Steak Single,Makanan,BBQ Original,Kentang Goreng Renyah,1,18000,18000,QRIS,Dine-in,simulasi
+TRX-20260823-003,2026-08-23,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,simulasi
+TMB-20260823-001,2026-08-23,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260823-001,2026-08-23,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260823-001,2026-08-23,Jamu Segar Waras,Minuman,,,1,10000,10000,GoFood,GoFood,simulasi
+TMB-20260823-001,2026-08-23,Keju Leleh,Add-ons+,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260823-002,2026-08-23,Chicken Steak Double,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,25000,25000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260823-003,2026-08-23,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260823-004,2026-08-23,Burger Lapak Spesial,Makanan,,,1,25000,25000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260823-005,2026-08-23,Burger Lapak Spesial,Makanan,,,1,25000,25000,QRIS,Dine-in,simulasi
+TMB-20260823-005,2026-08-23,Es Sirup,Minuman,,,1,10000,10000,QRIS,Dine-in,simulasi
+TMB-20260823-006,2026-08-23,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,GoFood,GoFood,simulasi
+TMB-20260823-006,2026-08-23,Fanta,Minuman,,,1,5000,5000,GoFood,GoFood,simulasi
+TRX-20260824-001,2026-08-24,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,simulasi
+TRX-20260824-001,2026-08-24,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,simulasi
+TRX-20260824-001,2026-08-24,Telur,Add-ons+,,,1,4000,4000,Tunai,Dine-in,simulasi
+TMB-20260824-001,2026-08-24,Chicken Steak Double,Makanan,BBQ Pedas,Nasi Putih Pulen,1,25000,25000,Tunai,Dine-in,simulasi
+TMB-20260824-001,2026-08-24,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,simulasi
+TMB-20260824-001,2026-08-24,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,simulasi
+TMB-20260824-001,2026-08-24,Jeruk Nipis,Minuman,,,1,6000,6000,Tunai,Dine-in,simulasi
+TMB-20260824-002,2026-08-24,Chicken Steak Single,Makanan,BBQ Original,Kentang Goreng Renyah,1,18000,18000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260824-003,2026-08-24,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260824-003,2026-08-24,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260824-003,2026-08-24,Air Mineral,Minuman,,,1,4000,4000,GoFood,GoFood,simulasi
+TMB-20260824-003,2026-08-24,Telur,Add-ons+,,,1,4000,4000,GoFood,GoFood,simulasi
+TMB-20260824-003,2026-08-24,Saus Extra,Add-ons+,,,1,3000,3000,GoFood,GoFood,simulasi
+TMB-20260824-004,2026-08-24,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,simulasi
+TMB-20260824-004,2026-08-24,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,simulasi
+TMB-20260824-005,2026-08-24,Chicken Steak Double,Makanan,BBQ Pedas,Nasi Putih Pulen,1,25000,25000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260824-005,2026-08-24,Es Teh,Minuman,,,1,5000,5000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260824-005,2026-08-24,Air Mineral,Minuman,,,1,4000,4000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260824-006,2026-08-24,Chicken Steak Double,Makanan,Blackpepper,Nasi Putih Pulen,1,25000,25000,GoFood,GoFood,simulasi
+TRX-20260825-001,2026-08-25,Chicken Steak Single,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,simulasi
+TRX-20260825-001,2026-08-25,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,simulasi
+TRX-20260825-002,2026-08-25,Chicken Steak Single,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,simulasi
+TRX-20260825-002,2026-08-25,Saus Extra,Add-ons+,,,1,3000,3000,Tunai,Dine-in,simulasi
+TRX-20260825-003,2026-08-25,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,QRIS,Dine-in,simulasi
+TRX-20260825-003,2026-08-25,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,simulasi
+TRX-20260825-003,2026-08-25,Keju Leleh,Add-ons+,,,1,5000,5000,QRIS,Dine-in,simulasi
+TMB-20260825-001,2026-08-25,Chicken Steak Double,Makanan,Blackpepper,Kentang Goreng Renyah,1,25000,25000,QRIS,Dine-in,simulasi
+TMB-20260825-001,2026-08-25,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,simulasi
+TMB-20260825-001,2026-08-25,Es Kopi Susu,Minuman,,,1,10000,10000,QRIS,Dine-in,simulasi
+TMB-20260825-002,2026-08-25,Chicken Steak Double,Makanan,BBQ Original,Nasi Putih Pulen,1,25000,25000,QRIS,Dine-in,simulasi
+TMB-20260825-002,2026-08-25,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,simulasi
+TMB-20260825-003,2026-08-25,Chicken Steak Single,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260825-003,2026-08-25,Frestea,Minuman,,,1,6000,6000,GoFood,GoFood,simulasi
+TMB-20260825-003,2026-08-25,Saus Extra,Add-ons+,,,1,3000,3000,GoFood,GoFood,simulasi
+TMB-20260825-004,2026-08-25,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,GoFood,GoFood,simulasi
+TMB-20260825-005,2026-08-25,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260825-005,2026-08-25,Keju Leleh,Add-ons+,,,1,5000,5000,ShopeeFood,ShopeeFood,simulasi
+TRX-20260826-001,2026-08-26,Chicken Steak Double,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,25000,25000,QRIS,Dine-in,simulasi
+TRX-20260826-001,2026-08-26,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,simulasi
+TRX-20260826-002,2026-08-26,Chicken Steak Double,Makanan,BBQ Original,Nasi Putih Pulen,1,25000,25000,Tunai,Dine-in,simulasi
+TRX-20260826-002,2026-08-26,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,simulasi
+TRX-20260826-002,2026-08-26,Telur,Add-ons+,,,1,4000,4000,Tunai,Dine-in,simulasi
+TMB-20260826-001,2026-08-26,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260826-001,2026-08-26,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260826-001,2026-08-26,Air Mineral,Minuman,,,1,4000,4000,GoFood,GoFood,simulasi
+TMB-20260826-001,2026-08-26,Jamu Segar Waras,Minuman,,,1,10000,10000,GoFood,GoFood,simulasi
+TMB-20260826-001,2026-08-26,Keju Leleh,Add-ons+,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260826-002,2026-08-26,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,QRIS,Dine-in,simulasi
+TMB-20260826-002,2026-08-26,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,simulasi
+TMB-20260826-002,2026-08-26,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,simulasi
+TMB-20260826-003,2026-08-26,Chicken Steak Single,Makanan,BBQ Original,Kentang Goreng Renyah,1,18000,18000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260826-003,2026-08-26,Es Teh,Minuman,,,1,5000,5000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260826-003,2026-08-26,Telur,Add-ons+,,,1,4000,4000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260826-004,2026-08-26,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,Tunai,Dine-in,simulasi
+TMB-20260826-005,2026-08-26,Chicken Steak Single,Makanan,BBQ Original,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,simulasi
+TMB-20260826-005,2026-08-26,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,simulasi
+TMB-20260826-005,2026-08-26,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,simulasi
+TMB-20260826-006,2026-08-26,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260826-006,2026-08-26,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260826-006,2026-08-26,Keju Leleh,Add-ons+,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260826-007,2026-08-26,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,simulasi
+TMB-20260826-007,2026-08-26,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,simulasi
+TRX-20260827-001,2026-08-27,Chicken Steak Double,Makanan,Blackpepper,Kentang Goreng Renyah,1,25000,25000,Tunai,Dine-in,simulasi
+TRX-20260827-001,2026-08-27,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,simulasi
+TMB-20260827-001,2026-08-27,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260827-002,2026-08-27,Burger Lapak Spesial,Makanan,,,1,25000,25000,Tunai,Dine-in,simulasi
+TMB-20260827-003,2026-08-27,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260827-003,2026-08-27,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260827-003,2026-08-27,Keju Leleh,Add-ons+,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260827-003,2026-08-27,Saus Extra,Add-ons+,,,1,3000,3000,GoFood,GoFood,simulasi
+TMB-20260827-004,2026-08-27,Burger Lapak Spesial,Makanan,,,1,25000,25000,GoFood,GoFood,simulasi
+TMB-20260827-005,2026-08-27,Burger Lapak Spesial,Makanan,,,1,25000,25000,Tunai,Dine-in,simulasi
+TMB-20260827-006,2026-08-27,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,QRIS,Dine-in,simulasi
+TMB-20260827-006,2026-08-27,Jamu Segar Waras,Minuman,,,1,10000,10000,QRIS,Dine-in,simulasi
+TMB-20260827-007,2026-08-27,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260827-007,2026-08-27,Air Mineral,Minuman,,,1,4000,4000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260827-007,2026-08-27,Telur,Add-ons+,,,1,4000,4000,ShopeeFood,ShopeeFood,simulasi
+TRX-20260828-001,2026-08-28,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,simulasi
+TRX-20260828-001,2026-08-28,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,simulasi
+TRX-20260828-002,2026-08-28,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,simulasi
+TRX-20260828-002,2026-08-28,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,simulasi
+TRX-20260828-002,2026-08-28,Keju Leleh,Add-ons+,,,1,5000,5000,Tunai,Dine-in,simulasi
+TRX-20260828-003,2026-08-28,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,QRIS,Dine-in,simulasi
+TRX-20260828-003,2026-08-28,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,simulasi
+TRX-20260828-003,2026-08-28,Telur,Add-ons+,,,1,4000,4000,QRIS,Dine-in,simulasi
+TRX-20260828-004,2026-08-28,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,simulasi
+TRX-20260828-004,2026-08-28,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,simulasi
+TMB-20260828-001,2026-08-28,Chicken Steak Single,Makanan,BBQ Original,Kentang Goreng Renyah,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260828-001,2026-08-28,Air Mineral,Minuman,,,1,4000,4000,GoFood,GoFood,simulasi
+TMB-20260828-001,2026-08-28,Saus Extra,Add-ons+,,,1,3000,3000,GoFood,GoFood,simulasi
+TMB-20260828-002,2026-08-28,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260828-003,2026-08-28,Chicken Steak Double,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,25000,25000,Tunai,Dine-in,simulasi
+TMB-20260828-003,2026-08-28,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,simulasi
+TMB-20260828-003,2026-08-28,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,simulasi
+TMB-20260828-003,2026-08-28,Saus Extra,Add-ons+,,,1,3000,3000,Tunai,Dine-in,simulasi
+TMB-20260828-004,2026-08-28,Chicken Steak Single,Makanan,BBQ Original,Kentang Goreng Renyah,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260828-004,2026-08-28,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260828-004,2026-08-28,Telur,Add-ons+,,,1,4000,4000,GoFood,GoFood,simulasi
+TRX-20260829-001,2026-08-29,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,QRIS,Dine-in,simulasi
+TRX-20260829-001,2026-08-29,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,simulasi
+TRX-20260829-002,2026-08-29,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,simulasi
+TRX-20260829-002,2026-08-29,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,simulasi
+TRX-20260829-003,2026-08-29,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,simulasi
+TRX-20260829-003,2026-08-29,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,simulasi
+TRX-20260829-003,2026-08-29,Telur,Add-ons+,,,1,4000,4000,Tunai,Dine-in,simulasi
+TRX-20260829-004,2026-08-29,Chicken Steak Double,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,25000,25000,QRIS,Dine-in,simulasi
+TRX-20260829-004,2026-08-29,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,simulasi
+TMB-20260829-001,2026-08-29,Chicken Steak Double,Makanan,BBQ Original,Nasi Putih Pulen,1,25000,25000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260829-002,2026-08-29,Chicken Steak Double,Makanan,BBQ Original,Kentang Goreng Renyah,1,25000,25000,QRIS,Dine-in,simulasi
+TMB-20260829-002,2026-08-29,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,simulasi
+TMB-20260829-003,2026-08-29,Burger Lapak Spesial,Makanan,,,1,25000,25000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260829-003,2026-08-29,Es Sirup,Minuman,,,1,10000,10000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260829-004,2026-08-29,Chicken Steak Single,Makanan,BBQ Original,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,simulasi
+TMB-20260829-004,2026-08-29,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,simulasi
+TMB-20260829-005,2026-08-29,Chicken Steak Double,Makanan,Blackpepper,Nasi Putih Pulen,1,25000,25000,GoFood,GoFood,simulasi
+TMB-20260829-005,2026-08-29,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260829-006,2026-08-29,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,GoFood,GoFood,simulasi
+TMB-20260829-006,2026-08-29,Es Kopi Susu,Minuman,,,1,10000,10000,GoFood,GoFood,simulasi
+TRX-20260830-001,2026-08-30,Chicken Steak Double,Makanan,BBQ Pedas,Nasi Putih Pulen,1,25000,25000,QRIS,Dine-in,simulasi
+TRX-20260830-001,2026-08-30,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,simulasi
+TRX-20260830-002,2026-08-30,Chicken Steak Double,Makanan,Blackpepper,Nasi Putih Pulen,1,25000,25000,QRIS,Dine-in,simulasi
+TRX-20260830-002,2026-08-30,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,simulasi
+TRX-20260830-002,2026-08-30,Saus Extra,Add-ons+,,,1,3000,3000,QRIS,Dine-in,simulasi
+TRX-20260830-003,2026-08-30,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,simulasi
+TRX-20260830-003,2026-08-30,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,simulasi
+TRX-20260830-003,2026-08-30,Telur,Add-ons+,,,1,4000,4000,Tunai,Dine-in,simulasi
+TMB-20260830-001,2026-08-30,Burger Lapak Spesial,Makanan,,,1,25000,25000,GoFood,GoFood,simulasi
+TMB-20260830-001,2026-08-30,Fanta,Minuman,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260830-002,2026-08-30,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,simulasi
+TMB-20260830-003,2026-08-30,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,QRIS,Dine-in,simulasi
+TMB-20260830-003,2026-08-30,Frestea,Minuman,,,1,6000,6000,QRIS,Dine-in,simulasi
+TMB-20260830-004,2026-08-30,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260830-004,2026-08-30,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260830-004,2026-08-30,Air Mineral,Minuman,,,1,4000,4000,GoFood,GoFood,simulasi
+TMB-20260830-004,2026-08-30,Telur,Add-ons+,,,1,4000,4000,GoFood,GoFood,simulasi
+TMB-20260830-005,2026-08-30,Chicken Steak Single,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,18000,18000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260830-005,2026-08-30,Telur,Add-ons+,,,1,4000,4000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260830-006,2026-08-30,Chicken Steak Single,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,simulasi
+TMB-20260830-006,2026-08-30,Fanta,Minuman,,,1,5000,5000,Tunai,Dine-in,simulasi
+TRX-20260831-001,2026-08-31,Chicken Steak Double,Makanan,BBQ Original,Kentang Goreng Renyah,1,25000,25000,Tunai,Dine-in,simulasi
+TRX-20260831-001,2026-08-31,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,simulasi
+TRX-20260831-001,2026-08-31,Saus Extra,Add-ons+,,,1,3000,3000,Tunai,Dine-in,simulasi
+TRX-20260831-002,2026-08-31,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,simulasi
+TRX-20260831-002,2026-08-31,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,simulasi
+TMB-20260831-001,2026-08-31,Chicken Steak Double,Makanan,Blackpepper,Kentang Goreng Renyah,1,25000,25000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260831-001,2026-08-31,Es Teh,Minuman,,,1,5000,5000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260831-001,2026-08-31,Telur,Add-ons+,,,1,4000,4000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260831-002,2026-08-31,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260831-002,2026-08-31,Air Mineral,Minuman,,,1,4000,4000,GoFood,GoFood,simulasi
+TMB-20260831-002,2026-08-31,Telur,Add-ons+,,,1,4000,4000,GoFood,GoFood,simulasi
+TMB-20260831-002,2026-08-31,Saus Extra,Add-ons+,,,1,3000,3000,GoFood,GoFood,simulasi
+TMB-20260831-003,2026-08-31,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,simulasi
+TMB-20260831-003,2026-08-31,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,simulasi
+TMB-20260831-003,2026-08-31,Telur,Add-ons+,,,1,4000,4000,Tunai,Dine-in,simulasi
+TMB-20260831-004,2026-08-31,Burger Lapak Spesial,Makanan,,,1,25000,25000,GoFood,GoFood,simulasi
+TMB-20260831-005,2026-08-31,Chicken Steak Single,Makanan,BBQ Original,Kentang Goreng Renyah,1,18000,18000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260831-005,2026-08-31,Es Teh,Minuman,,,1,5000,5000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260831-005,2026-08-31,Telur,Add-ons+,,,1,4000,4000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260831-006,2026-08-31,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260831-006,2026-08-31,Es Teh,Minuman,,,1,5000,5000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260831-006,2026-08-31,Keju Leleh,Add-ons+,,,1,5000,5000,ShopeeFood,ShopeeFood,simulasi
+TRX-20260901-001,2026-09-01,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,simulasi
+TRX-20260901-001,2026-09-01,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,simulasi
+TRX-20260901-001,2026-09-01,Saus Extra,Add-ons+,,,1,3000,3000,Tunai,Dine-in,simulasi
+TRX-20260901-002,2026-09-01,Chicken Steak Double,Makanan,BBQ Original,Kentang Goreng Renyah,1,25000,25000,Tunai,Dine-in,simulasi
+TRX-20260901-002,2026-09-01,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,simulasi
+TRX-20260901-002,2026-09-01,Saus Extra,Add-ons+,,,1,3000,3000,Tunai,Dine-in,simulasi
+TRX-20260901-003,2026-09-01,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,simulasi
+TRX-20260901-003,2026-09-01,Keju Leleh,Add-ons+,,,1,5000,5000,Tunai,Dine-in,simulasi
+TMB-20260901-001,2026-09-01,Burger Lapak Spesial,Makanan,,,1,25000,25000,GoFood,GoFood,simulasi
+TMB-20260901-002,2026-09-01,Chicken Steak Double,Makanan,BBQ Original,Nasi Putih Pulen,1,25000,25000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260901-002,2026-09-01,Keju Leleh,Add-ons+,,,1,5000,5000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260901-003,2026-09-01,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260901-004,2026-09-01,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,QRIS,Dine-in,simulasi
+TMB-20260901-005,2026-09-01,Burger Lapak Spesial,Makanan,,,1,25000,25000,GoFood,GoFood,simulasi
+TMB-20260901-005,2026-09-01,Jamu Segar Waras,Minuman,,,1,10000,10000,GoFood,GoFood,simulasi
+TRX-20260902-001,2026-09-02,Chicken Steak Single,Makanan,BBQ Original,Kentang Goreng Renyah,1,18000,18000,QRIS,Dine-in,simulasi
+TRX-20260902-002,2026-09-02,Chicken Steak Double,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,25000,25000,Tunai,Dine-in,simulasi
+TRX-20260902-002,2026-09-02,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,simulasi
+TMB-20260902-001,2026-09-02,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260902-001,2026-09-02,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260902-001,2026-09-02,Air Mineral,Minuman,,,1,4000,4000,GoFood,GoFood,simulasi
+TMB-20260902-002,2026-09-02,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260902-002,2026-09-02,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260902-002,2026-09-02,Frestea,Minuman,,,1,6000,6000,GoFood,GoFood,simulasi
+TMB-20260902-003,2026-09-02,Chicken Steak Double,Makanan,BBQ Pedas,Nasi Putih Pulen,1,25000,25000,GoFood,GoFood,simulasi
+TMB-20260902-003,2026-09-02,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260902-003,2026-09-02,Keju Leleh,Add-ons+,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260902-004,2026-09-02,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260902-004,2026-09-02,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260902-005,2026-09-02,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,ShopeeFood,ShopeeFood,simulasi
+TRX-20260903-001,2026-09-03,Chicken Steak Double,Makanan,Blackpepper,Nasi Putih Pulen,1,25000,25000,QRIS,Dine-in,simulasi
+TRX-20260903-001,2026-09-03,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,simulasi
+TRX-20260903-001,2026-09-03,Keju Leleh,Add-ons+,,,1,5000,5000,QRIS,Dine-in,simulasi
+TMB-20260903-001,2026-09-03,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260903-001,2026-09-03,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260903-001,2026-09-03,Keju Leleh,Add-ons+,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260903-001,2026-09-03,Telur,Add-ons+,,,1,4000,4000,GoFood,GoFood,simulasi
+TMB-20260903-002,2026-09-03,Chicken Steak Double,Makanan,BBQ Original,Nasi Putih Pulen,1,25000,25000,QRIS,Dine-in,simulasi
+TMB-20260903-002,2026-09-03,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,simulasi
+TMB-20260903-002,2026-09-03,Keju Leleh,Add-ons+,,,1,5000,5000,QRIS,Dine-in,simulasi
+TMB-20260903-003,2026-09-03,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,simulasi
+TMB-20260903-003,2026-09-03,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,simulasi
+TMB-20260903-004,2026-09-03,Chicken Steak Double,Makanan,Blackpepper,Kentang Goreng Renyah,1,25000,25000,GoFood,GoFood,simulasi
+TMB-20260903-004,2026-09-03,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260903-004,2026-09-03,Air Mineral,Minuman,,,1,4000,4000,GoFood,GoFood,simulasi
+TMB-20260903-004,2026-09-03,Es Milo,Minuman,,,1,10000,10000,GoFood,GoFood,simulasi
+TMB-20260903-005,2026-09-03,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260903-005,2026-09-03,Es Teh,Minuman,,,1,5000,5000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260903-006,2026-09-03,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260903-006,2026-09-03,Es Teh,Minuman,,,1,5000,5000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260903-006,2026-09-03,Air Mineral,Minuman,,,1,4000,4000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260903-006,2026-09-03,Jamu Segar Waras,Minuman,,,1,10000,10000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260903-007,2026-09-03,Chicken Steak Single,Makanan,BBQ Original,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,simulasi
+TMB-20260903-007,2026-09-03,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,simulasi
+TRX-20260904-001,2026-09-04,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,simulasi
+TRX-20260904-001,2026-09-04,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,simulasi
+TRX-20260904-002,2026-09-04,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,simulasi
+TRX-20260904-002,2026-09-04,Keju Leleh,Add-ons+,,,1,5000,5000,Tunai,Dine-in,simulasi
+TRX-20260904-003,2026-09-04,Chicken Steak Single,Makanan,BBQ Original,Kentang Goreng Renyah,1,18000,18000,QRIS,Dine-in,simulasi
+TRX-20260904-003,2026-09-04,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,simulasi
+TRX-20260904-004,2026-09-04,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,simulasi
+TRX-20260904-004,2026-09-04,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,simulasi
+TMB-20260904-001,2026-09-04,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,GoFood,GoFood,simulasi
+TMB-20260904-002,2026-09-04,Chicken Steak Double,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,25000,25000,GoFood,GoFood,simulasi
+TMB-20260904-002,2026-09-04,Es Kopi Susu,Minuman,,,1,10000,10000,GoFood,GoFood,simulasi
+TMB-20260904-003,2026-09-04,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260904-003,2026-09-04,Air Mineral,Minuman,,,1,4000,4000,GoFood,GoFood,simulasi
+TMB-20260904-004,2026-09-04,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,simulasi
+TRX-20260905-001,2026-09-05,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,simulasi
+TRX-20260905-001,2026-09-05,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,simulasi
+TRX-20260905-001,2026-09-05,Telur,Add-ons+,,,1,4000,4000,Tunai,Dine-in,simulasi
+TRX-20260905-002,2026-09-05,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,QRIS,Dine-in,simulasi
+TRX-20260905-002,2026-09-05,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,simulasi
+TRX-20260905-003,2026-09-05,Chicken Steak Single,Makanan,BBQ Original,Kentang Goreng Renyah,1,18000,18000,QRIS,Dine-in,simulasi
+TRX-20260905-003,2026-09-05,Saus Extra,Add-ons+,,,1,3000,3000,QRIS,Dine-in,simulasi
+TMB-20260905-001,2026-09-05,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,GoFood,GoFood,simulasi
+TMB-20260905-001,2026-09-05,Jamu Segar Waras,Minuman,,,1,10000,10000,GoFood,GoFood,simulasi
+TMB-20260905-002,2026-09-05,Chicken Steak Double,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,25000,25000,QRIS,Dine-in,simulasi
+TMB-20260905-002,2026-09-05,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,simulasi
+TMB-20260905-003,2026-09-05,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260905-003,2026-09-05,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260905-003,2026-09-05,Keju Leleh,Add-ons+,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260905-003,2026-09-05,Saus Extra,Add-ons+,,,1,3000,3000,GoFood,GoFood,simulasi
+TMB-20260905-004,2026-09-05,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260905-004,2026-09-05,Telur,Add-ons+,,,1,4000,4000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260905-005,2026-09-05,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260905-005,2026-09-05,Es Kopi Susu,Minuman,,,1,10000,10000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260905-006,2026-09-05,Chicken Steak Double,Makanan,Blackpepper,Nasi Putih Pulen,1,25000,25000,GoFood,GoFood,simulasi
+TMB-20260905-006,2026-09-05,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260905-006,2026-09-05,Telur,Add-ons+,,,1,4000,4000,GoFood,GoFood,simulasi
+TMB-20260905-007,2026-09-05,Chicken Steak Double,Makanan,BBQ Pedas,Nasi Putih Pulen,1,25000,25000,QRIS,Dine-in,simulasi
+TMB-20260905-007,2026-09-05,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,simulasi
+TMB-20260905-007,2026-09-05,Keju Leleh,Add-ons+,,,1,5000,5000,QRIS,Dine-in,simulasi
+TRX-20260906-001,2026-09-06,Chicken Steak Single,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,18000,18000,QRIS,Dine-in,simulasi
+TRX-20260906-001,2026-09-06,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,simulasi
+TRX-20260906-002,2026-09-06,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,simulasi
+TRX-20260906-002,2026-09-06,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,simulasi
+TRX-20260906-003,2026-09-06,Chicken Steak Double,Makanan,Blackpepper,Kentang Goreng Renyah,1,25000,25000,QRIS,Dine-in,simulasi
+TRX-20260906-003,2026-09-06,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,simulasi
+TRX-20260906-003,2026-09-06,Keju Leleh,Add-ons+,,,1,5000,5000,QRIS,Dine-in,simulasi
+TRX-20260906-004,2026-09-06,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,simulasi
+TRX-20260906-004,2026-09-06,Saus Extra,Add-ons+,,,1,3000,3000,Tunai,Dine-in,simulasi
+TMB-20260906-001,2026-09-06,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260906-001,2026-09-06,Jeruk Nipis,Minuman,,,1,6000,6000,GoFood,GoFood,simulasi
+TMB-20260906-002,2026-09-06,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,simulasi
+TMB-20260906-002,2026-09-06,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,simulasi
+TMB-20260906-002,2026-09-06,Es Sirup,Minuman,,,1,10000,10000,Tunai,Dine-in,simulasi
+TMB-20260906-003,2026-09-06,Chicken Steak Double,Makanan,Blackpepper,Kentang Goreng Renyah,1,25000,25000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260906-003,2026-09-06,Air Mineral,Minuman,,,1,4000,4000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260906-003,2026-09-06,Telur,Add-ons+,,,1,4000,4000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260906-004,2026-09-06,Chicken Steak Double,Makanan,Blackpepper,Nasi Putih Pulen,1,25000,25000,Tunai,Dine-in,simulasi
+TMB-20260906-004,2026-09-06,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,simulasi
+TMB-20260906-004,2026-09-06,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,simulasi
+TMB-20260906-004,2026-09-06,Saus Extra,Add-ons+,,,1,3000,3000,Tunai,Dine-in,simulasi
+TMB-20260906-005,2026-09-06,Burger Lapak Spesial,Makanan,,,1,25000,25000,GoFood,GoFood,simulasi
+TRX-20260907-001,2026-09-07,Chicken Steak Double,Makanan,Blackpepper,Kentang Goreng Renyah,1,25000,25000,Tunai,Dine-in,simulasi
+TRX-20260907-001,2026-09-07,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,simulasi
+TRX-20260907-002,2026-09-07,Chicken Steak Double,Makanan,Blackpepper,Nasi Putih Pulen,1,25000,25000,QRIS,Dine-in,simulasi
+TRX-20260907-002,2026-09-07,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,simulasi
+TRX-20260907-002,2026-09-07,Telur,Add-ons+,,,1,4000,4000,QRIS,Dine-in,simulasi
+TRX-20260907-003,2026-09-07,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,QRIS,Dine-in,simulasi
+TRX-20260907-003,2026-09-07,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,simulasi
+TMB-20260907-001,2026-09-07,Chicken Steak Double,Makanan,BBQ Pedas,Nasi Putih Pulen,1,25000,25000,GoFood,GoFood,simulasi
+TMB-20260907-002,2026-09-07,Burger Lapak Spesial,Makanan,,,1,25000,25000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260907-003,2026-09-07,Chicken Steak Double,Makanan,BBQ Pedas,Nasi Putih Pulen,1,25000,25000,QRIS,Dine-in,simulasi
+TMB-20260907-003,2026-09-07,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,simulasi
+TMB-20260907-003,2026-09-07,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,simulasi
+TMB-20260907-003,2026-09-07,Fanta,Minuman,,,1,5000,5000,QRIS,Dine-in,simulasi
+TMB-20260907-004,2026-09-07,Chicken Steak Double,Makanan,BBQ Original,Nasi Putih Pulen,1,25000,25000,GoFood,GoFood,simulasi
+TMB-20260907-004,2026-09-07,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260907-004,2026-09-07,Jamu Segar Waras,Minuman,,,1,10000,10000,GoFood,GoFood,simulasi
+TMB-20260907-005,2026-09-07,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,QRIS,Dine-in,simulasi
+TRX-20260908-001,2026-09-08,Chicken Steak Single,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,18000,18000,QRIS,Dine-in,simulasi
+TRX-20260908-001,2026-09-08,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,simulasi
+TRX-20260908-001,2026-09-08,Saus Extra,Add-ons+,,,1,3000,3000,QRIS,Dine-in,simulasi
+TRX-20260908-002,2026-09-08,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,simulasi
+TRX-20260908-002,2026-09-08,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,simulasi
+TRX-20260908-002,2026-09-08,Saus Extra,Add-ons+,,,1,3000,3000,Tunai,Dine-in,simulasi
+TMB-20260908-001,2026-09-08,Chicken Steak Single,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,simulasi
+TMB-20260908-001,2026-09-08,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,simulasi
+TMB-20260908-002,2026-09-08,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,GoFood,GoFood,simulasi
+TMB-20260908-003,2026-09-08,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260908-003,2026-09-08,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260908-003,2026-09-08,Air Mineral,Minuman,,,1,4000,4000,GoFood,GoFood,simulasi
+TMB-20260908-004,2026-09-08,Burger Lapak Spesial,Makanan,,,1,25000,25000,GoFood,GoFood,simulasi
+TMB-20260908-005,2026-09-08,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,simulasi
+TMB-20260908-005,2026-09-08,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,simulasi
+TMB-20260908-005,2026-09-08,Es Milo,Minuman,,,1,10000,10000,Tunai,Dine-in,simulasi
+TMB-20260908-006,2026-09-08,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,simulasi
+TRX-20260909-001,2026-09-09,Chicken Steak Double,Makanan,Blackpepper,Nasi Putih Pulen,1,25000,25000,Tunai,Dine-in,simulasi
+TRX-20260909-001,2026-09-09,Keju Leleh,Add-ons+,,,1,5000,5000,Tunai,Dine-in,simulasi
+TRX-20260909-002,2026-09-09,Chicken Steak Single,Makanan,BBQ Original,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,simulasi
+TRX-20260909-002,2026-09-09,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,simulasi
+TMB-20260909-001,2026-09-09,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,Tunai,Dine-in,simulasi
+TMB-20260909-002,2026-09-09,Burger Lapak Spesial,Makanan,,,1,25000,25000,GoFood,GoFood,simulasi
+TMB-20260909-003,2026-09-09,Chicken Steak Double,Makanan,BBQ Pedas,Nasi Putih Pulen,1,25000,25000,Tunai,Dine-in,simulasi
+TMB-20260909-003,2026-09-09,Jamu Segar Waras,Minuman,,,1,10000,10000,Tunai,Dine-in,simulasi
+TMB-20260909-004,2026-09-09,Chicken Steak Single,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260909-004,2026-09-09,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260909-004,2026-09-09,Jamu Segar Waras,Minuman,,,1,10000,10000,GoFood,GoFood,simulasi
+TMB-20260909-005,2026-09-09,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260909-005,2026-09-09,Keju Leleh,Add-ons+,,,1,5000,5000,ShopeeFood,ShopeeFood,simulasi
+TRX-20260910-001,2026-09-10,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,simulasi
+TRX-20260910-001,2026-09-10,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,simulasi
+TRX-20260910-001,2026-09-10,Telur,Add-ons+,,,1,4000,4000,Tunai,Dine-in,simulasi
+TRX-20260910-002,2026-09-10,Chicken Steak Double,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,25000,25000,Tunai,Dine-in,simulasi
+TRX-20260910-002,2026-09-10,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,simulasi
+TMB-20260910-001,2026-09-10,Burger Lapak Spesial,Makanan,,,1,25000,25000,Tunai,Dine-in,simulasi
+TMB-20260910-002,2026-09-10,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260910-002,2026-09-10,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260910-003,2026-09-10,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,simulasi
+TMB-20260910-004,2026-09-10,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260910-004,2026-09-10,Es Milo,Minuman,,,1,10000,10000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260910-005,2026-09-10,Burger Lapak Spesial,Makanan,,,1,25000,25000,Tunai,Dine-in,simulasi
+TMB-20260910-006,2026-09-10,Burger Lapak Spesial,Makanan,,,1,25000,25000,QRIS,Dine-in,simulasi
+TRX-20260911-001,2026-09-11,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,simulasi
+TRX-20260911-001,2026-09-11,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,simulasi
+TRX-20260911-002,2026-09-11,Chicken Steak Double,Makanan,Blackpepper,Kentang Goreng Renyah,1,25000,25000,Tunai,Dine-in,simulasi
+TRX-20260911-002,2026-09-11,Saus Extra,Add-ons+,,,1,3000,3000,Tunai,Dine-in,simulasi
+TRX-20260911-003,2026-09-11,Chicken Steak Single,Makanan,BBQ Original,Kentang Goreng Renyah,1,18000,18000,QRIS,Dine-in,simulasi
+TRX-20260911-003,2026-09-11,Keju Leleh,Add-ons+,,,1,5000,5000,QRIS,Dine-in,simulasi
+TRX-20260911-004,2026-09-11,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,QRIS,Dine-in,simulasi
+TRX-20260911-004,2026-09-11,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,simulasi
+TRX-20260911-004,2026-09-11,Saus Extra,Add-ons+,,,1,3000,3000,QRIS,Dine-in,simulasi
+TMB-20260911-001,2026-09-11,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260911-001,2026-09-11,Jamu Segar Waras,Minuman,,,1,10000,10000,GoFood,GoFood,simulasi
+TMB-20260911-001,2026-09-11,Telur,Add-ons+,,,1,4000,4000,GoFood,GoFood,simulasi
+TMB-20260911-002,2026-09-11,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260911-003,2026-09-11,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260911-004,2026-09-11,Chicken Steak Single,Makanan,BBQ Original,Kentang Goreng Renyah,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260911-004,2026-09-11,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260911-004,2026-09-11,Air Mineral,Minuman,,,1,4000,4000,GoFood,GoFood,simulasi
+TMB-20260911-005,2026-09-11,Burger Lapak Spesial,Makanan,,,1,25000,25000,GoFood,GoFood,simulasi
+TRX-20260912-001,2026-09-12,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,simulasi
+TRX-20260912-002,2026-09-12,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,simulasi
+TRX-20260912-002,2026-09-12,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,simulasi
+TRX-20260912-003,2026-09-12,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,QRIS,Dine-in,simulasi
+TRX-20260912-003,2026-09-12,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,simulasi
+TMB-20260912-001,2026-09-12,Chicken Steak Double,Makanan,BBQ Original,Nasi Putih Pulen,1,25000,25000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260912-001,2026-09-12,Es Teh,Minuman,,,1,5000,5000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260912-001,2026-09-12,Keju Leleh,Add-ons+,,,1,5000,5000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260912-001,2026-09-12,Telur,Add-ons+,,,1,4000,4000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260912-002,2026-09-12,Chicken Steak Double,Makanan,BBQ Pedas,Nasi Putih Pulen,1,25000,25000,GoFood,GoFood,simulasi
+TMB-20260912-003,2026-09-12,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260912-003,2026-09-12,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260912-004,2026-09-12,Burger Lapak Spesial,Makanan,,,1,25000,25000,ShopeeFood,ShopeeFood,simulasi
+TMB-20260912-005,2026-09-12,Chicken Steak Double,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,25000,25000,GoFood,GoFood,simulasi
+TMB-20260912-005,2026-09-12,Air Mineral,Minuman,,,1,4000,4000,GoFood,GoFood,simulasi
+TMB-20260912-005,2026-09-12,Saus Extra,Add-ons+,,,1,3000,3000,GoFood,GoFood,simulasi
+TMB-20260912-006,2026-09-12,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,GoFood,GoFood,simulasi
+TMB-20260912-007,2026-09-12,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,GoFood,GoFood,simulasi
+TRX-20260913-001,2026-09-13,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,QRIS,Dine-in,simulasi
+TRX-20260913-001,2026-09-13,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,simulasi
+TRX-20260913-001,2026-09-13,Saus Extra,Add-ons+,,,1,3000,3000,QRIS,Dine-in,simulasi
+TRX-20260913-002,2026-09-13,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,QRIS,Dine-in,simulasi
+TRX-20260913-003,2026-09-13,Chicken Steak Double,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,25000,25000,Tunai,Dine-in,simulasi
+TRX-20260913-003,2026-09-13,Saus Extra,Add-ons+,,,1,3000,3000,Tunai,Dine-in,simulasi
+TRX-20260913-004,2026-09-13,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,simulasi
+TRX-20260913-004,2026-09-13,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,simulasi
+TRX-20260913-004,2026-09-13,Keju Leleh,Add-ons+,,,1,5000,5000,Tunai,Dine-in,simulasi
+TMB-20260913-001,2026-09-13,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260913-001,2026-09-13,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260913-001,2026-09-13,Telur,Add-ons+,,,1,4000,4000,GoFood,GoFood,simulasi
+TMB-20260913-002,2026-09-13,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,QRIS,Dine-in,simulasi
+TMB-20260913-002,2026-09-13,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,simulasi
+TMB-20260913-002,2026-09-13,Keju Leleh,Add-ons+,,,1,5000,5000,QRIS,Dine-in,simulasi
+TMB-20260913-003,2026-09-13,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260913-003,2026-09-13,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260913-003,2026-09-13,Air Mineral,Minuman,,,1,4000,4000,GoFood,GoFood,simulasi
+TMB-20260913-004,2026-09-13,Burger Lapak Spesial,Makanan,,,1,25000,25000,Tunai,Dine-in,simulasi
+TMB-20260913-005,2026-09-13,Burger Lapak Spesial,Makanan,,,1,25000,25000,Tunai,Dine-in,simulasi
+TMB-20260913-006,2026-09-13,Burger Lapak Spesial,Makanan,,,1,25000,25000,ShopeeFood,ShopeeFood,simulasi
+TRX-20260914-001,2026-09-14,Chicken Steak Double,Makanan,Blackpepper,Kentang Goreng Renyah,1,25000,25000,Tunai,Dine-in,simulasi
+TRX-20260914-001,2026-09-14,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,simulasi
+TRX-20260914-001,2026-09-14,Telur,Add-ons+,,,1,4000,4000,Tunai,Dine-in,simulasi
+TMB-20260914-001,2026-09-14,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,GoFood,GoFood,simulasi
+TMB-20260914-002,2026-09-14,Chicken Steak Double,Makanan,BBQ Original,Kentang Goreng Renyah,1,25000,25000,GoFood,GoFood,simulasi
+TMB-20260914-003,2026-09-14,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,simulasi
+TMB-20260914-003,2026-09-14,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,simulasi
+TMB-20260914-003,2026-09-14,Keju Leleh,Add-ons+,,,1,5000,5000,Tunai,Dine-in,simulasi
+TMB-20260914-003,2026-09-14,Telur,Add-ons+,,,1,4000,4000,Tunai,Dine-in,simulasi
+TMB-20260914-004,2026-09-14,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260914-004,2026-09-14,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,simulasi
+TMB-20260914-004,2026-09-14,Jeruk Nipis,Minuman,,,1,6000,6000,GoFood,GoFood,simulasi
+TMB-20260914-004,2026-09-14,Saus Extra,Add-ons+,,,1,3000,3000,GoFood,GoFood,simulasi
+TMB-20260914-005,2026-09-14,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,Tunai,Dine-in,simulasi
+TMB-20260914-005,2026-09-14,Jamu Segar Waras,Minuman,,,1,10000,10000,Tunai,Dine-in,simulasi
+TMB-20260914-006,2026-09-14,Chicken Steak Single,Makanan,BBQ Original,Kentang Goreng Renyah,1,18000,18000,GoFood,GoFood,simulasi
+TMB-20260914-006,2026-09-14,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,simulasi
+TRX-20260915-001,2026-09-15,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,QRIS,Dine-in,asli
+TRX-20260915-001,2026-09-15,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,asli
+TRX-20260915-002,2026-09-15,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260915-002,2026-09-15,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,asli
+TRX-20260915-002,2026-09-15,Telur,Add-ons+,,,1,4000,4000,Tunai,Dine-in,asli
+TRX-20260915-003,2026-09-15,Chicken Steak Double,Makanan,BBQ Pedas,Nasi Putih Pulen,1,25000,25000,QRIS,Dine-in,asli
+TRX-20260915-003,2026-09-15,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,asli
+TMB-20260915-001,2026-09-15,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260915-001,2026-09-15,Telur,Add-ons+,,,1,4000,4000,GoFood,GoFood,tambahan
+TMB-20260915-002,2026-09-15,Chicken Steak Double,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,25000,25000,GoFood,GoFood,tambahan
+TMB-20260915-002,2026-09-15,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260915-002,2026-09-15,Air Mineral,Minuman,,,1,4000,4000,GoFood,GoFood,tambahan
+TMB-20260915-003,2026-09-15,Burger Lapak Spesial,Makanan,,,1,25000,25000,Tunai,Dine-in,tambahan
+TMB-20260915-003,2026-09-15,Es Kopi Susu,Minuman,,,1,10000,10000,Tunai,Dine-in,tambahan
+TMB-20260915-004,2026-09-15,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,ShopeeFood,ShopeeFood,tambahan
+TRX-20260916-001,2026-09-16,Chicken Steak Double,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,25000,25000,QRIS,Dine-in,asli
+TRX-20260916-001,2026-09-16,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,asli
+TRX-20260916-001,2026-09-16,Keju Leleh,Add-ons+,,,1,5000,5000,QRIS,Dine-in,asli
+TMB-20260916-001,2026-09-16,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,QRIS,Dine-in,tambahan
+TMB-20260916-001,2026-09-16,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,tambahan
+TMB-20260916-001,2026-09-16,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,tambahan
+TMB-20260916-002,2026-09-16,Chicken Steak Double,Makanan,Blackpepper,Nasi Putih Pulen,1,25000,25000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260916-002,2026-09-16,Es Teh,Minuman,,,1,5000,5000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260916-002,2026-09-16,Saus Extra,Add-ons+,,,1,3000,3000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260916-003,2026-09-16,Chicken Steak Single,Makanan,BBQ Original,Kentang Goreng Renyah,1,18000,18000,QRIS,Dine-in,tambahan
+TMB-20260916-004,2026-09-16,Chicken Steak Single,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,tambahan
+TMB-20260916-004,2026-09-16,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,tambahan
+TMB-20260916-004,2026-09-16,Fanta,Minuman,,,1,5000,5000,Tunai,Dine-in,tambahan
+TMB-20260916-004,2026-09-16,Keju Leleh,Add-ons+,,,1,5000,5000,Tunai,Dine-in,tambahan
+TMB-20260916-005,2026-09-16,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260916-005,2026-09-16,Frestea,Minuman,,,1,6000,6000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260916-006,2026-09-16,Chicken Steak Double,Makanan,BBQ Original,Nasi Putih Pulen,1,25000,25000,Tunai,Dine-in,tambahan
+TMB-20260916-007,2026-09-16,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,QRIS,Dine-in,tambahan
+TRX-20260917-001,2026-09-17,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260917-001,2026-09-17,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,asli
+TMB-20260917-001,2026-09-17,Chicken Steak Single,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260917-001,2026-09-17,Keju Leleh,Add-ons+,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260917-002,2026-09-17,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,QRIS,Dine-in,tambahan
+TMB-20260917-002,2026-09-17,Es Kopi Susu,Minuman,,,1,10000,10000,QRIS,Dine-in,tambahan
+TMB-20260917-003,2026-09-17,Burger Lapak Spesial,Makanan,,,1,25000,25000,GoFood,GoFood,tambahan
+TMB-20260917-004,2026-09-17,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,QRIS,Dine-in,tambahan
+TMB-20260917-004,2026-09-17,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,tambahan
+TMB-20260917-004,2026-09-17,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,tambahan
+TMB-20260917-005,2026-09-17,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260917-005,2026-09-17,Es Teh,Minuman,,,1,5000,5000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260917-005,2026-09-17,Frestea,Minuman,,,1,6000,6000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260917-006,2026-09-17,Burger Lapak Spesial,Makanan,,,1,25000,25000,GoFood,GoFood,tambahan
+TRX-20260918-001,2026-09-18,Chicken Steak Single,Makanan,BBQ Original,Kentang Goreng Renyah,1,18000,18000,QRIS,Dine-in,asli
+TRX-20260918-001,2026-09-18,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,asli
+TRX-20260918-001,2026-09-18,Keju Leleh,Add-ons+,,,1,5000,5000,QRIS,Dine-in,asli
+TRX-20260918-002,2026-09-18,Chicken Steak Double,Makanan,BBQ Original,Nasi Putih Pulen,1,25000,25000,Tunai,Dine-in,asli
+TRX-20260918-002,2026-09-18,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,asli
+TRX-20260918-003,2026-09-18,Chicken Steak Single,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260918-003,2026-09-18,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,asli
+TRX-20260918-003,2026-09-18,Keju Leleh,Add-ons+,,,1,5000,5000,Tunai,Dine-in,asli
+TMB-20260918-001,2026-09-18,Chicken Steak Double,Makanan,BBQ Original,Nasi Putih Pulen,1,25000,25000,Tunai,Dine-in,tambahan
+TMB-20260918-001,2026-09-18,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,tambahan
+TMB-20260918-001,2026-09-18,Telur,Add-ons+,,,1,4000,4000,Tunai,Dine-in,tambahan
+TMB-20260918-002,2026-09-18,Burger Lapak Spesial,Makanan,,,1,25000,25000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260918-002,2026-09-18,Es Sirup,Minuman,,,1,10000,10000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260918-003,2026-09-18,Burger Lapak Spesial,Makanan,,,1,25000,25000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260918-003,2026-09-18,Fanta,Minuman,,,1,5000,5000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260918-004,2026-09-18,Chicken Steak Double,Makanan,BBQ Pedas,Nasi Putih Pulen,1,25000,25000,QRIS,Dine-in,tambahan
+TMB-20260918-004,2026-09-18,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,tambahan
+TMB-20260918-004,2026-09-18,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,tambahan
+TMB-20260918-005,2026-09-18,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260918-005,2026-09-18,Saus Extra,Add-ons+,,,1,3000,3000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260918-006,2026-09-18,Burger Lapak Spesial,Makanan,,,1,25000,25000,GoFood,GoFood,tambahan
+TRX-20260919-001,2026-09-19,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,QRIS,Dine-in,asli
+TRX-20260919-001,2026-09-19,Keju Leleh,Add-ons+,,,1,5000,5000,QRIS,Dine-in,asli
+TRX-20260919-002,2026-09-19,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260919-002,2026-09-19,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,asli
+TRX-20260919-002,2026-09-19,Saus Extra,Add-ons+,,,1,3000,3000,Tunai,Dine-in,asli
+TRX-20260919-003,2026-09-19,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260919-003,2026-09-19,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,asli
+TRX-20260919-003,2026-09-19,Saus Extra,Add-ons+,,,1,3000,3000,Tunai,Dine-in,asli
+TRX-20260919-004,2026-09-19,Chicken Steak Double,Makanan,BBQ Pedas,Nasi Putih Pulen,1,25000,25000,Tunai,Dine-in,asli
+TMB-20260919-001,2026-09-19,Chicken Steak Double,Makanan,BBQ Original,Nasi Putih Pulen,1,25000,25000,GoFood,GoFood,tambahan
+TMB-20260919-001,2026-09-19,Es Sirup,Minuman,,,1,10000,10000,GoFood,GoFood,tambahan
+TMB-20260919-001,2026-09-19,Keju Leleh,Add-ons+,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260919-001,2026-09-19,Telur,Add-ons+,,,1,4000,4000,GoFood,GoFood,tambahan
+TMB-20260919-002,2026-09-19,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,QRIS,Dine-in,tambahan
+TMB-20260919-002,2026-09-19,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,tambahan
+TMB-20260919-002,2026-09-19,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,tambahan
+TMB-20260919-002,2026-09-19,Es Milo,Minuman,,,1,10000,10000,QRIS,Dine-in,tambahan
+TMB-20260919-002,2026-09-19,Telur,Add-ons+,,,1,4000,4000,QRIS,Dine-in,tambahan
+TMB-20260919-002,2026-09-19,Saus Extra,Add-ons+,,,1,3000,3000,QRIS,Dine-in,tambahan
+TMB-20260919-003,2026-09-19,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,Tunai,Dine-in,tambahan
+TMB-20260919-004,2026-09-19,Burger Lapak Spesial,Makanan,,,1,25000,25000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260919-005,2026-09-19,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,tambahan
+TMB-20260919-005,2026-09-19,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,tambahan
+TMB-20260919-005,2026-09-19,Keju Leleh,Add-ons+,,,1,5000,5000,Tunai,Dine-in,tambahan
+TMB-20260919-005,2026-09-19,Saus Extra,Add-ons+,,,1,3000,3000,Tunai,Dine-in,tambahan
+TMB-20260919-006,2026-09-19,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260919-006,2026-09-19,Saus Extra,Add-ons+,,,1,3000,3000,ShopeeFood,ShopeeFood,tambahan
+TRX-20260920-001,2026-09-20,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260920-001,2026-09-20,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,asli
+TRX-20260920-002,2026-09-20,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260920-002,2026-09-20,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,asli
+TRX-20260920-003,2026-09-20,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260920-003,2026-09-20,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,asli
+TRX-20260920-004,2026-09-20,Chicken Steak Double,Makanan,Blackpepper,Kentang Goreng Renyah,1,25000,25000,QRIS,Dine-in,asli
+TRX-20260920-004,2026-09-20,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,asli
+TMB-20260920-001,2026-09-20,Burger Lapak Spesial,Makanan,,,1,25000,25000,GoFood,GoFood,tambahan
+TMB-20260920-002,2026-09-20,Burger Lapak Spesial,Makanan,,,1,25000,25000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260920-003,2026-09-20,Burger Lapak Spesial,Makanan,,,1,25000,25000,GoFood,GoFood,tambahan
+TMB-20260920-003,2026-09-20,Es Kopi Susu,Minuman,,,1,10000,10000,GoFood,GoFood,tambahan
+TMB-20260920-004,2026-09-20,Chicken Steak Double,Makanan,Blackpepper,Kentang Goreng Renyah,1,25000,25000,GoFood,GoFood,tambahan
+TMB-20260920-004,2026-09-20,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260920-004,2026-09-20,Keju Leleh,Add-ons+,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260920-005,2026-09-20,Burger Lapak Spesial,Makanan,,,1,25000,25000,ShopeeFood,ShopeeFood,tambahan
+TRX-20260921-001,2026-09-21,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,QRIS,Dine-in,asli
+TRX-20260921-001,2026-09-21,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,asli
+TRX-20260921-001,2026-09-21,Keju Leleh,Add-ons+,,,1,5000,5000,QRIS,Dine-in,asli
+TMB-20260921-001,2026-09-21,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,QRIS,Dine-in,tambahan
+TMB-20260921-001,2026-09-21,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,tambahan
+TMB-20260921-002,2026-09-21,Chicken Steak Double,Makanan,Blackpepper,Kentang Goreng Renyah,1,25000,25000,GoFood,GoFood,tambahan
+TMB-20260921-002,2026-09-21,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260921-002,2026-09-21,Es Sirup,Minuman,,,1,10000,10000,GoFood,GoFood,tambahan
+TMB-20260921-003,2026-09-21,Chicken Steak Double,Makanan,Blackpepper,Nasi Putih Pulen,1,25000,25000,Tunai,Dine-in,tambahan
+TMB-20260921-003,2026-09-21,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,tambahan
+TMB-20260921-003,2026-09-21,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,tambahan
+TMB-20260921-004,2026-09-21,Chicken Steak Double,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,25000,25000,QRIS,Dine-in,tambahan
+TMB-20260921-005,2026-09-21,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260921-005,2026-09-21,Jeruk Nipis,Minuman,,,1,6000,6000,GoFood,GoFood,tambahan
+TMB-20260921-006,2026-09-21,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,tambahan
+TMB-20260921-006,2026-09-21,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,tambahan
+TMB-20260921-006,2026-09-21,Es Milo,Minuman,,,1,10000,10000,Tunai,Dine-in,tambahan
+TRX-20260922-001,2026-09-22,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260922-001,2026-09-22,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,asli
+TRX-20260922-001,2026-09-22,Keju Leleh,Add-ons+,,,1,5000,5000,Tunai,Dine-in,asli
+TRX-20260922-002,2026-09-22,Chicken Steak Double,Makanan,Blackpepper,Nasi Putih Pulen,1,25000,25000,Tunai,Dine-in,asli
+TRX-20260922-002,2026-09-22,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,asli
+TRX-20260922-002,2026-09-22,Keju Leleh,Add-ons+,,,1,5000,5000,Tunai,Dine-in,asli
+TMB-20260922-001,2026-09-22,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,GoFood,GoFood,tambahan
+TMB-20260922-002,2026-09-22,Chicken Steak Double,Makanan,Blackpepper,Kentang Goreng Renyah,1,25000,25000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260922-003,2026-09-22,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,Tunai,Dine-in,tambahan
+TMB-20260922-003,2026-09-22,Es Kopi Susu,Minuman,,,1,10000,10000,Tunai,Dine-in,tambahan
+TMB-20260922-004,2026-09-22,Burger Lapak Spesial,Makanan,,,1,25000,25000,Tunai,Dine-in,tambahan
+TMB-20260922-005,2026-09-22,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,Tunai,Dine-in,tambahan
+TRX-20260923-001,2026-09-23,Chicken Steak Double,Makanan,BBQ Pedas,Nasi Putih Pulen,1,25000,25000,Tunai,Dine-in,asli
+TRX-20260923-001,2026-09-23,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,asli
+TRX-20260923-002,2026-09-23,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,QRIS,Dine-in,asli
+TRX-20260923-002,2026-09-23,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,asli
+TRX-20260923-003,2026-09-23,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260923-003,2026-09-23,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,asli
+TMB-20260923-001,2026-09-23,Chicken Steak Single,Makanan,BBQ Original,Kentang Goreng Renyah,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260923-001,2026-09-23,Jamu Segar Waras,Minuman,,,1,10000,10000,GoFood,GoFood,tambahan
+TMB-20260923-001,2026-09-23,Keju Leleh,Add-ons+,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260923-002,2026-09-23,Burger Lapak Spesial,Makanan,,,1,25000,25000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260923-003,2026-09-23,Chicken Steak Double,Makanan,BBQ Pedas,Nasi Putih Pulen,1,25000,25000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260923-003,2026-09-23,Es Teh,Minuman,,,1,5000,5000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260923-003,2026-09-23,Keju Leleh,Add-ons+,,,1,5000,5000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260923-004,2026-09-23,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260923-004,2026-09-23,Es Kopi Susu,Minuman,,,1,10000,10000,ShopeeFood,ShopeeFood,tambahan
+TRX-20260924-001,2026-09-24,Chicken Steak Single,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260924-001,2026-09-24,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,asli
+TMB-20260924-001,2026-09-24,Chicken Steak Single,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,18000,18000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260924-001,2026-09-24,Es Teh,Minuman,,,1,5000,5000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260924-001,2026-09-24,Keju Leleh,Add-ons+,,,1,5000,5000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260924-001,2026-09-24,Saus Extra,Add-ons+,,,1,3000,3000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260924-002,2026-09-24,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,GoFood,GoFood,tambahan
+TMB-20260924-003,2026-09-24,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,QRIS,Dine-in,tambahan
+TMB-20260924-003,2026-09-24,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,tambahan
+TMB-20260924-003,2026-09-24,Telur,Add-ons+,,,1,4000,4000,QRIS,Dine-in,tambahan
+TMB-20260924-004,2026-09-24,Chicken Steak Double,Makanan,BBQ Original,Kentang Goreng Renyah,1,25000,25000,QRIS,Dine-in,tambahan
+TMB-20260924-004,2026-09-24,Es Sirup,Minuman,,,1,10000,10000,QRIS,Dine-in,tambahan
+TMB-20260924-005,2026-09-24,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,Tunai,Dine-in,tambahan
+TMB-20260924-006,2026-09-24,Burger Lapak Spesial,Makanan,,,1,25000,25000,QRIS,Dine-in,tambahan
+TRX-20260925-001,2026-09-25,Chicken Steak Double,Makanan,BBQ Pedas,Nasi Putih Pulen,1,25000,25000,QRIS,Dine-in,asli
+TRX-20260925-001,2026-09-25,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,asli
+TRX-20260925-001,2026-09-25,Saus Extra,Add-ons+,,,1,3000,3000,QRIS,Dine-in,asli
+TRX-20260925-002,2026-09-25,Chicken Steak Double,Makanan,BBQ Original,Nasi Putih Pulen,1,25000,25000,Tunai,Dine-in,asli
+TRX-20260925-002,2026-09-25,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,asli
+TRX-20260925-002,2026-09-25,Saus Extra,Add-ons+,,,1,3000,3000,Tunai,Dine-in,asli
+TRX-20260925-003,2026-09-25,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,QRIS,Dine-in,asli
+TMB-20260925-001,2026-09-25,Chicken Steak Single,Makanan,BBQ Original,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,tambahan
+TMB-20260925-001,2026-09-25,Frestea,Minuman,,,1,6000,6000,Tunai,Dine-in,tambahan
+TMB-20260925-001,2026-09-25,Saus Extra,Add-ons+,,,1,3000,3000,Tunai,Dine-in,tambahan
+TMB-20260925-002,2026-09-25,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260925-002,2026-09-25,Jamu Segar Waras,Minuman,,,1,10000,10000,GoFood,GoFood,tambahan
+TMB-20260925-003,2026-09-25,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,tambahan
+TMB-20260925-003,2026-09-25,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,tambahan
+TMB-20260925-003,2026-09-25,Fanta,Minuman,,,1,5000,5000,Tunai,Dine-in,tambahan
+TMB-20260925-003,2026-09-25,Telur,Add-ons+,,,1,4000,4000,Tunai,Dine-in,tambahan
+TMB-20260925-004,2026-09-25,Burger Lapak Spesial,Makanan,,,1,25000,25000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260925-005,2026-09-25,Chicken Steak Single,Makanan,BBQ Original,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,tambahan
+TMB-20260925-005,2026-09-25,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,tambahan
+TMB-20260925-005,2026-09-25,Telur,Add-ons+,,,1,4000,4000,Tunai,Dine-in,tambahan
+TMB-20260925-006,2026-09-25,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260925-006,2026-09-25,Es Teh,Minuman,,,1,5000,5000,ShopeeFood,ShopeeFood,tambahan
+TRX-20260926-001,2026-09-26,Chicken Steak Double,Makanan,Blackpepper,Kentang Goreng Renyah,1,25000,25000,Tunai,Dine-in,asli
+TRX-20260926-001,2026-09-26,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,asli
+TRX-20260926-002,2026-09-26,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260926-002,2026-09-26,Telur,Add-ons+,,,1,4000,4000,Tunai,Dine-in,asli
+TRX-20260926-003,2026-09-26,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260926-003,2026-09-26,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,asli
+TMB-20260926-001,2026-09-26,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,tambahan
+TMB-20260926-001,2026-09-26,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,tambahan
+TMB-20260926-001,2026-09-26,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,tambahan
+TMB-20260926-001,2026-09-26,Es Sirup,Minuman,,,1,10000,10000,Tunai,Dine-in,tambahan
+TMB-20260926-002,2026-09-26,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260926-002,2026-09-26,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260926-003,2026-09-26,Chicken Steak Single,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260926-003,2026-09-26,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260926-003,2026-09-26,Telur,Add-ons+,,,1,4000,4000,GoFood,GoFood,tambahan
+TMB-20260926-004,2026-09-26,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,tambahan
+TMB-20260926-004,2026-09-26,Es Kopi Susu,Minuman,,,1,10000,10000,Tunai,Dine-in,tambahan
+TMB-20260926-005,2026-09-26,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260926-006,2026-09-26,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,GoFood,GoFood,tambahan
+TMB-20260926-007,2026-09-26,Chicken Steak Single,Makanan,BBQ Original,Kentang Goreng Renyah,1,18000,18000,QRIS,Dine-in,tambahan
+TMB-20260926-007,2026-09-26,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,tambahan
+TMB-20260926-007,2026-09-26,Keju Leleh,Add-ons+,,,1,5000,5000,QRIS,Dine-in,tambahan
+TMB-20260926-007,2026-09-26,Saus Extra,Add-ons+,,,1,3000,3000,QRIS,Dine-in,tambahan
+TRX-20260927-001,2026-09-27,Chicken Steak Double,Makanan,Blackpepper,Kentang Goreng Renyah,1,25000,25000,Tunai,Dine-in,asli
+TRX-20260927-001,2026-09-27,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,asli
+TRX-20260927-001,2026-09-27,Saus Extra,Add-ons+,,,1,3000,3000,Tunai,Dine-in,asli
+TRX-20260927-002,2026-09-27,Chicken Steak Single,Makanan,BBQ Original,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260927-002,2026-09-27,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,asli
+TRX-20260927-003,2026-09-27,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260927-003,2026-09-27,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,asli
+TRX-20260927-003,2026-09-27,Telur,Add-ons+,,,1,4000,4000,Tunai,Dine-in,asli
+TMB-20260927-001,2026-09-27,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260927-002,2026-09-27,Burger Lapak Spesial,Makanan,,,1,25000,25000,GoFood,GoFood,tambahan
+TMB-20260927-002,2026-09-27,Fanta,Minuman,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260927-003,2026-09-27,Burger Lapak Spesial,Makanan,,,1,25000,25000,GoFood,GoFood,tambahan
+TMB-20260927-004,2026-09-27,Chicken Steak Double,Makanan,Blackpepper,Kentang Goreng Renyah,1,25000,25000,GoFood,GoFood,tambahan
+TMB-20260927-004,2026-09-27,Es Sirup,Minuman,,,1,10000,10000,GoFood,GoFood,tambahan
+TMB-20260927-005,2026-09-27,Chicken Steak Double,Makanan,BBQ Pedas,Nasi Putih Pulen,1,25000,25000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260927-005,2026-09-27,Es Teh,Minuman,,,1,5000,5000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260927-005,2026-09-27,Air Mineral,Minuman,,,1,4000,4000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260927-005,2026-09-27,Jamu Segar Waras,Minuman,,,1,10000,10000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260927-005,2026-09-27,Telur,Add-ons+,,,1,4000,4000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260927-006,2026-09-27,Chicken Steak Double,Makanan,Blackpepper,Kentang Goreng Renyah,1,25000,25000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260927-006,2026-09-27,Es Teh,Minuman,,,1,5000,5000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260927-007,2026-09-27,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260927-007,2026-09-27,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260927-007,2026-09-27,Keju Leleh,Add-ons+,,,1,5000,5000,GoFood,GoFood,tambahan
+TRX-20260928-001,2026-09-28,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,QRIS,Dine-in,asli
+TRX-20260928-001,2026-09-28,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,asli
+TRX-20260928-001,2026-09-28,Saus Extra,Add-ons+,,,1,3000,3000,QRIS,Dine-in,asli
+TMB-20260928-001,2026-09-28,Chicken Steak Single,Makanan,Blackpepper,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,tambahan
+TMB-20260928-001,2026-09-28,Es Milo,Minuman,,,1,10000,10000,Tunai,Dine-in,tambahan
+TMB-20260928-002,2026-09-28,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,Tunai,Dine-in,tambahan
+TMB-20260928-002,2026-09-28,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,tambahan
+TMB-20260928-003,2026-09-28,Chicken Steak Single,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,tambahan
+TMB-20260928-003,2026-09-28,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,tambahan
+TMB-20260928-004,2026-09-28,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260928-004,2026-09-28,Air Mineral,Minuman,,,1,4000,4000,GoFood,GoFood,tambahan
+TMB-20260928-004,2026-09-28,Es Sirup,Minuman,,,1,10000,10000,GoFood,GoFood,tambahan
+TMB-20260928-005,2026-09-28,Chicken Steak Double,Makanan,Blackpepper,Kentang Goreng Renyah,1,25000,25000,QRIS,Dine-in,tambahan
+TMB-20260928-005,2026-09-28,Air Mineral,Minuman,,,1,4000,4000,QRIS,Dine-in,tambahan
+TMB-20260928-005,2026-09-28,Telur,Add-ons+,,,1,4000,4000,QRIS,Dine-in,tambahan
+TMB-20260928-006,2026-09-28,Chicken Steak Double,Makanan,Blackpepper,Nasi Putih Pulen,1,25000,25000,Tunai,Dine-in,tambahan
+TMB-20260928-006,2026-09-28,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,tambahan
+TMB-20260928-006,2026-09-28,Jamu Segar Waras,Minuman,,,1,10000,10000,Tunai,Dine-in,tambahan
+TMB-20260928-007,2026-09-28,Chicken Steak Double,Makanan,Blackpepper,Nasi Putih Pulen,1,25000,25000,GoFood,GoFood,tambahan
+TMB-20260928-007,2026-09-28,Saus Extra,Add-ons+,,,1,3000,3000,GoFood,GoFood,tambahan
+TRX-20260929-001,2026-09-29,Chicken Steak Single,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,18000,18000,Tunai,Dine-in,asli
+TRX-20260929-001,2026-09-29,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,asli
+TRX-20260929-001,2026-09-29,Telur,Add-ons+,,,1,4000,4000,Tunai,Dine-in,asli
+TRX-20260929-002,2026-09-29,Chicken Steak Double,Makanan,Blackpepper,Nasi Putih Pulen,1,25000,25000,QRIS,Dine-in,asli
+TRX-20260929-002,2026-09-29,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,asli
+TRX-20260929-002,2026-09-29,Keju Leleh,Add-ons+,,,1,5000,5000,QRIS,Dine-in,asli
+TRX-20260929-003,2026-09-29,Chicken Steak Double,Makanan,BBQ Pedas,Kentang Goreng Renyah,1,25000,25000,QRIS,Dine-in,asli
+TRX-20260929-003,2026-09-29,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,asli
+TMB-20260929-001,2026-09-29,Burger Lapak Spesial,Makanan,,,1,25000,25000,QRIS,Dine-in,tambahan
+TMB-20260929-001,2026-09-29,Es Milo,Minuman,,,1,10000,10000,QRIS,Dine-in,tambahan
+TMB-20260929-002,2026-09-29,Chicken Steak Double,Makanan,BBQ Pedas,Nasi Putih Pulen,1,25000,25000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260929-002,2026-09-29,Es Teh,Minuman,,,1,5000,5000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260929-002,2026-09-29,Jamu Segar Waras,Minuman,,,1,10000,10000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260929-003,2026-09-29,Chicken Steak Single,Makanan,BBQ Original,Nasi Putih Pulen,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260929-003,2026-09-29,Keju Leleh,Add-ons+,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260929-004,2026-09-29,Chicken Steak Single,Makanan,BBQ Pedas,Nasi Putih Pulen,1,18000,18000,ShopeeFood,ShopeeFood,tambahan
+TMB-20260929-005,2026-09-29,Chicken Steak Single,Makanan,Blackpepper,Kentang Goreng Renyah,1,18000,18000,GoFood,GoFood,tambahan
+TMB-20260929-005,2026-09-29,Es Teh,Minuman,,,1,5000,5000,GoFood,GoFood,tambahan
+TMB-20260929-005,2026-09-29,Air Mineral,Minuman,,,1,4000,4000,GoFood,GoFood,tambahan
+TRX-20260930-001,2026-09-30,Chicken Steak Double,Makanan,BBQ Original,Nasi Putih Pulen,1,25000,25000,Tunai,Dine-in,asli
+TRX-20260930-001,2026-09-30,Air Mineral,Minuman,,,1,4000,4000,Tunai,Dine-in,asli
+TRX-20260930-002,2026-09-30,Chicken Steak Double,Makanan,Blackpepper,Nasi Putih Pulen,1,25000,25000,Tunai,Dine-in,asli
+TRX-20260930-002,2026-09-30,Es Teh,Minuman,,,1,5000,5000,Tunai,Dine-in,asli
+TRX-20260930-002,2026-09-30,Keju Leleh,Add-ons+,,,1,5000,5000,Tunai,Dine-in,asli
+TMB-20260930-001,2026-09-30,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,Tunai,Dine-in,tambahan
+TMB-20260930-002,2026-09-30,Chicken Steak Double,Makanan,BBQ Original,Nasi Putih Pulen,1,25000,25000,GoFood,GoFood,tambahan
+TMB-20260930-002,2026-09-30,Telur,Add-ons+,,,1,4000,4000,GoFood,GoFood,tambahan
+TMB-20260930-003,2026-09-30,Burger Lapak Spesial,Makanan,,,1,25000,25000,Tunai,Dine-in,tambahan
+TMB-20260930-004,2026-09-30,Chicken Steak Double,Makanan,BBQ Original,Nasi Putih Pulen,1,25000,25000,QRIS,Dine-in,tambahan
+TMB-20260930-004,2026-09-30,Es Teh,Minuman,,,1,5000,5000,QRIS,Dine-in,tambahan
+TMB-20260930-005,2026-09-30,Chicken Crispy Mac & Cheese,Makanan,,,1,20000,20000,GoFood,GoFood,tambahan
+TMB-20260930-006,2026-09-30,Burger Lapak Spesial,Makanan,,,1,25000,25000,GoFood,GoFood,tambahan

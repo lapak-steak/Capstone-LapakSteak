@@ -1,0 +1,6 @@
+bahan,masuk_kg,terpakai_kg,rusak_kg,pakai_rata2_kg_hari,pakai_sd_kg_hari,koef_variasi_%,persen_terbuang,nilai_terbuang_rp,belanja_rp
+Ayam Fillet,232.0,228.84,0.0,1.25,0.58,46.13,0.0,0.0,11143200.0
+Kentang,53.5,43.4,9.34,0.24,0.16,69.17,17.71,247510.0,1418400.0
+Buncis,57.5,37.53,19.49,0.21,0.1,46.67,34.18,272860.0,817800.0
+Wortel,42.0,37.59,4.61,0.21,0.1,46.71,10.92,73760.0,674000.0
+Tomat,13.0,3.72,9.78,0.02,0.02,105.92,72.44,146700.0,204600.0

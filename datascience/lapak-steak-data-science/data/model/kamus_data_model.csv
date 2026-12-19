@@ -1,0 +1,28 @@
+kolom,tipe,satuan/rentang,deskripsi,peran
+tanggal,date,-,Tanggal hari H (YYYY-MM-DD),identitas
+bahan,string,-,"Nama bahan segar yang dilacak: Ayam Fillet, Kentang, Buncis, Wortel, Tomat (perlu one-hot encoding)",fitur kategorikal
+id_bahan,string,-,Kode bahan B01-B05,identitas
+jenis_data,string,-,Label sumber data: simulasi / asli,identitas
+set,string,-,latih atau uji (pembagian kronologis),identitas
+hari_ke,int,0-6,"Hari dalam minggu, 0 = Senin",fitur kalender
+is_akhir_pekan,int,0/1,1 jika Sabtu atau Minggu,fitur kalender
+is_gajian,int,0/1,1 jika tanggal 25 s.d. akhir bulan atau tanggal 1-3,fitur kalender
+is_hari_khusus,int,0/1,1 jika hari besar yang ramai (HUT RI 17 Agustus),fitur kalender
+tanggal_bulan,int,1-31,Tanggal dalam bulan,fitur kalender
+bulan,int,1-12,Bulan,fitur kalender
+umur_simpan_hari,int,hari,Umur simpan bahan (master bahan),fitur bahan
+kebutuhan_per_porsi_kg,float,kg/porsi,Rata-rata kebutuhan bahan per porsi makanan (bobot proporsi menu makanan),fitur bahan
+lag_1_kg,float,kg,Pemakaian H-1,fitur historis
+lag_2_kg,float,kg,Pemakaian H-2,fitur historis
+lag_7_kg,float,kg,Pemakaian H-7 (hari yang sama minggu lalu),fitur historis
+lag_14_kg,float,kg,Pemakaian H-14,fitur historis
+rata2_7hari_kg,float,kg,Rata-rata pemakaian H-7 s.d. H-1,fitur historis
+rata2_14hari_kg,float,kg,Rata-rata pemakaian H-14 s.d. H-1,fitur historis
+sd_7hari_kg,float,kg,Simpangan baku pemakaian H-7 s.d. H-1,fitur historis
+rata2_hari_sama_4mg_kg,float,kg,"Rata-rata pemakaian pada hari yang sama, maks. 4 minggu terakhir (= perkiraan rumus DS / baseline)",fitur historis
+porsi_lag_1,float,porsi,Total porsi menu makanan terjual H-1 (semua kanal),fitur penjualan
+porsi_lag_7,float,porsi,Total porsi menu makanan terjual H-7,fitur penjualan
+porsi_rata2_7hari,float,porsi,Rata-rata porsi menu makanan H-7 s.d. H-1,fitur penjualan
+porsi_online_lag_1,float,porsi,Porsi menu makanan GoFood + ShopeeFood H-1 (0 bila tidak ada),fitur penjualan
+target_pemakaian_kg,float,kg,TARGET regresi: pemakaian bahan pada hari H,target
+label_tingkat_pemakaian,string,Rendah/Normal/Tinggi,TARGET klasifikasi opsional: tingkat pemakaian vs persentil 33/67 data latih per bahan,target
