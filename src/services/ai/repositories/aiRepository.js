@@ -1013,6 +1013,33 @@ function assertReceiptConfirmable(receipt, { userId = null, userRole = 'owner' }
   }
 }
 
+function resolveOcrBatchReceivedAt(recordedAt, now = new Date()) {
+  const current = now instanceof Date ? now : new Date(now);
+  if (!recordedAt) {
+    return current;
+  }
+
+  const parsed = recordedAt instanceof Date ? recordedAt : new Date(recordedAt);
+  if (Number.isNaN(parsed.getTime())) {
+    return current;
+  }
+
+  const todayWita = getWitaDateString(current);
+  const recordedWita = getWitaDateString(parsed);
+  const todayWitaMidnightMs = new Date(witaStartOfDayIso(todayWita)).getTime();
+
+  // FE date-only picker sends YYYY-MM-DDT00:00:00+08:00 (WITA start-of-day).
+  // For today's receipt without an explicit time of day, align stock batch
+  // received_at with current timestamp (matching manual stock-in) so fresh
+  // ingredients do not lose up to 23h59m of usable shelf life.
+  // Historical dates and explicit non-midnight timestamps are preserved verbatim.
+  if (recordedWita === todayWita && parsed.getTime() === todayWitaMidnightMs) {
+    return current;
+  }
+
+  return parsed;
+}
+
 async function confirmOcrReceipt({
   receiptId,
   recordedAt = null,
@@ -1020,6 +1047,7 @@ async function confirmOcrReceipt({
   items,
   userId,
   userRole = 'owner',
+  now = new Date(),
 }) {
   const pool = requirePool();
   const client = await pool.connect();
@@ -1062,7 +1090,9 @@ async function confirmOcrReceipt({
     );
 
     const ingredientById = new Map(ingredientRows.map((row) => [row.id, row]));
-    const effectiveRecordedAt = recordedAt ? new Date(recordedAt) : new Date();
+    const currentNow = now instanceof Date ? now : new Date(now);
+    const effectiveFinanceRecordedAt = recordedAt ? new Date(recordedAt) : currentNow;
+    const effectiveBatchReceivedAt = resolveOcrBatchReceivedAt(recordedAt, currentNow);
     const preparedItems = [];
     let totalExpenseCents = 0n;
 
@@ -1099,8 +1129,8 @@ async function confirmOcrReceipt({
         ingredientName: ingredient.name,
         qty: fromMilliUnits(qtyMilli),
         unitCost: formatCents(unitCostCents),
-        receivedAt: effectiveRecordedAt.toISOString(),
-        expiredAt: computeExpiredAt(effectiveRecordedAt, ingredient.shelf_life_days).toISOString(),
+        receivedAt: effectiveBatchReceivedAt.toISOString(),
+        expiredAt: computeExpiredAt(effectiveBatchReceivedAt, ingredient.shelf_life_days).toISOString(),
       });
     }
 
@@ -1196,7 +1226,7 @@ async function confirmOcrReceipt({
           totalExpenseFormatted,
           buildOcrFinanceDescription(preparedItems, notes),
           receipt.id,
-          effectiveRecordedAt.toISOString(),
+          effectiveFinanceRecordedAt.toISOString(),
           userId,
         ],
       );
@@ -1558,6 +1588,7 @@ module.exports = {
   createOcrJob,
   completeOcrJob,
   assertReceiptConfirmable,
+  resolveOcrBatchReceivedAt,
   confirmOcrReceipt,
   OCR_FINANCE_CATEGORY,
   MAX_OCR_FINANCE_AMOUNT_CENTS,
