@@ -1,0 +1,3553 @@
+openapi: 3.0.3
+info:
+  title: Lapak Steak REST API (Tim A26-CS033)
+  version: 1.0.0
+  description: |
+    Kontrak REST API Publik (`/api/v1/...`) untuk proyek Capstone **Asah 2026 — Tim A26-CS033 (Lapak Steak, Kota Mataram, NTB)**.
+    Dokumen ini merupakan cetak biru kontrak **Front-End (React + Vite)** dan **Dasbor DS (Streamlit)** terhadap **Back-End Express.js**.
+
+    ### Standar Teknis Utama
+    - **Envelope Respons:** JSend (`status: "success" | "fail" | "error"`) disertai `code` error `UPPER_SNAKE_CASE` yang stabil.
+    - **Autentikasi:** `Authorization: Bearer <access_token>` (JWT HS256 berdurasi 15–30 menit) + Refresh Token acak (`SHA-256` hash + rotation). Tidak ada registrasi publik.
+    - **Idempotency:** Seluruh endpoint `POST` yang mengubah data wajib menyertakan header `Idempotency-Key` (UUID v4) untuk mencegah *double-submit*.
+    - **Presisi Angka:** Kuantitas (`NUMERIC(10,3)`) dan uang Rupiah (`NUMERIC(12,2)`) dikembalikan sebagai string desimal presisi pada respons JSON (mis. `"1.700"`, `"25000.00"`).
+    - **Zona Waktu Bisnis:** Seluruh tanggal & rekap periode dihitung berdasarkan **`Asia/Makassar` (WITA, UTC+8)** dengan format ISO-8601 `TIMESTAMPTZ`.
+    - **Batasan OCR (Deviasi Terdokumentasi):** Hanya menerima **foto struk** (`image/jpeg`, `image/png`, `image/webp`, maks `5 MB`). **PDF tidak didukung (out of scope)**.
+    - **Keamanan Internal (`SEC-04`):** Klien/browser **dilarang** memanggil layanan FastAPI secara langsung. Seluruh fitur AI melalui proxy `/api/v1/ai/...`.
+
+    ### Aturan Hak Akses (RBAC — Terkunci untuk MVP & Demo)
+    - **Pemilik Usaha (`owner`):** Akses penuh ke seluruh endpoint aktif (Stok, Bahan Baku, FIFO, Dasbor, Prediksi & Rekap XAI, Analitik DS, Keuangan, OCR Foto Struk, Kasir + Atur Menu/Harga/Resep BOM, dan Manajemen Pengguna).
+    - **Staf (`staff`):** Berdasarkan hasil validasi ke-2 bersama UMKM Lapak Steak, staf dapat mengakses seluruh modul operasional harian & Keuangan (*append-only*, tanpa ubah/hapus riwayat), namun seluruh endpoint manajemen akun (`GET/POST /api/v1/users`, `PATCH /api/v1/users/{id}`) tetap ditolak **`403 Forbidden`** (`LOGIN-02`).
+    - **Kebijakan Login & Email:** Login seluruh peran menggunakan `username` + `password`. Kolom `email` bersifat opsional (`nullable`) khusus `owner` sebagai persiapan fitur reset sandi OTP email pada Fase I/v2 (`staff` tidak wajib memiliki email).
+
+servers:
+  - url: http://localhost:3000
+    description: Server Pengembangan Lokal (Express.js)
+  - url: https://api.lapak-steak.example.com
+    description: Server Produksi HTTPS (placeholder sampai Fase J)
+
+tags:
+  - name: Health
+    description: Probe infrastruktur Docker/Cloud (di luar prefix `/api/v1`)
+  - name: Authentications
+    description: "[Wajib MVP — Fase F] Login, Refresh Token Rotation, dan Logout"
+  - name: Users
+    description: "[Wajib MVP — Fase F] Profil pengguna & manajemen akun staf (khusus owner)"
+  - name: Ingredients
+    description: "[Wajib MVP — Fase G] Master bahan baku, satuan dasar, & masa simpan"
+  - name: Stocks
+    description: "[Wajib MVP — Fase G] Batch FIFO, pemantauan usia simpan, & mutasi stok (in/used/wasted)"
+  - name: Dashboard
+    description: "[Wajib MVP — Fase G/H] Ringkasan stok, data analitik, & tiket masuk Dasbor DS Streamlit (owner-only)"
+  - name: AI & Jobs
+    description: "[Wajib MVP & Opsional OCR — Fase H/I] Prediksi belanja, Rekap XAI, Chatbot Asisten AI (SSE), OCR foto struk, & polling job asinkron (owner & staff; RBAC Variasi 1B)"
+  - name: Menus & Recipes
+    description: "[Opsional — Fase I] Master menu jual & takaran resep per porsi (BOM)"
+  - name: Cashier
+    description: "[Opsional — Fase I] Display Menu Kasir (konfirmasi porsi terjual -> potong FIFO + catat pemasukan; bukan POS pembayaran)"
+  - name: Finances
+    description: "[Opsional — Fase I] Pencatatan pemasukan, pengeluaran, & rekap keuangan (owner-only)"
+
+paths:
+  # ============================================================================
+  # 1. HEALTH (INFRASTRUKTUR)
+  # ============================================================================
+  /health:
+    get:
+      tags: [Health]
+      summary: Liveness probe aplikasi Express
+      description: Mengecek apakah proses server Express aktif. Tidak memerlukan autentikasi.
+      responses:
+        '200':
+          description: Server Express aktif
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Service is alive
+                  data:
+                    type: object
+                    properties:
+                      uptime_seconds:
+                        type: number
+                        example: 142.5
+                      timestamp:
+                        type: string
+                        format: date-time
+                        example: '2026-11-22T22:00:00+08:00'
+
+  /ready:
+    get:
+      tags: [Health]
+      summary: Readiness probe (Database + cek opsional AI & Streamlit non-kritis)
+      description: |
+        Mengembalikan `200` (`state: "ok"` atau `"degraded"` jika AI/Streamlit sedang lambat/mati) selama PostgreSQL terhubung.
+        Mengembalikan `503` hanya jika koneksi database gagal.
+      responses:
+        '200':
+          description: Aplikasi siap melayani trafik
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Service is ready
+                  data:
+                    type: object
+                    properties:
+                      state:
+                        type: string
+                        enum: [ok, degraded]
+                        example: ok
+                      checks:
+                        type: object
+                        properties:
+                          database:
+                            type: string
+                            example: up
+                          ai_service:
+                            type: string
+                            example: up
+                          streamlit_ds:
+                            type: string
+                            example: up
+        '503':
+          description: Database tidak dapat dijangkau
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # ============================================================================
+  # 2. AUTHENTICATIONS (WAJIB MVP — FASE F)
+  # ============================================================================
+  /api/v1/authentications:
+    post:
+      tags: [Authentications]
+      summary: Login pengguna (`owner` atau `staff`)
+      description: |
+        Memverifikasi `username` dan `password` (`bcrypt`), lalu menerbitkan pasangan Access Token JWT (15–30 menit) dan Refresh Token acak (7–30 hari).
+        Endpoint ini dilindungi *rate-limiter* ketat (`429 Too Many Requests` + header `Retry-After`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username:
+                  type: string
+                  minLength: 3
+                  maxLength: 50
+                  example: yulia
+                password:
+                  type: string
+                  format: password
+                  minLength: 8
+                  example: <owner_password>
+      responses:
+        '201':
+          description: Login berhasil (LOGIN-01)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Login berhasil
+                  data:
+                    type: object
+                    properties:
+                      access_token:
+                        type: string
+                        example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+                      refresh_token:
+                        type: string
+                        example: rft_9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c
+                      expires_in_seconds:
+                        type: integer
+                        example: 1800
+                      user:
+                        $ref: '#/components/schemas/UserProfile'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+    put:
+      tags: [Authentications]
+      summary: Perbarui Access Token (Refresh Token Rotation)
+      description: |
+        Memverifikasi `SHA-256` hash dari `refresh_token`, mencabut token lama, dan menerbitkan pasangan Access + Refresh Token baru.
+        Jika token yang sudah dicabut dipakai ulang (*token reuse*), seluruh sesi pada `family_id` terkait langsung dicabut dan mengembalikan `401`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token:
+                  type: string
+                  example: rft_9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c
+      responses:
+        '200':
+          description: Token berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Token berhasil diperbarui
+                  data:
+                    type: object
+                    properties:
+                      access_token:
+                        type: string
+                      refresh_token:
+                        type: string
+                      expires_in_seconds:
+                        type: integer
+                        example: 1800
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    delete:
+      tags: [Authentications]
+      summary: Logout (cabut Refresh Token aktif)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token:
+                  type: string
+                  example: rft_9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c
+      responses:
+        '200':
+          description: Logout berhasil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageSuccessResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  # ============================================================================
+  # 3. USERS (WAJIB MVP — FASE F)
+  # ============================================================================
+  /api/v1/users/me:
+    get:
+      tags: [Users]
+      summary: Ambil profil pengguna yang sedang login
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Profil pengguna aktif
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Profil berhasil diambil
+                  data:
+                    $ref: '#/components/schemas/UserProfile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/users:
+    get:
+      tags: [Users]
+      summary: Daftar akun pengguna (khusus `owner`)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum: [owner, staff]
+        - name: is_active
+          in: query
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Daftar akun pengguna
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Daftar pengguna berhasil diambil
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/UserProfile'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+    post:
+      tags: [Users]
+      summary: Buat akun staf baru (khusus `owner`, tanpa registrasi publik)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password, full_name]
+              properties:
+                username:
+                  type: string
+                  minLength: 3
+                  maxLength: 50
+                  example: budi
+                password:
+                  type: string
+                  format: password
+                  minLength: 8
+                  description: Minimal 8 karakter dan tidak boleh sama dengan username
+                  example: <staff_password>
+                full_name:
+                  type: string
+                  minLength: 2
+                  maxLength: 100
+                  example: Budi Santoso
+                email:
+                  type: string
+                  format: email
+                  maxLength: 120
+                  nullable: true
+                  description: Opsional; biasanya hanya diisi untuk akun owner (persiapan reset sandi OTP)
+                role:
+                  type: string
+                  enum: [owner, staff]
+                  default: staff
+      responses:
+        '201':
+          description: Akun staf berhasil dibuat
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Akun pengguna berhasil dibuat
+                  data:
+                    $ref: '#/components/schemas/UserProfile'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/users/{id}:
+    patch:
+      tags: [Users]
+      summary: Ubah profil, nonaktifkan akun (soft delete), atau reset password staf (khusus `owner`)
+      description: 'Mengubah `password` atau menetapkan `is_active: false` otomatis mencabut seluruh refresh token aktif pengguna tersebut.'
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UuidPathId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                full_name:
+                  type: string
+                  minLength: 2
+                  maxLength: 100
+                email:
+                  type: string
+                  format: email
+                  maxLength: 120
+                  nullable: true
+                is_active:
+                  type: boolean
+                password:
+                  type: string
+                  format: password
+                  minLength: 8
+      responses:
+        '200':
+          description: Data pengguna berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Pengguna berhasil diperbarui
+                  data:
+                    $ref: '#/components/schemas/UserProfile'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ============================================================================
+  # 4. INGREDIENTS (WAJIB MVP — FASE G)
+  # ============================================================================
+  /api/v1/ingredients:
+    get:
+      tags: [Ingredients]
+      summary: Daftar master bahan baku beserta total stok aktif
+      description: |
+        Mengembalikan daftar bahan baku lengkap dengan kalkulasi `current_stock` (jumlah `remaining_qty` seluruh batch aktif).
+        Dapat diakses peran `owner` dan `staff` (memerlukan token autentikasi valid).
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - name: search
+          in: query
+          schema:
+            type: string
+          description: Cari berdasarkan nama bahan
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: low_stock_only
+          in: query
+          schema:
+            type: boolean
+          description: Jika `true`, hanya tampilkan bahan dengan `current_stock < min_stock_threshold`
+        - name: is_active
+          in: query
+          schema:
+            type: boolean
+            default: true
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: ['name:asc', 'name:desc', 'current_stock:asc', 'current_stock:desc', 'created_at:desc']
+            default: 'name:asc'
+      responses:
+        '200':
+          description: Daftar bahan baku berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Daftar bahan baku berhasil diambil
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Ingredient'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+    post:
+      tags: [Ingredients]
+      summary: Tambah master bahan baku baru (`owner` & `staff`)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IngredientInput'
+      responses:
+        '201':
+          description: Bahan baku berhasil ditambahkan
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Bahan baku berhasil ditambahkan
+                  data:
+                    $ref: '#/components/schemas/Ingredient'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/ingredients/{id}:
+    get:
+      tags: [Ingredients]
+      summary: Detail bahan baku & daftar batch FIFO aktifnya
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UuidPathId'
+      responses:
+        '200':
+          description: Detail bahan baku
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Detail bahan baku berhasil diambil
+                  data:
+                    allOf:
+                      - $ref: '#/components/schemas/Ingredient'
+                      - type: object
+                        properties:
+                          active_batches:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/StockBatch'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags: [Ingredients]
+      summary: Perbarui master bahan baku (`owner` & `staff`)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UuidPathId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IngredientInput'
+      responses:
+        '200':
+          description: Bahan baku berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Bahan baku berhasil diperbarui
+                  data:
+                    $ref: '#/components/schemas/Ingredient'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+    delete:
+      tags: [Ingredients]
+      summary: Nonaktifkan bahan baku / soft delete (`owner` & `staff`)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UuidPathId'
+      responses:
+        '200':
+          description: Bahan baku dinonaktifkan (`is_active = false`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageSuccessResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ============================================================================
+  # 5. STOCKS & FIFO (WAJIB MVP — FASE G)
+  # ============================================================================
+  /api/v1/stocks/batches:
+    get:
+      tags: [Stocks]
+      summary: Pantau daftar batch FIFO & indikator usia simpan (DASH-01)
+      description: |
+        Diurutkan dari batch tertua (`received_at ASC`). Indikator usia simpan dihitung terhadap waktu `Asia/Makassar`:
+        - `EXPIRED`: `NOW() >= expired_at` (tidak boleh dipakai untuk `used`/kasir; wajib `wasted`).
+        - `WARNING`: sisa simpan `<= 2` hari **atau** usia terpakai `>= 70%` dari `shelf_life_days`.
+        - `SAFE`: masih aman.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - name: ingredient_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: expiry_status
+          in: query
+          schema:
+            type: string
+            enum: [SAFE, WARNING, EXPIRED]
+        - name: include_empty
+          in: query
+          schema:
+            type: boolean
+            default: false
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: ['received_at:asc', 'received_at:desc', 'expired_at:asc', 'expired_at:desc']
+            default: 'received_at:asc'
+      responses:
+        '200':
+          description: Daftar batch FIFO berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Daftar batch stok berhasil diambil
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/StockBatch'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/stocks/mutations:
+    get:
+      tags: [Stocks]
+      summary: Riwayat mutasi stok (paginasi, filter tanggal WITA, & whitelist sort)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/StartDateParam'
+        - $ref: '#/components/parameters/EndDateParam'
+        - name: ingredient_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [in, used, wasted]
+        - name: source
+          in: query
+          schema:
+            type: string
+            enum: [manual, cashier, ocr]
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: ['created_at:desc', 'created_at:asc', 'qty:desc', 'qty:asc']
+            default: 'created_at:desc'
+      responses:
+        '200':
+          description: Daftar mutasi stok berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Riwayat mutasi stok berhasil diambil
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/StockMutation'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+    post:
+      tags: [Stocks]
+      summary: Catat mutasi stok manual (`in`, `used`, atau `wasted`) dengan FIFO atomik
+      description: |
+        - `type: "in"` (`owner` & `staff`): membuat batch baru di `stock_batches` + 1 baris mutasi `in`. Jika `unit_cost > 0` diisi, otomatis mencatat 1 baris pengeluaran kategori `Bahan baku` ke `financial_records` (mengikuti tanggal `received_at`) dalam 1 transaksi DB yang sama.
+        - `type: "used"`: memotong batch **non-expired** tertua dulu (`SELECT ... FOR UPDATE`, FIFO). Jika stok layak pakai kurang → `409 INSUFFICIENT_STOCK` (`STOK-04`).
+        - `type: "wasted"`: dapat memotong batch `EXPIRED` maupun batch tertentu (`batch_id` opsional; jika kosong, potong batch tertua termasuk `EXPIRED`).
+        - Setiap mutasi berhasil otomatis menginvalidasi **Smart Cache** prediksi AI.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ingredient_id, type, qty]
+              properties:
+                ingredient_id:
+                  type: string
+                  format: uuid
+                type:
+                  type: string
+                  enum: [in, used, wasted]
+                qty:
+                  type: number
+                  minimum: 0
+                  exclusiveMinimum: true
+                  description: Kuantitas positif (maks 3 desimal setelah konversi satuan)
+                  example: 3.5
+                input_unit:
+                  type: string
+                  description: 'Opsional; mis. "g" akan dinormalisasi otomatis ke "kg" (300 g -> 0.300 kg)'
+                  example: kg
+                unit_cost:
+                  type: number
+                  minimum: 0
+                  nullable: true
+                  description: 'Khusus type "in" (harga beli per satuan dasar, Rupiah)'
+                  example: 18000
+                received_at:
+                  type: string
+                  format: date-time
+                  description: 'Khusus type "in"; default waktu server saat ini (WITA)'
+                expired_at:
+                  type: string
+                  format: date-time
+                  description: 'Opsional khusus type "in"; jika kosong dihitung received_at + shelf_life_days'
+                batch_id:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: 'Opsional khusus type "wasted" untuk menargetkan batch kedaluwarsa tertentu'
+                notes:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+                  example: Belanja pagi Pasar Mandalika
+      responses:
+        '201':
+          description: Mutasi stok berhasil dicatat (STOK-01..03)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Mutasi stok berhasil dicatat
+                  data:
+                    type: object
+                    properties:
+                      ingredient_id:
+                        type: string
+                        format: uuid
+                      new_total_stock:
+                        type: string
+                        example: '7.000'
+                      mutations:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/StockMutation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/stocks/mutations/{id}:
+    get:
+      tags: [Stocks]
+      summary: Detail satu mutasi stok by UUID (`owner` & `staff`)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UuidPathId'
+      responses:
+        '200':
+          description: Detail mutasi stok berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Detail mutasi stok berhasil diambil
+                  data:
+                    $ref: '#/components/schemas/StockMutation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ============================================================================
+  # 6. DASHBOARD & STREAMLIT DS (WAJIB MVP — FASE G & H)
+  # ============================================================================
+  /api/v1/dashboard/summary:
+    get:
+      tags: [Dashboard]
+      summary: Ringkasan beranda stok, peringatan FIFO, & aktivitas terbaru (`owner` & `staff`)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/StartDateParam'
+        - $ref: '#/components/parameters/EndDateParam'
+      responses:
+        '200':
+          description: Ringkasan dasbor berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Ringkasan dasbor berhasil diambil
+                  data:
+                    type: object
+                    properties:
+                      total_active_ingredients:
+                        type: integer
+                        example: 8
+                      low_stock_count:
+                        type: integer
+                        example: 2
+                      warning_batches_count:
+                        type: integer
+                        example: 3
+                      expired_batches_count:
+                        type: integer
+                        example: 1
+                      total_wasted_qty_period:
+                        type: string
+                        example: '1.250'
+                      total_wasted_value_period:
+                        type: string
+                        description: Estimasi nilai kerugian bahan terbuang dalam Rupiah (memakai harga beli batch atau harga acuan bahan)
+                        example: '45000.00'
+                      total_used_value_period:
+                        type: string
+                        description: Estimasi nilai pemakaian bahan dalam Rupiah pada periode
+                        example: '485000.00'
+                      waste_rate_pct:
+                        type: number
+                        description: Persentase kerugian bahan terbuang berbasis nilai Rupiah (fallback qty jika seluruh harga acuan kosong)
+                        example: 8.5
+                      waste_rate_basis:
+                        type: string
+                        enum: [value_rp, qty_fallback]
+                        example: value_rp
+                      total_portions_sold_period:
+                        type: integer
+                        description: Total porsi menu terjual di kasir pada periode
+                        example: 420
+                      total_transactions_period:
+                        type: integer
+                        description: Total transaksi kasir pada periode
+                        example: 118
+                      top_menus:
+                        type: array
+                        description: 5 menu terlaris pada periode (berdasarkan porsi terjual)
+                        items:
+                          type: object
+                          properties:
+                            menu_id:
+                              type: string
+                              format: uuid
+                            menu_name:
+                              type: string
+                              example: Chicken Steak Single BBQ
+                            category:
+                              type: string
+                              nullable: true
+                              example: Makanan
+                            total_portions:
+                              type: integer
+                              example: 95
+                            total_revenue:
+                              type: string
+                              example: '1900000.00'
+                      recent_activities:
+                        type: array
+                        description: Diturunkan dari kolom audit `created_by` & `created_at` (tanpa tabel log terpisah)
+                        items:
+                          type: object
+                          properties:
+                            activity_type:
+                              type: string
+                              enum: [stock_mutation, cashier_transaction, financial_record]
+                            summary:
+                              type: string
+                              example: Pemakaian 1.500 kg Kentang
+                            actor_name:
+                              type: string
+                              example: Budi Santoso
+                            created_at:
+                              type: string
+                              format: date-time
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/dashboard/analytics:
+    get:
+      tags: [Dashboard]
+      summary: Data agregasi tren pemakaian & waste (untuk grafik FE & Dasbor DS Streamlit — `owner` & `staff`)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/StartDateParam'
+        - $ref: '#/components/parameters/EndDateParam'
+        - name: ingredient_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Data analitik berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Data analitik berhasil diambil
+                  data:
+                    type: object
+                    properties:
+                      timezone:
+                        type: string
+                        example: Asia/Makassar
+                      daily_trends:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            date_wita:
+                              type: string
+                              format: date
+                              example: '2026-11-22'
+                            ingredient_id:
+                              type: string
+                              format: uuid
+                            ingredient_name:
+                              type: string
+                              example: Kentang
+                            total_in:
+                              type: string
+                              example: '10.000'
+                            total_used:
+                              type: string
+                              example: '4.200'
+                            total_wasted:
+                              type: string
+                              example: '0.300'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/dashboard/ds-token:
+    get:
+      tags: [Dashboard]
+      summary: Ambil signed token (<= 5 menit) & cek kesehatan Dasbor Streamlit DS (DASH-02, `owner` & `staff`)
+      description: |
+        Mengecek `/_stcore/health` Streamlit dengan timeout 2 detik secara non-kritis.
+        Jika Streamlit sedang sleep/down, endpoint ini tetap membalas `200 OK` dengan `streamlit_status: "degraded"` agar FE menampilkan kartu fallback tanpa memblokir aplikasi utama.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Status Streamlit & token akses sementara
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Status dasbor analitik DS berhasil diperiksa
+                  data:
+                    type: object
+                    properties:
+                      streamlit_status:
+                        type: string
+                        enum: [ok, degraded]
+                        example: ok
+                      embed_url:
+                        type: string
+                        nullable: true
+                        example: 'https://ds.lapak-steak.example.com/?token=eyJ...'
+                      expires_in_seconds:
+                        type: integer
+                        example: 300
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  # ============================================================================
+  # 7. AI & JOBS (WAJIB MVP PREDIKSI/XAI RECAP + OPSIONAL OCR — FASE H & I)
+  # ============================================================================
+  /api/v1/ai/predict:
+    post:
+      tags: ['AI & Jobs']
+      summary: Prediksi kebutuhan belanja harian (Smart Cache + FastAPI + Statistical Fallback — `owner` & `staff`)
+      description: |
+        1. Express memeriksa **Smart Cache** valid pada `ai_recommendations_history` terlebih dahulu.
+        2. Jika belum ada / sudah terinvalidasi mutasi stok, Express meneruskan ke FastAPI `/internal/v1/predict` (timeout 25 detik).
+        3. Jika FastAPI gagal/timeout (AI-03), Express otomatis menghitung **Statistical Fallback** (rata-rata bergerak + safety stock) dan mengembalikan `200 OK` dengan `source: "statistical_fallback"`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                target_date:
+                  type: string
+                  format: date
+                  description: Tanggal target belanja (WITA); default besok
+                  example: '2026-11-23'
+                ingredient_ids:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                  description: Opsional; kosong berarti seluruh bahan aktif
+                force_refresh:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: Rekomendasi belanja berhasil dihasilkan (AI-01 / AI-03)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Prediksi kebutuhan belanja berhasil dihasilkan
+                  data:
+                    type: object
+                    properties:
+                      history_id:
+                        type: string
+                        format: uuid
+                      source:
+                        type: string
+                        enum: [ai_model, statistical_fallback]
+                        example: ai_model
+                      cached:
+                        type: boolean
+                        example: false
+                      is_stale:
+                        type: boolean
+                        example: false
+                      last_refreshed_at:
+                        type: string
+                        format: date-time
+                      next_scheduled_refresh_at:
+                        type: string
+                        format: date-time
+                      refresh_interval_days:
+                        type: integer
+                        example: 1
+                      target_date:
+                        type: string
+                        format: date
+                        example: '2026-11-23'
+                      metadata:
+                        type: object
+                        nullable: true
+                        description: Versi model dan jumlah item ML serta fallback pada rekomendasi ini.
+                        properties:
+                          model_version: { type: string }
+                          ml_items: { type: integer, minimum: 0 }
+                          fallback_items: { type: integer, minimum: 0 }
+                      recommendations:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            ingredient_id:
+                              type: string
+                              format: uuid
+                            ingredient_name:
+                              type: string
+                              example: Kentang
+                            base_unit:
+                              type: string
+                              example: kg
+                            current_stock:
+                              type: string
+                              example: '2.500'
+                            predicted_usage:
+                              type: string
+                              example: '6.000'
+                            recommended_buy_qty:
+                              type: string
+                              example: '4.500'
+                            prediction_source:
+                              type: string
+                              enum: [ai_model, statistical_fallback]
+                            fallback_reason:
+                              type: string
+                              nullable: true
+                            reasoning:
+                              type: string
+                              example: Tren pemakaian 7 hari naik di akhir pekan; stok saat ini di bawah batas aman.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/ai/predict/latest:
+    get:
+      tags: ['AI & Jobs']
+      summary: Ambil prediksi belanja terjadwal terbaru (Lazy Scheduled Refresh - `owner` & `staff`)
+      description: |
+        Mengembalikan hasil prediksi terakhir yang masih berada dalam jadwal (`AI_PREDICT_SCHEDULE_DAYS`, default 1 hari WITA) langsung dari Supabase tanpa membebani komputasi AI.
+        Jika belum ada prediksi atau jadwal telah lewat, Express otomatis memperbarui prediksi (FastAPI -> Statistical Fallback) dengan *in-flight deduplication* dan menyertakan stempel `last_refreshed_at` serta `next_scheduled_refresh_at`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: target_date
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+            example: '2026-12-07'
+      responses:
+        '200':
+          description: Prediksi terjadwal terbaru berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Prediksi terjadwal terbaru berhasil diambil
+                  data:
+                    type: object
+                    properties:
+                      history_id:
+                        type: string
+                        format: uuid
+                      source:
+                        type: string
+                        enum: [ai_model, statistical_fallback]
+                      cached:
+                        type: boolean
+                      is_stale:
+                        type: boolean
+                      last_refreshed_at:
+                        type: string
+                        format: date-time
+                      next_scheduled_refresh_at:
+                        type: string
+                        format: date-time
+                      refresh_interval_days:
+                        type: integer
+                        example: 1
+                      target_date:
+                        type: string
+                        format: date
+                      recommendations:
+                        type: array
+                        items:
+                          type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/ai/xai-recap:
+    post:
+      tags: ['AI & Jobs']
+      summary: Rekap & Penjelasan Explainable AI 1 arah (AI-01 / AI-02 / AI-03, `owner` & `staff`)
+      description: |
+        Menghasilkan rekap operasional harian dan penjelasan transparan (*Explainable AI* 1 arah — bukan chatbot 2 arah) berbasis data stok aktual, batch FIFO, riwayat pemakaian 7 hari, dan prediksi belanja.
+        1. Express memeriksa **Smart Cache** valid pada `ai_recommendations_history` (`request_type = 'xai_recap'`) selama stok belum berubah.
+        2. Jika perlu pembaruan, Express mengirim ringkasan data terstruktur ke FastAPI `/internal/v1/xai-recap` (timeout 25 detik) dengan *grounding guardrails* agar AI tidak mengarang data.
+        3. Jika FastAPI gagal/timeout (`AI-03`), Express mengembalikan rekap XAI deterministik berbasis rumus statistik (`source: "statistical_fallback"`).
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                target_date:
+                  type: string
+                  format: date
+                  description: Tanggal target evaluasi/belanja (WITA); default besok
+                  example: '2026-11-23'
+                ingredient_id:
+                  type: string
+                  format: uuid
+                  description: Opsional; kosong untuk rekap menyeluruh semua bahan, atau isi UUID untuk membedah 1 bahan tertentu
+                force_refresh:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: Rekap & penjelasan XAI berhasil dihasilkan (AI-01 / AI-02 / AI-03)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Rekap XAI berhasil dihasilkan
+                  data:
+                    type: object
+                    properties:
+                      history_id:
+                        type: string
+                        format: uuid
+                      source:
+                        type: string
+                        enum: [ai_model, statistical_fallback]
+                        example: ai_model
+                      cached:
+                        type: boolean
+                        example: false
+                      generated_at:
+                        type: string
+                        format: date-time
+                      last_refreshed_at:
+                        type: string
+                        format: date-time
+                      target_date:
+                        type: string
+                        format: date
+                        nullable: true
+                      executive_summary:
+                        type: string
+                        example: "Terdapat 3 bahan yang perlu dibeli besok. Prioritaskan pemakaian batch Buncis Segar (sisa 1 hari) sesuai urutan FIFO dan sisihkan batch kedaluwarsa."
+                      budget_overview:
+                        type: object
+                        nullable: true
+                        properties:
+                          total_items_to_buy:
+                            type: integer
+                          total_estimated_budget:
+                            type: number
+                          has_unpriced_items:
+                            type: boolean
+                          note:
+                            type: string
+                      shopping_bullets:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            ingredient_id:
+                              type: string
+                              format: uuid
+                            ingredient_name:
+                              type: string
+                            recommended_buy_qty:
+                              type: number
+                            base_unit:
+                              type: string
+                            unit_cost:
+                              type: number
+                              nullable: true
+                            estimated_subtotal:
+                              type: number
+                              nullable: true
+                            price_available:
+                              type: boolean
+                            bullet_text:
+                              type: string
+                      priority_actions:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            priority:
+                              type: string
+                              enum: [high, medium, low]
+                              example: high
+                            title:
+                              type: string
+                              example: Prioritaskan batch Buncis Segar mendekati batas simpan
+                            detail:
+                              type: string
+                              example: Sisa 1.200 kg akan habis masa simpan dalam 1 hari.
+                            ingredient_id:
+                              type: string
+                              format: uuid
+                              nullable: true
+                      explanations:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            ingredient_id:
+                              type: string
+                              format: uuid
+                            ingredient_name:
+                              type: string
+                              example: Kentang Kupas
+                            base_unit:
+                              type: string
+                              example: kg
+                            recommended_buy_qty:
+                              type: string
+                              example: '4.500'
+                            narrative:
+                              type: string
+                              example: "Disarankan membeli 4.500 kg Kentang Kupas karena tren pemakaian 7 hari naik dan stok layak besok berada di bawah batas aman 3.000 kg."
+                            factors:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  factor_name:
+                                    type: string
+                                    example: Tren pemakaian 7 hari
+                                  impact:
+                                    type: string
+                                    example: '+15%'
+                                  direction:
+                                    type: string
+                                    enum: [increase, decrease, neutral]
+                                    example: increase
+                                  detail:
+                                    type: string
+                                    example: Pemakaian 3 hari terakhir meningkat dibanding rata-rata awal pekan.
+                      guardrail_triggered:
+                        type: boolean
+                        example: false
+                      created_at:
+                        type: string
+                        format: date-time
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/ai/xai/finance:
+    post:
+      tags: ['AI & Jobs']
+      summary: Rekap XAI Keuangan Harian 1 arah dengan pembanding rata-rata 7 hari WITA (`owner` & `staff`)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                target_date:
+                  type: string
+                  format: date
+                  description: Tanggal target evaluasi keuangan (WITA, tidak boleh di masa depan); default hari ini WITA
+                  example: '2026-11-23'
+                force_refresh:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: Rekap XAI keuangan harian berhasil dihasilkan
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Rekap XAI keuangan berhasil dihasilkan
+                  data:
+                    type: object
+                    properties:
+                      target_date:
+                        type: string
+                        format: date
+                      source:
+                        type: string
+                        enum: [ai_model, statistical_fallback]
+                      cached:
+                        type: boolean
+                      guardrail_triggered:
+                        type: boolean
+                      summary:
+                        type: string
+                      highlights:
+                        type: array
+                        items:
+                          type: string
+                      comparison_7d:
+                        type: object
+                        additionalProperties: true
+                      recommendations:
+                        type: array
+                        items:
+                          type: string
+                      generated_at:
+                        type: string
+                        format: date-time
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/ai/history:
+    get:
+      tags: ['AI & Jobs']
+      summary: Riwayat prediksi, Rekap XAI, & OCR AI (`owner` & `staff`)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/StartDateParam'
+        - $ref: '#/components/parameters/EndDateParam'
+        - name: request_type
+          in: query
+          schema:
+            type: string
+            enum: [prediction, xai_recap, ocr, xai_finance, xai_timeseries]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [queued, processing, succeeded, failed]
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: ['created_at:desc', 'created_at:asc']
+            default: 'created_at:desc'
+      responses:
+        '200':
+          description: Riwayat AI berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Riwayat AI berhasil diambil
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AiHistoryItem'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/ai/ocr:
+    post:
+      tags: ['AI & Jobs']
+      summary: "[Opsional — Foto-Only] Unggah foto struk belanja untuk ekstraksi OCR asinkron (OCR-01..05)"
+      description: |
+        Hanya menerima **foto struk** (`image/jpeg`, `image/png`, `image/webp`, maks `5 MB`). **PDF ditolak `400`** (out of scope, `OCR-02 = N/A`).
+        Menghitung `SHA-256` isi berkas (`receipt_hash`):
+        - Jika foto yang sama sudah pernah **dikonfirmasi** ke stok (`stock_mutations`), ditolak **`409 DUPLICATE_RECEIPT`** (`OCR-03`).
+        - Jika foto yang sama sebelumnya berhasil dibaca (`succeeded`) atau sedang diproses (`queued`/`processing`) dan **belum dikonfirmasi**, maka Pemilik Usaha (`owner`) atau pengunggah aslinya (`staff`) menerima kembali `job_id` & `receipt_id` lama (`reused: true`) tanpa memanggil layanan AI ulang.
+        - Jika `staff` mengunggah foto yang cocok dengan struk aktif milik pengguna lain, ditolak **`409 DUPLICATE_RECEIPT`** tanpa membocorkan informasi struk tersebut.
+        - Jika pembacaan sebelumnya gagal (`failed`), unggah ulang diperbolehkan membuat job OCR baru.
+        Mengembalikan **`202 Accepted`** dengan `job_id`; FE melakukan polling ke `GET /api/v1/jobs/{job_id}` lalu memanggil `/api/v1/ai/ocr/{receipt_id}/confirm` setelah pemilik memverifikasi angka hasil bacaan.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [receipt_image]
+              properties:
+                receipt_image:
+                  type: string
+                  format: binary
+                  description: Foto struk (`image/jpeg`, `image/png`, atau `image/webp`; maks 5 MB)
+      responses:
+        '202':
+          description: Foto struk diterima dan sedang diproses asinkron (OCR-05)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Foto struk diterima dan sedang diproses
+                  data:
+                    type: object
+                    properties:
+                      job_id:
+                        type: string
+                        format: uuid
+                      receipt_id:
+                        type: string
+                        format: uuid
+                      state:
+                        type: string
+                        enum: [queued, processing, succeeded]
+                        example: processing
+                      reused:
+                        type: boolean
+                        description: Bernilai true jika mengembalikan hasil/job OCR sebelumnya yang belum dikonfirmasi tanpa memanggil layanan AI ulang
+                        example: false
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  /api/v1/ai/ocr/{receipt_id}/confirm:
+    post:
+      tags: ['AI & Jobs']
+      summary: "[Opsional] Konfirmasi hasil ekstraksi OCR -> simpan stok masuk & pengeluaran atomik"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: receipt_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                recorded_at:
+                  type: string
+                  format: date-time
+                notes:
+                  type: string
+                  nullable: true
+                items:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [ingredient_id, qty, unit_cost]
+                    properties:
+                      ingredient_id:
+                        type: string
+                        format: uuid
+                      qty:
+                        type: number
+                        minimum: 0
+                        exclusiveMinimum: true
+                        example: 5.0
+                      unit_cost:
+                        type: number
+                        minimum: 0
+                        example: 18000
+      responses:
+        '201':
+          description: Hasil OCR berhasil disimpan ke stok masuk & pengeluaran keuangan
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Stok masuk dan pengeluaran dari struk berhasil disimpan
+                  data:
+                    type: object
+                    properties:
+                      receipt_id:
+                        type: string
+                        format: uuid
+                      batches_created:
+                        type: integer
+                        example: 3
+                      total_expense:
+                        type: string
+                        example: '245000.00'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/jobs/{job_id}:
+    get:
+      tags: ['AI & Jobs']
+      summary: Polling status pekerjaan asinkron (OCR / AI berat — `owner` & `staff`)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Status job berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Status job berhasil diambil
+                  data:
+                    type: object
+                    properties:
+                      job_id:
+                        type: string
+                        format: uuid
+                      state:
+                        type: string
+                        enum: [queued, processing, succeeded, failed]
+                        example: succeeded
+                      progress:
+                        type: integer
+                        minimum: 0
+                        maximum: 100
+                        nullable: true
+                        example: 100
+                      result:
+                        type: object
+                        nullable: true
+                      error_code:
+                        type: string
+                        nullable: true
+                      completed_at:
+                        type: string
+                        format: date-time
+                        nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/ai/chat/sessions:
+    get:
+      tags: ['AI & Jobs']
+      summary: Daftar sesi percakapan Chatbot Asisten AI milik akun login (`owner` & `staff`)
+      description: |
+        Mengembalikan maksimal 30 sesi percakapan terbaru milik pengguna yang sedang login (`WHERE user_id = req.user.id`), diurutkan berdasarkan `updated_at DESC, id DESC`.
+        Sesi milik akun lain tidak pernah ditampilkan (isolasi per akun).
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Daftar sesi chat AI berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Daftar sesi chat AI berhasil diambil
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ChatSession'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/ai/chat/sessions/{session_id}/messages:
+    get:
+      tags: ['AI & Jobs']
+      summary: Riwayat 100 pesan terbaru dalam 1 sesi chat secara kronologis (`owner` & `staff`)
+      description: |
+        Mengembalikan hingga **100 pesan terbaru** pada sesi milik akun login dalam urutan kronologis tampilan (`ORDER BY created_at DESC, id DESC LIMIT 100`, lalu diurutkan `ORDER BY created_at ASC, id ASC`).
+        Pesan historis yang lebih lama tetap tersimpan utuh di database dan tidak dihapus.
+        Permintaan terhadap sesi milik pengguna lain ditolak dengan `403 FORBIDDEN`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          description: UUID sesi percakapan chat AI
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Riwayat pesan chat AI berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Riwayat pesan chat AI berhasil diambil
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ChatMessage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/ai/chat/sessions/{session_id}:
+    delete:
+      tags: ['AI & Jobs']
+      summary: Hapus 1 sesi chat AI beserta pesannya milik akun login (`owner` & `staff`)
+      description: |
+        Menghapus sesi chat beserta seluruh pesan terkait secara permanen (cascade).
+        Hanya pemilik sesi yang dapat menghapus; percobaan menghapus sesi akun lain ditolak `403 FORBIDDEN`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          description: UUID sesi percakapan chat AI yang akan dihapus
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Sesi chat AI berhasil dihapus
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Sesi chat AI berhasil dihapus
+                  data:
+                    $ref: '#/components/schemas/ChatDeleteResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/ai/chat:
+    post:
+      tags: ['AI & Jobs']
+      summary: Kirim pertanyaan ke Chatbot Asisten AI dengan respons streaming SSE (`owner` & `staff`)
+      description: |
+        Endpoint proxy percakapan 2 arah menuju FastAPI `/internal/v1/chat/stream` dengan **Server-Sent Events (`text/event-stream`)**.
+        - Memerlukan JWT Bearer (`owner` atau `staff`) dan dilindungi rate limiter khusus chatbot terpisah dari Prediksi/XAI/OCR (**6 pesan/menit per pengguna**) serta batas konkurensi (**maksimal 1 stream aktif per pengguna, 5 global**) dengan respons `429 TOO_MANY_REQUESTS` + header `Retry-After`. Tidak memerlukan header `Idempotency-Key`.
+        - Endpoint baca/hapus riwayat (`GET /api/v1/ai/chat/sessions`, `GET .../messages`, `DELETE .../sessions/{session_id}`) tidak dikenakan kuota pengiriman chat.
+        - Jika `session_id` tidak dikirim atau `null`, server otomatis membuat sesi baru dan mengirim `event: session` di awal stream.
+        - Jika `session_id` dikirim tetapi milik akun lain, server menolak dengan `403 FORBIDDEN`; jika tidak ada, `404 CHAT_SESSION_NOT_FOUND`.
+        - Urutan event SSE yang dikirim Express: `session` -> `status` (opsional dari FastAPI) -> `token` (0..N chunk) -> `verification` -> `done`.
+        - Jika layanan FastAPI offline, timeout, atau bermasalah, Express tetap menyelesaikan stream SSE dengan `source: "statistical_fallback"` (*Mode Cadangan*): mengembalikan ringkasan prediksi belanja berformat Indonesia & WITA khusus untuk pertanyaan belanja/restock, atau pesan gangguan yang ramah tanpa angka mengarang untuk pertanyaan topik lain.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+      responses:
+        '200':
+          description: Stream Server-Sent Events (`text/event-stream`) berisi progres, token jawaban, verifikasi guardrail, dan penutup `done`
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-cache, no-transform
+            X-Accel-Buffering:
+              schema:
+                type: string
+                example: 'no'
+          content:
+            text/event-stream:
+              schema:
+                type: string
+                description: |
+                  Aliran frame SSE (`event: <nama>\ndata: <json>\n\n`):
+                  - `session`: `{"session_id":"<uuid>","title":"<string>"}`
+                  - `status` (opsional): status tahapan proses dari FastAPI
+                  - `token`: `{"delta":"<potongan teks jawaban>"}`
+                  - `verification`: payload `ChatSseVerificationPayload` (status verifikasi, guardrail, `sources_used`, `citations`, `corrected_answer`)
+                  - `done`: payload `ChatSseDonePayload` (`message_id`, `session_id`, `latency_ms`, `source`)
+              example: |
+                event: session
+                data: {"session_id":"33333333-3333-4333-8333-333333333333","title":"Bagaimana saran belanja besok?"}
+
+                event: status
+                data: {"stage":"retrieving","message":"Menyiapkan data operasional..."}
+
+                event: token
+                data: {"delta":"Disarankan membeli Daging Sirloin (4 kg) dan Keju Mozzarella (1,5 kg)."}
+
+                event: verification
+                data: {"verified":true,"guardrail_triggered":false,"guardrail_reason":null,"data_status":"sufficient","sources_used":["ml_prediction"],"citations":[{"source":"Prediksi ML & Harga","target_date":"2026-12-17","prediction_source":"ai_model","is_stale":false,"has_unpriced_items":true}],"sql_audit":null,"corrected_answer":null}
+
+                event: done
+                data: {"message_id":"44444444-4444-4444-8444-444444444444","session_id":"33333333-3333-4333-8333-333333333333","latency_ms":420,"source":"ai_model"}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
+  # ============================================================================
+  # 8. MENUS & RECIPES / BOM (OPSIONAL — FASE I)
+  # ============================================================================
+  /api/v1/menus:
+    get:
+      tags: ['Menus & Recipes']
+      summary: Daftar menu jual aktif beserta takaran resep BOM (`owner` & `staff`)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: is_active
+          in: query
+          schema:
+            type: boolean
+            default: true
+      responses:
+        '200':
+          description: Daftar menu berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Daftar menu berhasil diambil
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Menu'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    post:
+      tags: ['Menus & Recipes']
+      summary: Tambah menu jual baru (`owner` & `staff`)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MenuInput'
+      responses:
+        '201':
+          description: Menu berhasil ditambahkan
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Menu berhasil ditambahkan
+                  data:
+                    $ref: '#/components/schemas/Menu'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/menus/upload-image:
+    post:
+      tags: ['Menus & Recipes']
+      summary: Unggah foto thumbnail menu ke Supabase Storage (`owner` & `staff`)
+      description: |
+        Menerima tepat 1 berkas foto pada field `menu_image` (`image/jpeg`, `image/png`, atau `image/webp`) maksimal **512 KB** dengan validasi *binary magic bytes*.
+        Foto disimpan secara permanen ke bucket publik Supabase Storage (`menu-images`) dengan nama acak UUID dan mengembalikan `image_url` (maks. 255 karakter) siap dikirim ke `POST /api/v1/menus` atau `PUT /api/v1/menus/{id}`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [menu_image]
+              properties:
+                menu_image:
+                  type: string
+                  format: binary
+                  description: Foto menu (`image/jpeg`, `image/png`, atau `image/webp`, maks. 512 KB)
+      responses:
+        '201':
+          description: Foto menu berhasil diunggah
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Foto menu berhasil diunggah
+                  data:
+                    type: object
+                    properties:
+                      image_url:
+                        type: string
+                        format: uri
+                        maxLength: 255
+                        example: https://your-project.supabase.co/storage/v1/object/public/menu-images/9a5d3b2c-1e4f-4a7c-9b8d-0c1e2f3a4b5c.webp
+                      mime_type:
+                        type: string
+                        enum: [image/jpeg, image/png, image/webp]
+                        example: image/webp
+                      file_size_bytes:
+                        type: integer
+                        example: 14820
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '502':
+          description: Gagal menyimpan foto menu ke penyimpanan cloud
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Penyimpanan foto menu belum dikonfigurasi pada server
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '504':
+          description: Permintaan unggah foto menu melewati batas waktu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/menus/{id}:
+    put:
+      tags: ['Menus & Recipes']
+      summary: Perbarui menu jual (`owner` & `staff`)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UuidPathId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MenuInput'
+      responses:
+        '200':
+          description: Menu berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Menu berhasil diperbarui
+                  data:
+                    $ref: '#/components/schemas/Menu'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+    delete:
+      tags: ['Menus & Recipes']
+      summary: Nonaktifkan menu / soft delete (`owner` & `staff`)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UuidPathId'
+      responses:
+        '200':
+          description: Menu dinonaktifkan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageSuccessResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/menus/{id}/availability:
+    patch:
+      tags: ['Menus & Recipes']
+      summary: Aktifkan / nonaktifkan ketersediaan menu habis (`owner` & `staff`)
+      description: 'Mengizinkan staf kasir atau pemilik mematikan sementara menu yang sedang habis (`is_active: false`) dan menyalakannya kembali tanpa mengubah harga jual maupun resep BOM. Perubahan otomatis tercatat pada `updated_by`.'
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UuidPathId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [is_active]
+              properties:
+                is_active:
+                  type: boolean
+                  example: false
+      responses:
+        '200':
+          description: Status ketersediaan menu berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Status ketersediaan menu berhasil diperbarui
+                  data:
+                    $ref: '#/components/schemas/Menu'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/menus/{id}/recipes:
+    put:
+      tags: ['Menus & Recipes']
+      summary: Tetapkan/perbarui takaran resep BOM per porsi menu (`owner` & `staff`)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UuidPathId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [recipes]
+              properties:
+                recipes:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [ingredient_id, qty_per_portion]
+                    properties:
+                      ingredient_id:
+                        type: string
+                        format: uuid
+                      qty_per_portion:
+                        type: number
+                        minimum: 0
+                        exclusiveMinimum: true
+                        example: 0.15
+      responses:
+        '200':
+          description: Resep menu berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Resep menu berhasil diperbarui
+                  data:
+                    $ref: '#/components/schemas/Menu'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ============================================================================
+  # 9. CASHIER — DISPLAY MENU KASIR (OPSIONAL — FASE I)
+  # ============================================================================
+  /api/v1/cashier/transactions:
+    get:
+      tags: [Cashier]
+      summary: Riwayat pesanan Display Menu Kasir
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/StartDateParam'
+        - $ref: '#/components/parameters/EndDateParam'
+        - name: service_type
+          in: query
+          schema:
+            type: string
+            enum: [dine_in, takeaway]
+      responses:
+        '200':
+          description: Riwayat transaksi kasir berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Riwayat pesanan kasir berhasil diambil
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CashierTransaction'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    post:
+      tags: [Cashier]
+      summary: Konfirmasi porsi terjual (potong stok FIFO + catat pemasukan atomik — KASIR-01/02)
+      description: |
+        Bukan mesin pembayaran POS (tidak menangani tunai/QRIS/kembalian).
+        Dalam 1 transaksi DB atomik (`SELECT ... FOR UPDATE` urut `ingredient_id ASC`):
+        1. Validasi stok non-expired mencukupi untuk seluruh bahan resep BOM (`409 INSUFFICIENT_STOCK` jika kurang).
+        2. Potong batch FIFO + catat `stock_mutations` (`type: "used"`, `source: "cashier"`).
+        3. Simpan `cashier_transactions` & `cashier_transaction_items`.
+        4. Catat pemasukan ke `financial_records` (`type: "income"`, `source: "cashier"`).
+        5. Invalidasi Smart Cache prediksi AI.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                service_type:
+                  type: string
+                  enum: [dine_in, takeaway]
+                  default: dine_in
+                customer_name:
+                  type: string
+                  maxLength: 100
+                  nullable: true
+                  example: Andi
+                table_label:
+                  type: string
+                  maxLength: 40
+                  nullable: true
+                  description: Opsional (label nomor meja bila `service_type` adalah `dine_in`)
+                  example: Meja 04
+                notes:
+                  type: string
+                  maxLength: 500
+                  nullable: true
+                  example: Tanpa saus pedas, saus terpisah
+                items:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [menu_id, portions]
+                    properties:
+                      menu_id:
+                        type: string
+                        format: uuid
+                      portions:
+                        type: integer
+                        minimum: 1
+                        example: 2
+                      selected_options:
+                        type: object
+                        nullable: true
+                        additionalProperties:
+                          type: string
+                        example:
+                          sauce: Blackpepper
+                          carb: Kentang Goreng
+      responses:
+        '201':
+          description: Pesanan kasir dikonfirmasi, stok terpotong FIFO & pemasukan tercatat
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Pesanan kasir berhasil dikonfirmasi
+                  data:
+                    $ref: '#/components/schemas/CashierTransaction'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  # ============================================================================
+  # 10. FINANCES (OPSIONAL — FASE I, KHUSUS OWNER)
+  # ============================================================================
+  /api/v1/finances:
+    get:
+      tags: [Finances]
+      summary: Daftar catatan keuangan (`owner` & `staff`)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/StartDateParam'
+        - $ref: '#/components/parameters/EndDateParam'
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [income, expense]
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: source
+          in: query
+          schema:
+            type: string
+            enum: [manual, cashier, ocr]
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: ['recorded_at:desc', 'recorded_at:asc', 'amount:desc', 'amount:asc']
+            default: 'recorded_at:desc'
+      responses:
+        '200':
+          description: Daftar catatan keuangan berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Daftar keuangan berhasil diambil
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/FinancialRecord'
+                  meta:
+                    $ref: '#/components/schemas/PaginationMeta'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+    post:
+      tags: [Finances]
+      summary: Catat pemasukan atau pengeluaran manual (KEU-01, `owner` & `staff`)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, category, amount, description]
+              properties:
+                type:
+                  type: string
+                  enum: [income, expense]
+                category:
+                  type: string
+                  minLength: 2
+                  maxLength: 50
+                  example: Operasional
+                amount:
+                  type: number
+                  minimum: 0
+                  exclusiveMinimum: true
+                  example: 150000
+                description:
+                  type: string
+                  minLength: 2
+                  maxLength: 500
+                  example: Pembelian tabung gas dapur 12 kg
+                payment_method:
+                  type: string
+                  maxLength: 30
+                  nullable: true
+                  example: Tunai
+                counterparty:
+                  type: string
+                  maxLength: 120
+                  nullable: true
+                  example: Toko Gas Mataram
+                recorded_at:
+                  type: string
+                  format: date-time
+                  description: Opsional; default waktu sekarang (WITA)
+      responses:
+        '201':
+          description: Transaksi keuangan berhasil dicatat
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Transaksi keuangan berhasil dicatat
+                  data:
+                    $ref: '#/components/schemas/FinancialRecord'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/finances/summary:
+    get:
+      tags: [Finances]
+      summary: Rekap pemasukan, pengeluaran, & selisih bersih per periode WITA (`owner` & `staff`)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/StartDateParam'
+        - $ref: '#/components/parameters/EndDateParam'
+      responses:
+        '200':
+          description: Ringkasan keuangan berhasil dihitung
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Rekap keuangan berhasil diambil
+                  data:
+                    type: object
+                    properties:
+                      timezone:
+                        type: string
+                        example: Asia/Makassar
+                      total_income:
+                        type: string
+                        example: '3450000.00'
+                      total_expense:
+                        type: string
+                        example: '1825000.00'
+                      net_balance:
+                        type: string
+                        example: '1625000.00'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/finances/{id}:
+    get:
+      tags: [Finances]
+      summary: Detail satu catatan keuangan by UUID (`owner` & `staff`)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UuidPathId'
+      responses:
+        '200':
+          description: Detail catatan keuangan berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Detail catatan keuangan berhasil diambil
+                  data:
+                    $ref: '#/components/schemas/FinancialRecord'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+# ==============================================================================
+# COMPONENTS (REUSABLE SECURITY, PARAMETERS, RESPONSES, & SCHEMAS)
+# ==============================================================================
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access Token JWT (HS256, `iss=lapak-steak-api`, `aud=lapak-steak-web`)
+
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: UUID v4 unik per aksi `POST` mutasi untuk mencegah *double-submit* (retensi 24 jam)
+      schema:
+        type: string
+        format: uuid
+        example: 550e8400-e29b-41d4-a716-446655440000
+    UuidPathId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PageParam:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    LimitParam:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    StartDateParam:
+      name: start_date
+      in: query
+      description: Tanggal awal filter (format `YYYY-MM-DD`, berbasis `Asia/Makassar` / WITA)
+      schema:
+        type: string
+        format: date
+        example: '2026-11-01'
+    EndDateParam:
+      name: end_date
+      in: query
+      description: Tanggal akhir filter inklusif (format `YYYY-MM-DD`, berbasis `Asia/Makassar` / WITA)
+      schema:
+        type: string
+        format: date
+        example: '2026-11-30'
+
+  responses:
+    BadRequest:
+      description: Input tidak valid / format berkas tidak didukung (mis. PDF)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/FailResponse'
+          example:
+            status: fail
+            code: VALIDATION_ERROR
+            message: Validasi input gagal
+            errors:
+              - field: qty
+                message: qty harus lebih besar dari 0
+    Unauthorized:
+      description: Token tidak ada, tidak valid, atau kedaluwarsa (SEC-02)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/FailResponse'
+          example:
+            status: fail
+            code: UNAUTHORIZED
+            message: Token autentikasi tidak valid atau telah kedaluwarsa
+    Forbidden:
+      description: Peran (`role`) tidak memiliki izin mengakses resource ini (LOGIN-02)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/FailResponse'
+          example:
+            status: fail
+            code: FORBIDDEN
+            message: Anda tidak memiliki hak akses untuk fitur ini
+    NotFound:
+      description: Resource tidak ditemukan
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/FailResponse'
+          example:
+            status: fail
+            code: NOT_FOUND
+            message: Data tidak ditemukan
+    Conflict:
+      description: Konflik data (duplikasi nama/struk, idempotency sedang diproses, atau stok tidak cukup)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/FailResponse'
+          example:
+            status: fail
+            code: INSUFFICIENT_STOCK
+            message: Stok layak pakai (non-expired) untuk Kentang tidak mencukupi
+    PayloadTooLarge:
+      description: Ukuran file melebihi 5 MB atau body JSON > 1 MB (SEC-03)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/FailResponse'
+          example:
+            status: fail
+            code: PAYLOAD_TOO_LARGE
+            message: Ukuran berkas melebihi batas maksimal 5 MB
+    UnprocessableEntity:
+      description: Data tidak dapat diproses secara semantik (mis. foto struk buram / bahan tidak dikenali)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/FailResponse'
+          example:
+            status: fail
+            code: OCR_UNREADABLE
+            message: Foto struk terlalu buram untuk dibaca, silakan unggah ulang foto yang lebih jelas
+    TooManyRequests:
+      description: Batas permintaan (rate-limit) terlampaui
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+          description: Waktu tunggu dalam detik sebelum mencoba lagi
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/FailResponse'
+          example:
+            status: fail
+            code: TOO_MANY_REQUESTS
+            message: Terlalu banyak permintaan, silakan coba lagi nanti
+
+  schemas:
+    MessageSuccessResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: success
+        message:
+          type: string
+          example: Operasi berhasil
+
+    FailResponse:
+      type: object
+      required: [status, code, message]
+      properties:
+        status:
+          type: string
+          example: fail
+        code:
+          type: string
+          description: Kode error stabil `UPPER_SNAKE_CASE`
+          example: VALIDATION_ERROR
+        message:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+
+    ErrorResponse:
+      type: object
+      required: [status, code, message]
+      properties:
+        status:
+          type: string
+          example: error
+        code:
+          type: string
+          example: INTERNAL_ERROR
+        message:
+          type: string
+          example: Internal Server Error
+
+    PaginationMeta:
+      type: object
+      properties:
+        page:
+          type: integer
+          example: 1
+        limit:
+          type: integer
+          example: 20
+        total:
+          type: integer
+          example: 57
+        total_pages:
+          type: integer
+          example: 3
+
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+          example: yulia
+        email:
+          type: string
+          format: email
+          nullable: true
+          example: yulia@lapaksteak.example.com
+        full_name:
+          type: string
+          example: Yulia Agustin
+        role:
+          type: string
+          enum: [owner, staff]
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+
+    IngredientInput:
+      type: object
+      required: [name, base_unit, shelf_life_days]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 100
+          example: Kentang Kupas
+        category:
+          type: string
+          maxLength: 50
+          nullable: true
+          example: Pelengkap
+        base_unit:
+          type: string
+          maxLength: 20
+          example: kg
+        shelf_life_days:
+          type: integer
+          minimum: 1
+          example: 7
+        min_stock_threshold:
+          type: number
+          minimum: 0
+          default: 0
+          example: 3.0
+        default_unit_cost:
+          type: number
+          minimum: 0
+          nullable: true
+          description: Harga beli acuan per satuan dasar (Rupiah, `owner` & `staff`)
+          example: 28000
+        storage_location:
+          type: string
+          maxLength: 50
+          nullable: true
+          example: Chiller
+        default_supplier:
+          type: string
+          maxLength: 100
+          nullable: true
+          example: Pasar Mandalika
+
+    Ingredient:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Kentang Kupas
+        category:
+          type: string
+          nullable: true
+          example: Pelengkap
+        base_unit:
+          type: string
+          example: kg
+        base_unit_locked:
+          type: boolean
+          description: Bernilai true jika bahan sudah memiliki riwayat batch, mutasi, atau resep
+          example: true
+        shelf_life_days:
+          type: integer
+          example: 7
+        min_stock_threshold:
+          type: string
+          example: '3.000'
+        current_stock:
+          type: string
+          description: Stok layak pakai saat ini (hanya batch dengan expired_at > NOW())
+          example: '7.500'
+        usable_stock:
+          type: string
+          description: Alias eksplisit untuk stok layak pakai (identik dengan current_stock)
+          example: '7.500'
+        expired_stock:
+          type: string
+          description: Total sisa fisik batch yang sudah melewati expired_at dan menunggu dicatat rusak (wasted)
+          example: '1.500'
+        is_low_stock:
+          type: boolean
+          example: false
+        storage_location:
+          type: string
+          nullable: true
+          example: Chiller
+        default_supplier:
+          type: string
+          nullable: true
+          description: Khusus peran `owner`
+          example: Pasar Mandalika
+        default_unit_cost:
+          type: string
+          nullable: true
+          description: Harga beli acuan per satuan dasar (khusus peran `owner`)
+          example: '28000.00'
+        latest_unit_cost:
+          type: string
+          nullable: true
+          description: Khusus peran `owner`
+          example: '18000.00'
+        is_active:
+          type: boolean
+        updated_at:
+          type: string
+          format: date-time
+
+    StockBatch:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        ingredient_id:
+          type: string
+          format: uuid
+        ingredient_name:
+          type: string
+          example: Kentang Kupas
+        base_unit:
+          type: string
+          example: kg
+        initial_qty:
+          type: string
+          example: '10.000'
+        remaining_qty:
+          type: string
+          example: '4.200'
+        unit_cost:
+          type: string
+          nullable: true
+          description: Hanya dikembalikan untuk peran `owner`
+          example: '18000.00'
+        received_at:
+          type: string
+          format: date-time
+        expired_at:
+          type: string
+          format: date-time
+        remaining_days:
+          type: number
+          example: 1.5
+        expiry_status:
+          type: string
+          enum: [SAFE, WARNING, EXPIRED]
+          example: WARNING
+
+    StockMutation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        ingredient_id:
+          type: string
+          format: uuid
+        ingredient_name:
+          type: string
+        batch_id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [in, used, wasted]
+        qty:
+          type: string
+          example: '3.000'
+        source:
+          type: string
+          enum: [manual, cashier, ocr]
+        reference_type:
+          type: string
+          nullable: true
+        reference_id:
+          type: string
+          format: uuid
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        created_by:
+          type: string
+          format: uuid
+        created_by_name:
+          type: string
+          example: Yulia Agustin
+        created_at:
+          type: string
+          format: date-time
+
+    AiHistoryItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        request_type:
+          type: string
+          enum: [prediction, xai_recap, ocr, xai_finance, xai_timeseries]
+        source:
+          type: string
+          enum: [ai_model, statistical_fallback]
+          nullable: true
+        status:
+          type: string
+          enum: [queued, processing, succeeded, failed]
+        guardrail_triggered:
+          type: boolean
+        is_valid:
+          type: boolean
+        latency_ms:
+          type: integer
+          nullable: true
+        input_payload:
+          type: object
+        response_data:
+          type: object
+          nullable: true
+        error_code:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+
+    MenuInput:
+      type: object
+      required: [name, price]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 100
+          example: Chicken Steak Single
+        category:
+          type: string
+          maxLength: 50
+          nullable: true
+          example: Steak
+        price:
+          type: number
+          minimum: 0
+          example: 25000
+        image_url:
+          type: string
+          maxLength: 255
+          nullable: true
+          example: /menu/chicken-single.png
+        options:
+          type: array
+          nullable: true
+          description: Daftar grup pilihan varian menu (mis. Saus & Karbo)
+          items:
+            type: object
+            required: [key, name, values]
+            properties:
+              key:
+                type: string
+                example: sauce
+              name:
+                type: string
+                example: Saus
+              values:
+                type: array
+                items:
+                  type: string
+                example: [Blackpepper, BBQ Original, BBQ Pedas]
+
+    Menu:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        category:
+          type: string
+          nullable: true
+        price:
+          type: string
+          example: '25000.00'
+        image_url:
+          type: string
+          nullable: true
+        options:
+          type: array
+          nullable: true
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+              name:
+                type: string
+              values:
+                type: array
+                items:
+                  type: string
+        is_active:
+          type: boolean
+        recipes:
+          type: array
+          items:
+            type: object
+            properties:
+              ingredient_id:
+                type: string
+                format: uuid
+              ingredient_name:
+                type: string
+              base_unit:
+                type: string
+              qty_per_portion:
+                type: string
+                example: '0.150'
+
+    CashierTransaction:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        service_type:
+          type: string
+          enum: [dine_in, takeaway]
+        customer_name:
+          type: string
+          nullable: true
+        table_label:
+          type: string
+          nullable: true
+        table_released_at:
+          type: string
+          format: date-time
+          nullable: true
+        received_at:
+          type: string
+          format: date-time
+          nullable: true
+        received_by:
+          type: string
+          format: uuid
+          nullable: true
+        total_amount:
+          type: string
+          example: '50000.00'
+        notes:
+          type: string
+          nullable: true
+        created_by:
+          type: string
+          format: uuid
+        created_by_name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              menu_id:
+                type: string
+                format: uuid
+              menu_name:
+                type: string
+              portions:
+                type: integer
+              unit_price:
+                type: string
+              subtotal:
+                type: string
+              selected_options:
+                type: object
+                nullable: true
+
+    FinancialRecord:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [income, expense]
+        category:
+          type: string
+        amount:
+          type: string
+          example: '150000.00'
+        description:
+          type: string
+        payment_method:
+          type: string
+          nullable: true
+          example: Tunai
+        counterparty:
+          type: string
+          nullable: true
+          example: Toko Sumber Mas
+        source:
+          type: string
+          enum: [manual, cashier, ocr]
+        reference_type:
+          type: string
+          nullable: true
+        reference_id:
+          type: string
+          format: uuid
+          nullable: true
+        recorded_at:
+          type: string
+          format: date-time
+        created_by:
+          type: string
+          format: uuid
+        created_by_name:
+          type: string
+          nullable: true
+          example: Yulia Agustin
+        created_at:
+          type: string
+          format: date-time
+
+    ChatRequest:
+      type: object
+      required: [message]
+      properties:
+        session_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: UUID sesi percakapan yang ingin dilanjutkan; kosong/null untuk membuat sesi baru
+        message:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Pertanyaan pengguna dalam bahasa alami (1-500 karakter setelah trim)
+          example: Bagaimana saran belanja besok?
+        target_date:
+          type: string
+          format: date
+          description: Tanggal target konteks prediksi belanja (`YYYY-MM-DD`, zona waktu WITA); default dan batas maksimal besok (`H+1` WITA)
+          example: '2026-12-19'
+
+    ChatSession:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          example: Bagaimana saran belanja besok?
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    ChatCitation:
+      type: object
+      additionalProperties: true
+      properties:
+        source:
+          type: string
+          example: Prediksi ML & Harga
+        target_date:
+          type: string
+          format: date
+          nullable: true
+        prediction_source:
+          type: string
+          nullable: true
+          enum: [ai_model, statistical_fallback]
+        is_stale:
+          type: boolean
+        has_unpriced_items:
+          type: boolean
+
+    ChatMessageMetadata:
+      type: object
+      additionalProperties: true
+      properties:
+        latency_ms:
+          type: integer
+          example: 420
+        source:
+          type: string
+          enum: [ai_model, statistical_fallback]
+        sql_audit:
+          type: object
+          nullable: true
+          additionalProperties: true
+        guardrail_reason:
+          type: string
+          nullable: true
+        data_status:
+          type: string
+          enum: [sufficient, sparse, empty]
+        display_summary:
+          type: array
+          maxItems: 3
+          items:
+            type: string
+        guardrail_failures:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+
+    ChatMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        session_id:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+        citations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatCitation'
+        sources_used:
+          type: array
+          items:
+            type: string
+        guardrail_triggered:
+          type: boolean
+        metadata:
+          $ref: '#/components/schemas/ChatMessageMetadata'
+        created_at:
+          type: string
+          format: date-time
+
+    ChatDeleteResult:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+          example: true
+        session_id:
+          type: string
+          format: uuid
+
+    ChatSseVerificationPayload:
+      type: object
+      properties:
+        verified:
+          type: boolean
+        guardrail_triggered:
+          type: boolean
+        guardrail_reason:
+          type: string
+          nullable: true
+        data_status:
+          type: string
+          enum: [sufficient, sparse, empty]
+        sources_used:
+          type: array
+          items:
+            type: string
+        citations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatCitation'
+        sql_audit:
+          type: object
+          nullable: true
+          additionalProperties: true
+        corrected_answer:
+          type: string
+          nullable: true
+        display_summary:
+          type: array
+          items:
+            type: string
+        guardrail_failures:
+          type: array
+          items:
+            type: string
+
+    ChatSseDonePayload:
+      type: object
+      properties:
+        message_id:
+          type: string
+          format: uuid
+        session_id:
+          type: string
+          format: uuid
+        latency_ms:
+          type: integer
+        source:
+          type: string
+          enum: [ai_model, statistical_fallback]
