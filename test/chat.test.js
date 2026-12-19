@@ -737,4 +737,197 @@ describe('Unified XAI Chatbot Express API & Guidebook Ingestion', () => {
     assert.ok(!timeoutMsg.content.includes('Daging Sirloin'));
     assert.ok(!timeoutMsg.content.includes('Rp580.000'));
   });
+
+  it('CHAT-03: fastApiClient distinguishes CLIENT_ABORTED from AI_TIMEOUT without tripping circuit breaker', async () => {
+    const client = createFastApiClient({
+      baseUrl: 'http://127.0.0.1:8000',
+      apiKey: 'k',
+      failureThreshold: 2,
+      fetchImpl: async (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init.signal.addEventListener(
+            'abort',
+            () => {
+              const err = new Error('Aborted by client');
+              err.name = 'AbortError';
+              reject(err);
+            },
+            { once: true },
+          );
+        }),
+    });
+
+    for (let i = 0; i < 3; i += 1) {
+      const ac = new AbortController();
+      setTimeout(() => ac.abort(), 10);
+      const res = await client.chatStream({ payload: { message: 'Halo' }, signal: ac.signal });
+      assert.equal(res.ok, false);
+      assert.equal(res.aborted, true);
+      assert.equal(res.reason, 'CLIENT_ABORTED');
+      assert.equal(client.getCircuitState('chat'), 'CLOSED');
+    }
+
+    const timeoutClient = createFastApiClient({
+      baseUrl: 'http://127.0.0.1:8000',
+      apiKey: 'k',
+      failureThreshold: 2,
+      fetchImpl: async () => {
+        const err = new Error('Request timed out');
+        err.name = 'TimeoutError';
+        throw err;
+      },
+    });
+    const t1 = await timeoutClient.chatStream({ payload: { message: 'Halo' } });
+    const t2 = await timeoutClient.chatStream({ payload: { message: 'Halo' } });
+    assert.equal(t1.aborted, false);
+    assert.equal(t1.reason, 'AI_TIMEOUT');
+    assert.equal(t2.reason, 'AI_TIMEOUT');
+    assert.equal(timeoutClient.getCircuitState('chat'), 'OPEN');
+  });
+
+  it('CHAT-03: client disconnect before first token cancels upstream and skips fake fallback persistence', async () => {
+    const repo = createFakeChatRepo();
+    let upstreamSignal = null;
+    let notifyUpstreamStarted;
+    const upstreamStarted = new Promise((resolve) => {
+      notifyUpstreamStarted = resolve;
+    });
+    let notifyUpstreamDone;
+    const upstreamDone = new Promise((resolve) => {
+      notifyUpstreamDone = resolve;
+    });
+
+    const aiClient = createFastApiClient({
+      baseUrl: 'http://127.0.0.1:8000',
+      apiKey: 'k',
+      failureThreshold: 2,
+      fetchImpl: async (_url, init) => {
+        upstreamSignal = init.signal;
+        notifyUpstreamStarted();
+        return new Promise((_resolve, reject) => {
+          init.signal.addEventListener(
+            'abort',
+            () => {
+              notifyUpstreamDone();
+              const err = new Error('Client aborted');
+              err.name = 'AbortError';
+              reject(err);
+            },
+            { once: true },
+          );
+        });
+      },
+    });
+
+    const app = buildTestApp({ repository: repo, aiClient });
+    const server = app.listen(0, '127.0.0.1');
+    await new Promise((resolve) => server.once('listening', resolve));
+    const { port } = server.address();
+
+    try {
+      const clientAbort = new AbortController();
+      const fetchPromise = fetch(`http://127.0.0.1:${port}/api/v1/ai/chat`, {
+        method: 'POST',
+        headers: {
+          Authorization: makeAuthHeader(OWNER_ID, 'owner'),
+          'Content-Type': 'application/json',
+          Accept: 'text/event-stream',
+        },
+        body: JSON.stringify({ message: 'Bagaimana saran belanja besok?' }),
+        signal: clientAbort.signal,
+      }).catch((err) => err);
+
+      await upstreamStarted;
+      clientAbort.abort();
+      await fetchPromise;
+      await upstreamDone;
+      await new Promise((resolve) => setTimeout(resolve, 60));
+
+      assert.equal(upstreamSignal?.aborted, true);
+      assert.equal(aiClient.getCircuitState('chat'), 'CLOSED');
+      // Pesan user tetap tersimpan; 0 jawaban assistant fallback palsu disimpan
+      assert.equal(repo.messages.length, 1);
+      assert.equal(repo.messages[0].role, 'user');
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+
+  it('CHAT-03: client disconnect mid-stream before verification cancels reader and does not persist unverified partial text', async () => {
+    const repo = createFakeChatRepo();
+    let streamCancelled = false;
+    let notifyFirstChunkSent;
+    const firstChunkSent = new Promise((resolve) => {
+      notifyFirstChunkSent = resolve;
+    });
+    let notifyCancelled;
+    const cancelledDone = new Promise((resolve) => {
+      notifyCancelled = resolve;
+    });
+
+    const aiClient = createFastApiClient({
+      baseUrl: 'http://127.0.0.1:8000',
+      apiKey: 'k',
+      fetchImpl: async () => {
+        const encoder = new TextEncoder();
+        const stream = new ReadableStream({
+          start(controller) {
+            controller.enqueue(
+              encoder.encode(
+                'event: status\ndata: {"stage":"generating","label":"Menyusun jawaban..."}\n\n' +
+                  'event: token\ndata: {"delta":"Halusinasi parsial Rp99.999.999 "}\n\n',
+              ),
+            );
+            notifyFirstChunkSent();
+          },
+          cancel() {
+            streamCancelled = true;
+            notifyCancelled();
+          },
+        });
+        return new Response(stream, {
+          status: 200,
+          headers: { 'Content-Type': 'text/event-stream' },
+        });
+      },
+    });
+
+    const app = buildTestApp({ repository: repo, aiClient });
+    const server = app.listen(0, '127.0.0.1');
+    await new Promise((resolve) => server.once('listening', resolve));
+    const { port } = server.address();
+
+    try {
+      const clientAbort = new AbortController();
+      const response = await fetch(`http://127.0.0.1:${port}/api/v1/ai/chat`, {
+        method: 'POST',
+        headers: {
+          Authorization: makeAuthHeader(OWNER_ID, 'owner'),
+          'Content-Type': 'application/json',
+          Accept: 'text/event-stream',
+        },
+        body: JSON.stringify({ message: 'Berapa pemasukan hari ini?' }),
+        signal: clientAbort.signal,
+      });
+      assert.equal(response.status, 200);
+      await firstChunkSent;
+
+      const reader = response.body.getReader();
+      await reader.read();
+      clientAbort.abort();
+      await reader.cancel().catch(() => {});
+      reader.releaseLock();
+
+      await cancelledDone;
+      await new Promise((resolve) => setTimeout(resolve, 60));
+
+      assert.equal(streamCancelled, true);
+      assert.equal(aiClient.getCircuitState('chat'), 'CLOSED');
+      // Hanya pesan user yang tersimpan; teks parsial yang belum diverifikasi tidak disimpan
+      assert.equal(repo.messages.length, 1);
+      assert.equal(repo.messages[0].role, 'user');
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
 });
