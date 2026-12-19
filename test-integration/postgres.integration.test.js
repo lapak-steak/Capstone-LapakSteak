@@ -40,6 +40,7 @@ describe('Real PostgreSQL Integration Suite (AUD-26)', () => {
   let ownerToken;
   let staffToken;
   let ownerId;
+  let staffId;
   let concurrentIngredientId;
   let buncisId;
   let buncisExpiredBatchId;
@@ -77,6 +78,7 @@ describe('Real PostgreSQL Integration Suite (AUD-26)', () => {
       .send({ username: 'budi', password: staffPassword });
     assert.equal(staffLogin.status, 201);
     staffToken = staffLogin.body.data.access_token;
+    staffId = staffLogin.body.data.user.id;
   });
 
   after(async () => {
@@ -637,6 +639,176 @@ describe('Real PostgreSQL Integration Suite (AUD-26)', () => {
       .send({ items: [{ ingredient_id: buncisId, qty: 1, unit_cost: 50000 }] });
     assert.equal(doubleConfirm.status, 409);
     assert.equal(doubleConfirm.body.code, 'RECEIPT_ALREADY_CONFIRMED');
+
+    // Setelah dikonfirmasi, createOcrJob dengan hash yang sama wajib ditolak 409 DUPLICATE_RECEIPT
+    const { rows: hashRows } = await pool.query(
+      'SELECT receipt_hash FROM receipt_uploads WHERE id = $1',
+      [ocrJob.receipt_id],
+    );
+    await assert.rejects(
+      () =>
+        aiRepository.createOcrJob({
+          userId: ownerId,
+          userRole: 'owner',
+          receiptHash: hashRows[0].receipt_hash,
+          storagePath: `memory://ocr/${crypto.randomUUID()}.png`,
+          mimeType: 'image/png',
+          fileSizeBytes: 1024,
+        }),
+      (err) => err?.statusCode === 409 && err?.code === 'DUPLICATE_RECEIPT',
+    );
+  });
+
+  it('reuses unconfirmed OCR receipt on real PG17 index while enforcing RBAC isolation, failed retry, and anti-duplicate confirm', async () => {
+    const staffHash = crypto.createHash('sha256').update(`pg17-ocr-staff-${crypto.randomUUID()}`).digest('hex');
+
+    // 1. Staff buat job baru (processing) -> unggah ulang saat processing reuse tanpa buat job baru & tanpa ubah status failed
+    const staffJob = await aiRepository.createOcrJob({
+      userId: staffId,
+      userRole: 'staff',
+      receiptHash: staffHash,
+      storagePath: `memory://ocr/${crypto.randomUUID()}.png`,
+      mimeType: 'image/png',
+      fileSizeBytes: 2048,
+    });
+    assert.equal(staffJob.reused, false);
+    assert.equal(staffJob.state, 'processing');
+
+    const staffReuseProcessing = await aiRepository.createOcrJob({
+      userId: staffId,
+      userRole: 'staff',
+      receiptHash: staffHash,
+      storagePath: `memory://ocr/${crypto.randomUUID()}.png`,
+      mimeType: 'image/png',
+      fileSizeBytes: 2048,
+    });
+    assert.equal(staffReuseProcessing.reused, true);
+    assert.equal(staffReuseProcessing.state, 'processing');
+    assert.equal(staffReuseProcessing.job_id, staffJob.job_id);
+    assert.equal(staffReuseProcessing.receipt_id, staffJob.receipt_id);
+
+    // 2. Selesaikan job -> Staff dan Owner dapat membuka kembali hasil belum terkonfirmasi
+    await aiRepository.completeOcrJob({
+      jobId: staffJob.job_id,
+      receiptId: staffJob.receipt_id,
+      status: 'succeeded',
+      responseData: { items: [{ raw_name: 'Buncis', qty: 1, unit: 'kg' }], total_amount: 14000 },
+      latencyMs: 120,
+    });
+
+    const staffReuseSucceeded = await aiRepository.createOcrJob({
+      userId: staffId,
+      userRole: 'staff',
+      receiptHash: staffHash,
+      storagePath: `memory://ocr/${crypto.randomUUID()}.png`,
+      mimeType: 'image/png',
+      fileSizeBytes: 2048,
+    });
+    assert.equal(staffReuseSucceeded.reused, true);
+    assert.equal(staffReuseSucceeded.state, 'succeeded');
+    assert.equal(staffReuseSucceeded.job_id, staffJob.job_id);
+
+    const ownerReuseStaff = await aiRepository.createOcrJob({
+      userId: ownerId,
+      userRole: 'owner',
+      receiptHash: staffHash,
+      storagePath: `memory://ocr/${crypto.randomUUID()}.png`,
+      mimeType: 'image/png',
+      fileSizeBytes: 2048,
+    });
+    assert.equal(ownerReuseStaff.reused, true);
+    assert.equal(ownerReuseStaff.receipt_id, staffJob.receipt_id);
+
+    // 3. Owner konfirmasi -> transaksi tercatat sekali, unggah ulang setelahnya ditolak 409 DUPLICATE_RECEIPT
+    const confirmRes = await request(app)
+      .post(`/api/v1/ai/ocr/${ownerReuseStaff.receipt_id}/confirm`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .set('Idempotency-Key', crypto.randomUUID())
+      .send({ items: [{ ingredient_id: buncisId, qty: 1, unit_cost: 14000 }] });
+    assert.equal(confirmRes.status, 201);
+
+    for (const actor of [
+      { userId: ownerId, userRole: 'owner' },
+      { userId: staffId, userRole: 'staff' },
+    ]) {
+      await assert.rejects(
+        () =>
+          aiRepository.createOcrJob({
+            ...actor,
+            receiptHash: staffHash,
+            storagePath: `memory://ocr/${crypto.randomUUID()}.png`,
+            mimeType: 'image/png',
+            fileSizeBytes: 2048,
+          }),
+        (err) => err?.statusCode === 409 && err?.code === 'DUPLICATE_RECEIPT',
+      );
+    }
+
+    // 4. Isolasi akses: Owner unggah struk belum dikonfirmasi -> Staff wajib ditolak 409 generik tanpa bocor info
+    const ownerHash = crypto.createHash('sha256').update(`pg17-ocr-owner-${crypto.randomUUID()}`).digest('hex');
+    const ownerJob = await aiRepository.createOcrJob({
+      userId: ownerId,
+      userRole: 'owner',
+      receiptHash: ownerHash,
+      storagePath: `memory://ocr/${crypto.randomUUID()}.png`,
+      mimeType: 'image/png',
+      fileSizeBytes: 2048,
+    });
+    await aiRepository.completeOcrJob({
+      jobId: ownerJob.job_id,
+      receiptId: ownerJob.receipt_id,
+      status: 'succeeded',
+      responseData: { items: [], total_amount: 0 },
+      latencyMs: 90,
+    });
+
+    await assert.rejects(
+      () =>
+        aiRepository.createOcrJob({
+          userId: staffId,
+          userRole: 'staff',
+          receiptHash: ownerHash,
+          storagePath: `memory://ocr/${crypto.randomUUID()}.png`,
+          mimeType: 'image/png',
+          fileSizeBytes: 2048,
+        }),
+      (err) =>
+        err?.statusCode === 409 &&
+        err?.code === 'DUPLICATE_RECEIPT' &&
+        !String(err.message).includes(ownerJob.job_id) &&
+        !String(err.message).includes(ownerJob.receipt_id) &&
+        !String(err.message).toLowerCase().includes('dikonfirmasi'),
+    );
+
+    // 5. Failed receipt tetap boleh diunggah ulang membuat job baru (reused: false)
+    const failHash = crypto.createHash('sha256').update(`pg17-ocr-fail-${crypto.randomUUID()}`).digest('hex');
+    const failedJob = await aiRepository.createOcrJob({
+      userId: staffId,
+      userRole: 'staff',
+      receiptHash: failHash,
+      storagePath: `memory://ocr/${crypto.randomUUID()}.png`,
+      mimeType: 'image/png',
+      fileSizeBytes: 1024,
+    });
+    await aiRepository.completeOcrJob({
+      jobId: failedJob.job_id,
+      receiptId: failedJob.receipt_id,
+      status: 'failed',
+      errorCode: 'OCR_UNREADABLE',
+      latencyMs: 80,
+    });
+
+    const retryAfterFail = await aiRepository.createOcrJob({
+      userId: staffId,
+      userRole: 'staff',
+      receiptHash: failHash,
+      storagePath: `memory://ocr/${crypto.randomUUID()}.png`,
+      mimeType: 'image/png',
+      fileSizeBytes: 1024,
+    });
+    assert.equal(retryAfterFail.reused, false);
+    assert.notEqual(retryAfterFail.job_id, failedJob.job_id);
+    assert.notEqual(retryAfterFail.receipt_id, failedJob.receipt_id);
   });
 
   it('verifies Migration 004 indexes, app_backend least-privilege role, instant JWT revocation, and 90-day AI pruning (AUD-28, AUD-29, AUD-38, AUD-42)', async () => {

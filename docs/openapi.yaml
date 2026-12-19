@@ -1640,7 +1640,11 @@ paths:
       summary: "[Opsional — Foto-Only] Unggah foto struk belanja untuk ekstraksi OCR asinkron (OCR-01..05)"
       description: |
         Hanya menerima **foto struk** (`image/jpeg`, `image/png`, `image/webp`, maks `5 MB`). **PDF ditolak `400`** (out of scope, `OCR-02 = N/A`).
-        Menghitung `SHA-256` isi berkas (`receipt_hash`); duplikat non-failed ditolak `409 DUPLICATE_RECEIPT` (`OCR-03`).
+        Menghitung `SHA-256` isi berkas (`receipt_hash`):
+        - Jika foto yang sama sudah pernah **dikonfirmasi** ke stok (`stock_mutations`), ditolak **`409 DUPLICATE_RECEIPT`** (`OCR-03`).
+        - Jika foto yang sama sebelumnya berhasil dibaca (`succeeded`) atau sedang diproses (`queued`/`processing`) dan **belum dikonfirmasi**, maka Pemilik Usaha (`owner`) atau pengunggah aslinya (`staff`) menerima kembali `job_id` & `receipt_id` lama (`reused: true`) tanpa memanggil layanan AI ulang.
+        - Jika `staff` mengunggah foto yang cocok dengan struk aktif milik pengguna lain, ditolak **`409 DUPLICATE_RECEIPT`** tanpa membocorkan informasi struk tersebut.
+        - Jika pembacaan sebelumnya gagal (`failed`), unggah ulang diperbolehkan membuat job OCR baru.
         Mengembalikan **`202 Accepted`** dengan `job_id`; FE melakukan polling ke `GET /api/v1/jobs/{job_id}` lalu memanggil `/api/v1/ai/ocr/{receipt_id}/confirm` setelah pemilik memverifikasi angka hasil bacaan.
       security:
         - bearerAuth: []
@@ -1683,8 +1687,12 @@ paths:
                         format: uuid
                       state:
                         type: string
-                        enum: [queued, processing]
+                        enum: [queued, processing, succeeded]
                         example: processing
+                      reused:
+                        type: boolean
+                        description: Bernilai true jika mengembalikan hasil/job OCR sebelumnya yang belum dikonfirmasi tanpa memanggil layanan AI ulang
+                        example: false
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':

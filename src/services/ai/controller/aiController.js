@@ -1225,29 +1225,36 @@ function createAiController({
 
     const created = await repository.createOcrJob({
       userId: req.user.id,
+      userRole: req.user.role,
       receiptHash: upload.receiptHash,
       storagePath: upload.storagePath,
       mimeType: upload.mimeType,
       fileSizeBytes: upload.sizeBytes,
     });
 
-    scheduleOcrTask(() => {
-      processOcrJobInBackground({
-        jobId: created.job_id,
-        receiptId: created.receipt_id,
-        upload,
-        knownIngredients: created.known_ingredients || [],
-        requestId: req.requestId,
+    const isReused = Boolean(created.reused);
+    if (!isReused) {
+      scheduleOcrTask(() => {
+        processOcrJobInBackground({
+          jobId: created.job_id,
+          receiptId: created.receipt_id,
+          upload,
+          knownIngredients: created.known_ingredients || [],
+          requestId: req.requestId,
+        });
       });
-    });
+    }
 
     return sendSuccess(res, {
       statusCode: 202,
-      message: 'Foto struk diterima dan sedang diproses',
+      message: isReused
+        ? 'Hasil pembacaan struk sebelumnya yang belum dikonfirmasi ditemukan'
+        : 'Foto struk diterima dan sedang diproses',
       data: {
         job_id: created.job_id,
         receipt_id: created.receipt_id,
         state: created.state,
+        reused: isReused,
       },
     });
   }

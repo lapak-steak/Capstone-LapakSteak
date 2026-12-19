@@ -117,9 +117,44 @@ function createOcrTestContext({ extractOcrImpl } = {}) {
   };
 
   const aiRepository = {
-    async createOcrJob({ userId, receiptHash, storagePath, mimeType, fileSizeBytes }) {
+    async createOcrJob({
+      userId,
+      userRole = 'staff',
+      receiptHash,
+      storagePath,
+      mimeType,
+      fileSizeBytes,
+    }) {
       for (const receipt of state.receipts.values()) {
         if (receipt.receipt_hash === receiptHash && receipt.status !== 'failed') {
+          const canAccess = userRole === 'owner' || receipt.uploaded_by === userId;
+          if (!canAccess) {
+            throw new ConflictError('Foto struk yang sama sudah pernah diunggah sebelumnya', {
+              code: 'DUPLICATE_RECEIPT',
+            });
+          }
+          if (state.confirmedReceiptIds.has(receipt.id)) {
+            throw new ConflictError(
+              'Foto struk yang sama sudah pernah dikonfirmasi dan dicatat ke stok',
+              { code: 'DUPLICATE_RECEIPT' },
+            );
+          }
+          const job = state.jobs.get(receipt.job_id);
+          const canReuseSucceeded =
+            receipt.status === 'succeeded' &&
+            job?.status === 'succeeded' &&
+            Boolean(job?.response_data);
+          const canReuseInFlight =
+            receipt.status === 'queued' || receipt.status === 'processing';
+          if (receipt.job_id && (canReuseSucceeded || canReuseInFlight)) {
+            return {
+              job_id: receipt.job_id,
+              receipt_id: receipt.id,
+              state: receipt.status,
+              reused: true,
+              known_ingredients: [],
+            };
+          }
           throw new ConflictError('Foto struk yang sama sudah pernah diunggah sebelumnya', {
             code: 'DUPLICATE_RECEIPT',
           });
@@ -152,6 +187,7 @@ function createOcrTestContext({ extractOcrImpl } = {}) {
         job_id: jobId,
         receipt_id: receiptId,
         state: 'processing',
+        reused: false,
         known_ingredients: [...ingredients.values()].map(({ id, name, base_unit }) => ({
           id,
           name,
@@ -481,7 +517,31 @@ describe('Phase I-B: OCR Photo Upload & Atomic Confirm Endpoints', () => {
         contentType: 'image/png',
       });
     assert.equal(retryUpload.status, 202);
+    assert.equal(retryUpload.body.data.reused, false);
     await waitForOcrJob(app, ownerToken, retryUpload.body.data.job_id);
+
+    // Sebelum dikonfirmasi, unggah ulang foto yang sama membuka hasil OCR lama tanpa panggil AI lagi
+    const reusedUpload = await request(app)
+      .post('/api/v1/ai/ocr')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .set('Idempotency-Key', crypto.randomUUID())
+      .attach('receipt_image', VALID_PNG_1, {
+        filename: 'reopen.png',
+        contentType: 'image/png',
+      });
+    assert.equal(reusedUpload.status, 202);
+    assert.equal(reusedUpload.body.data.reused, true);
+    assert.equal(reusedUpload.body.data.state, 'succeeded');
+    assert.equal(reusedUpload.body.data.job_id, retryUpload.body.data.job_id);
+    assert.equal(reusedUpload.body.data.receipt_id, retryUpload.body.data.receipt_id);
+
+    // Setelah dikonfirmasi ke stok, foto yang sama tetap ditolak 409 DUPLICATE_RECEIPT
+    const confirmRes = await request(app)
+      .post(`/api/v1/ai/ocr/${retryUpload.body.data.receipt_id}/confirm`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .set('Idempotency-Key', crypto.randomUUID())
+      .send({ items: [{ ingredient_id: KENTANG_ID, qty: 2, unit_cost: 20000 }] });
+    assert.equal(confirmRes.status, 201);
 
     const duplicateUpload = await request(app)
       .post('/api/v1/ai/ocr')
@@ -732,5 +792,147 @@ describe('Phase I-B: OCR Photo Upload & Atomic Confirm Endpoints', () => {
       .set('Idempotency-Key', crypto.randomUUID())
       .send({ items: [{ ingredient_id: KENTANG_ID, qty: 1, unit_cost: 20000 }] });
     assert.equal(ownerConfirm.status, 201);
+  });
+
+  it('reuses unconfirmed OCR receipt without extra AI calls while preserving RBAC isolation and anti-double-confirm', async () => {
+    let aiCallCount = 0;
+    let releaseInFlight;
+    const inFlightGate = new Promise((resolve) => {
+      releaseInFlight = resolve;
+    });
+
+    const { app, state, ownerToken, staffToken } = createOcrTestContext({
+      extractOcrImpl: async ({ payload }) => {
+        aiCallCount += 1;
+        if (aiCallCount === 1) {
+          await inFlightGate;
+        }
+        return {
+          ok: true,
+          latencyMs: 50,
+          data: {
+            receipt_id: payload.receipt_id,
+            receipt_date: '2026-12-19',
+            items: [
+              {
+                raw_name: 'Kentang 2kg',
+                matched_ingredient_id: KENTANG_ID,
+                matched_name: 'Kentang',
+                qty: 2,
+                unit: 'kg',
+                unit_price: 20000,
+                subtotal: 40000,
+                confidence: 0.95,
+              },
+            ],
+            total_amount: 40000,
+            needs_manual_review: false,
+            metadata: { model_name: 'mock-ocr', provider: 'mock', latency_ms: 50 },
+          },
+        };
+      },
+    });
+
+    // 1. Staff unggah foto (processing) -> unggah ulang saat processing mengembalikan job sama, 0 panggilan AI tambahan
+    const staffUpload = await request(app)
+      .post('/api/v1/ai/ocr')
+      .set('Authorization', `Bearer ${staffToken}`)
+      .set('Idempotency-Key', crypto.randomUUID())
+      .attach('receipt_image', VALID_PNG_1, { filename: 'staff-1.png', contentType: 'image/png' });
+    assert.equal(staffUpload.status, 202);
+    assert.equal(staffUpload.body.data.reused, false);
+
+    const staffRetryProcessing = await request(app)
+      .post('/api/v1/ai/ocr')
+      .set('Authorization', `Bearer ${staffToken}`)
+      .set('Idempotency-Key', crypto.randomUUID())
+      .attach('receipt_image', VALID_PNG_1, { filename: 'staff-1.png', contentType: 'image/png' });
+    assert.equal(staffRetryProcessing.status, 202);
+    assert.equal(staffRetryProcessing.body.data.reused, true);
+    assert.equal(staffRetryProcessing.body.data.state, 'processing');
+    assert.equal(staffRetryProcessing.body.data.job_id, staffUpload.body.data.job_id);
+    assert.equal(aiCallCount, 1);
+
+    // Selesaikan job pertama -> status succeeded (belum dikonfirmasi)
+    releaseInFlight();
+    await waitForOcrJob(app, staffToken, staffUpload.body.data.job_id);
+
+    // 2. Staff unggah ulang foto miliknya yang belum dikonfirmasi -> buka kembali hasil lama, 0 panggilan AI tambahan
+    const staffReuseSucceeded = await request(app)
+      .post('/api/v1/ai/ocr')
+      .set('Authorization', `Bearer ${staffToken}`)
+      .set('Idempotency-Key', crypto.randomUUID())
+      .attach('receipt_image', VALID_PNG_1, { filename: 'staff-1.png', contentType: 'image/png' });
+    assert.equal(staffReuseSucceeded.status, 202);
+    assert.equal(staffReuseSucceeded.body.data.reused, true);
+    assert.equal(staffReuseSucceeded.body.data.state, 'succeeded');
+    assert.equal(staffReuseSucceeded.body.data.job_id, staffUpload.body.data.job_id);
+    assert.equal(staffReuseSucceeded.body.data.receipt_id, staffUpload.body.data.receipt_id);
+    assert.equal(aiCallCount, 1);
+
+    // 3. Owner boleh membuka kembali dan mengonfirmasi struk staf yang belum dikonfirmasi (0 panggilan AI tambahan)
+    const ownerReuseStaff = await request(app)
+      .post('/api/v1/ai/ocr')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .set('Idempotency-Key', crypto.randomUUID())
+      .attach('receipt_image', VALID_PNG_1, { filename: 'staff-1.png', contentType: 'image/png' });
+    assert.equal(ownerReuseStaff.status, 202);
+    assert.equal(ownerReuseStaff.body.data.reused, true);
+    assert.equal(ownerReuseStaff.body.data.receipt_id, staffUpload.body.data.receipt_id);
+    assert.equal(aiCallCount, 1);
+
+    const ownerPoll = await request(app)
+      .get(`/api/v1/jobs/${ownerReuseStaff.body.data.job_id}`)
+      .set('Authorization', `Bearer ${ownerToken}`);
+    assert.equal(ownerPoll.status, 200);
+    assert.equal(ownerPoll.body.data.state, 'succeeded');
+
+    const ownerConfirm = await request(app)
+      .post(`/api/v1/ai/ocr/${ownerReuseStaff.body.data.receipt_id}/confirm`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .set('Idempotency-Key', crypto.randomUUID())
+      .send({ items: [{ ingredient_id: KENTANG_ID, qty: 2, unit_cost: 20000 }] });
+    assert.equal(ownerConfirm.status, 201);
+    assert.equal(state.batches.length, 1);
+
+    // 4. Setelah dikonfirmasi, unggah ulang oleh owner maupun staff wajib ditolak 409 DUPLICATE_RECEIPT
+    const ownerAfterConfirm = await request(app)
+      .post('/api/v1/ai/ocr')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .set('Idempotency-Key', crypto.randomUUID())
+      .attach('receipt_image', VALID_PNG_1, { filename: 'staff-1.png', contentType: 'image/png' });
+    assert.equal(ownerAfterConfirm.status, 409);
+    assert.equal(ownerAfterConfirm.body.code, 'DUPLICATE_RECEIPT');
+
+    const staffAfterConfirm = await request(app)
+      .post('/api/v1/ai/ocr')
+      .set('Authorization', `Bearer ${staffToken}`)
+      .set('Idempotency-Key', crypto.randomUUID())
+      .attach('receipt_image', VALID_PNG_1, { filename: 'staff-1.png', contentType: 'image/png' });
+    assert.equal(staffAfterConfirm.status, 409);
+    assert.equal(staffAfterConfirm.body.code, 'DUPLICATE_RECEIPT');
+    assert.equal(aiCallCount, 1);
+
+    // 5. Isolasi akses: Owner unggah struk #2 (belum dikonfirmasi) -> Staff tidak boleh membuka & tidak boleh bocor ID
+    const ownerUpload2 = await request(app)
+      .post('/api/v1/ai/ocr')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .set('Idempotency-Key', crypto.randomUUID())
+      .attach('receipt_image', VALID_PNG_2, { filename: 'owner-2.png', contentType: 'image/png' });
+    assert.equal(ownerUpload2.status, 202);
+    await waitForOcrJob(app, ownerToken, ownerUpload2.body.data.job_id);
+    assert.equal(aiCallCount, 2);
+
+    const staffTryOwnerReceipt = await request(app)
+      .post('/api/v1/ai/ocr')
+      .set('Authorization', `Bearer ${staffToken}`)
+      .set('Idempotency-Key', crypto.randomUUID())
+      .attach('receipt_image', VALID_PNG_2, { filename: 'owner-2.png', contentType: 'image/png' });
+    assert.equal(staffTryOwnerReceipt.status, 409);
+    assert.equal(staffTryOwnerReceipt.body.code, 'DUPLICATE_RECEIPT');
+    const serialized = JSON.stringify(staffTryOwnerReceipt.body);
+    assert.ok(!serialized.includes(ownerUpload2.body.data.job_id), 'job_id milik owner tidak boleh bocor ke staff');
+    assert.ok(!serialized.includes(ownerUpload2.body.data.receipt_id), 'receipt_id milik owner tidak boleh bocor ke staff');
+    assert.equal(aiCallCount, 2);
   });
 });
