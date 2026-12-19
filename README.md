@@ -2,15 +2,15 @@
 
 Backend REST API untuk proyek capstone **Asah 2026 — Tim A26-CS033**, mitra UMKM **Lapak Steak** (Kota Mataram, NTB).
 
-Status saat ini: **Seluruh 31 path OpenAPI + Migrasi `001`–`005` + Hardening Keamanan & Real PostgreSQL 17 CI aktif di `main`** (`npm run lint` 0/0, `108` unit tests + `9` real PostgreSQL 17 integration tests lulus di CI, *Docker-ready*, `0` kerentanan *high/critical*, serta **0 Security ERROR & 0 Security WARN** pada Supabase Security Advisor).
+Status saat ini: **Seluruh 35 path (46 operasi) OpenAPI + Migrasi `001`–`006` + Hardening Keamanan & Real PostgreSQL 17 CI aktif di `main`** (`npm run lint` 0/0, **`148` unit tests + `12` real PostgreSQL 17 integration tests** lulus di CI, *Docker-ready*, `0` kerentanan *high/critical*, serta **0 Security ERROR & 0 Security WARN** pada Supabase Security Advisor).
 
 ## Arsitektur 4 Layanan
 
 ~~~text
 React/Vite (FE) ──► Express 5 API (Backend — 1 Pintu & WRITE DB)
-                         ├──► Supabase PostgreSQL (13 tabel ERD v1.3 + 3 view WITA + RLS)
+                         ├──► Supabase PostgreSQL 17 + pgvector (17 tabel + 3 view WITA + 17/17 RLS)
                          ├──► Supabase Storage (bucket publik `menu-images`, maks. 512 KB)
-                         ├──► FastAPI AI (`/internal/v1/...`, X-Internal-Api-Key + circuit breaker)
+                         ├──► FastAPI AI (`/internal/v1/...`, X-Internal-Api-Key + circuit breaker + SSE)
                          └──► Streamlit DS (opsional lokal/offline; `STREAMLIT_DASHBOARD_URL` kosong di produksi)
 ~~~
 
@@ -62,6 +62,7 @@ docker run --rm --env-file .env -p 3000:3000 lapak-steak-backend
 | `npm run migrate:down` | Mengembalikan (*rollback*) 1 langkah migrasi terakhir |
 | `npm run seed` | Mengisi data awal secara idempoten (`SEED_MODE=demo` [default] atau `SEED_MODE=production` tanpa akun `budi` & batch contoh; wajib `SEED_OWNER_PASSWORD`) |
 | `npm run user:reset-password` | *Runbook* CLI admin untuk mereset kata sandi akun (`bcrypt` + set `password_changed_at` + cabut seluruh sesi aktif) |
+| `npm run ai:ingest-guidebook` | Ingestion 38 chunk panduan aplikasi ke tabel `ai_guidebook_chunks` (`pgvector` `extensions.vector`, header `x-goog-api-key`) |
 | `npm run lint` | Audit ESLint (wajib `0 error`, `0 warning`) |
 | `npm test` | Menjalankan seluruh suite tes unit CI-safe (`node --test "test/*.test.js"` + `supertest`) |
 | `npm run test:integration` | Menjalankan suite tes integrasi pada PostgreSQL lokal terisolasi (wajib `ALLOW_DESTRUCTIVE_TEST_DB=true` + `localhost`) |
@@ -96,7 +97,7 @@ Jika kata sandi akun demo pernah dipakai selama pengujian atau tercatat di riway
 3. **Verifikasi pasca-rotasi:** Pastikan login memakai kata sandi lama ditolak (`401 INVALID_CREDENTIALS`), token lama ditolak (`401 TOKEN_REVOKED`), dan login dengan kata sandi baru berhasil (`201 Created`).
 4. **Kredensial layanan internal:** Gunakan nilai `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `INTERNAL_API_KEY`, dan `DS_TOKEN_SECRET` produksi acak 256-bit baru yang terpisah dari lingkungan lokal.
 
-## Ringkasan 31 Path OpenAPI & Dokumen Kontrak
+## Ringkasan 35 Path (46 Operasi) OpenAPI & Dokumen Kontrak
 
 | Domain | Path API |
 |---|---|
@@ -106,13 +107,26 @@ Jika kata sandi akun demo pernah dipakai selama pengujian atau tercatat di riway
 | **Stok FIFO & Mutasi** | `GET /api/v1/stocks/batches`, `GET/POST /api/v1/stocks/mutations`, `GET /api/v1/stocks/mutations/{id}` |
 | **Dasbor WITA & DS** | `GET /api/v1/dashboard/summary`, `GET /api/v1/dashboard/analytics`, `GET /api/v1/dashboard/ds-token` |
 | **AI, XAI, OCR, & Jobs** | `POST /api/v1/ai/predict`, `GET /api/v1/ai/predict/latest`, `POST /api/v1/ai/xai-recap`, `POST /api/v1/ai/xai/finance`, `GET /api/v1/ai/history`, `POST /api/v1/ai/ocr`, `POST /api/v1/ai/ocr/{receipt_id}/confirm`, `GET /api/v1/jobs/{job_id}` |
+| **Asisten AI Chatbot (SSE)** | `POST /api/v1/ai/chat` *(streaming `text/event-stream`)*, `GET /api/v1/ai/chat/sessions`, `GET /api/v1/ai/chat/sessions/{session_id}/messages`, `DELETE /api/v1/ai/chat/sessions/{session_id}` |
 | **Menu, BOM, & Foto** | `GET/POST /api/v1/menus`, `POST /api/v1/menus/upload-image`, `PUT/DELETE /api/v1/menus/{id}`, `PATCH /api/v1/menus/{id}/availability`, `PUT /api/v1/menus/{id}/recipes` |
 | **Kasir & Keuangan** | `GET/POST /api/v1/cashier/transactions`, `GET/POST /api/v1/finances`, `GET /api/v1/finances/summary`, `GET /api/v1/finances/{id}` |
 
 Dokumen kontrak publik di repositori:
-- `docs/erd.md` & `docs/erd.drawio` — Spesifikasi & diagram ERD v1.3 + evolusi Migrasi `001`–`005` (13 tabel, 3 views WITA, role `app_backend`, & fungsi `fn_ai_daily_*`).
-- `docs/openapi.yaml` — Kontrak REST API publik OpenAPI 3.0.3 (31 path).
+- `docs/erd.md` & `docs/erd.drawio` — Spesifikasi & diagram ERD v1.3 + evolusi Migrasi `001`–`006` (17 tabel termasuk `pgvector` & `pgmigrations`, 3 views WITA, role `app_backend`, & fungsi agregat `fn_ai_*`).
+- `docs/openapi.yaml` — Kontrak REST API publik OpenAPI 3.0.3 (35 path / 46 operasi termasuk streaming SSE chatbot).
 - `docs/internal-ai-contract.md` — Kontrak privat `Express <-> FastAPI` (`/internal/v1/...`).
+
+## Bukti Pengujian & Kualitas
+
+Seluruh perubahan di branch `main` diverifikasi otomatis melalui **GitHub Actions Backend CI** ([Actions](https://github.com/lapak-steak/backend/actions)):
+
+| Dimensi Pengujian | Cakupan & Hasil Aktual |
+|---|---|
+| **ESLint (`npm run lint`)** | `0 error`, `0 warning` |
+| **Unit Tests (`npm test`)** | **`148/148` PASS** — Auth/JWT rotation, RBAC Owner/Staff, Stok FIFO & `AUD-19`, Kasir BOM, Keuangan WITA, Smart Cache & Cooldown, Chatbot SSE (`CHAT-03`/`07`/`10`/`13`), keamanan ingestion (`CHAT-14`), reuse & penyelarasan masa simpan OCR (`FIN-07`) |
+| **Real PostgreSQL 17 + `pgvector` Integration** | **`12/12` PASS** — Migrasi `up -> down -> up`, seed idempoten 2× (`46` bahan, `20` menu aktif, `134` resep), RLS `17/17`, konkuren FIFO & Kasir tanpa stok negatif, idempotency 2-tier, least-privilege role, & `pgvector` dengan `search_path = public` |
+| **Keamanan & Ketahanan** | `npm audit --audit-level=high` = `0 high/critical`, `docker build` (`node:24-alpine` non-root) lulus, pembatalan stream disconnect (`AbortController`), rate limiter chat terpisah (`6/menit/user`, maks `1` stream/user & `5` global), dan mode cadangan statistik/chat saat FastAPI offline |
+| **Backup & Restore Drill (`AUD-44`)** | Backup harian terenkripsi otomatis (`age` + checksum) dengan restore drill `pgvector/pgvector:0.8.2-pg17` lulus penuh (17 tabel, RPO < 24 jam) |
 
 ## Konfigurasi Environment & Storage
 
@@ -133,5 +147,5 @@ Untuk fitur unggah foto menu (`POST /api/v1/menus/upload-image`):
 - **Presisi angka:** kuantitas `NUMERIC(10,3)` (*milli-units*), uang `NUMERIC(12,2)` (*BigInt cents*), dilarang `FLOAT`.
 - **Keamanan & ketahanan:** SQL terparameterisasi, validasi Joi (`body`/`query`/`params`), envelope JSend, `Idempotency-Key` (UUID) pada endpoint mutasi/unggah, dual-token JWT + *refresh rotation* `SHA-256` anti-*reuse*, *circuit breaker* + *statistical fallback* AI, serta validasi *binary magic bytes* pada unggahan gambar.
 - **Deviasi resmi — OCR Foto-Only (Issue [#8](https://github.com/lapak-steak/backend/issues/8)):** OCR struk hanya menerima **foto** (`image/jpeg`, `image/png`, `image/webp`, maks. 5 MB); **PDF tidak didukung** (*out of scope* MVP).
-- **Deviasi resmi — Rekap XAI 1 Arah:** Asisten AI berbentuk **Rekap XAI (*Explainable AI*) 1 arah** berbasis data nyata dengan *grounding guardrails* (bukan chatbot 2 arah).
+- **Asisten AI Terpadu (Rekap XAI + Chatbot 2 Arah SSE):** Mendukung Rekap XAI Belanja & Keuangan serta Asisten AI Chatbot 2 arah (`text/event-stream` SSE + riwayat sesi + RAG `pgvector`) dengan *grounding guardrails*, pembatalan stream saat disconnect, rate limiter khusus, dan mode cadangan otomatis saat layanan AI offline.
 - **Non-Goals (Out of Scope):** integrasi otomatis Kasir Pintar/GoFood/ShopeeFood, penggajian karyawan, POS pembayaran pelanggan (tunai/QRIS/kembalian), pemesanan otomatis ke pemasok, dan unggah struk PDF.
