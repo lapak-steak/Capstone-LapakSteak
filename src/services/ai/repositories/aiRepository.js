@@ -27,6 +27,7 @@ const {
   formatCents,
 } = require('../../../utils/money');
 const OCR_FINANCE_CATEGORY = 'Bahan baku';
+const CHAT_HISTORY_LIMIT = 10;
 
 const AI_HISTORY_ORDER_BY_MAP = Object.freeze({
   'created_at:desc': 'created_at DESC, id DESC',
@@ -1377,13 +1378,31 @@ async function listChatMessages({ sessionId, userId, limit = 100, pool: customPo
   return rows;
 }
 
-async function getRecentChatHistory({ sessionId, limit = 6 }) {
-  const pool = requirePool();
-  const safeLimit = Math.max(1, Math.min(12, Number(limit) || 6));
-  const { rows } = await pool.query(
-    `SELECT role, content
-     FROM ai_chat_messages
-     WHERE session_id = $1
+async function getRecentChatHistory({ sessionId, limit = CHAT_HISTORY_LIMIT, pool = null }) {
+  const db = pool || requirePool();
+  const safeLimit = Math.max(1, Math.min(CHAT_HISTORY_LIMIT, Number(limit) || CHAT_HISTORY_LIMIT));
+  // ponytail: backward scan on (session_id, created_at ASC) fits UMKM session sizes; add a DESC index if sessions reach thousands of messages.
+  const { rows } = await db.query(
+    `WITH ordered AS (
+       SELECT
+         id,
+         role,
+         content,
+         created_at,
+         COALESCE(metadata->>'data_status', '') AS data_status,
+         LEAD(role) OVER (ORDER BY created_at ASC, id ASC) AS next_role,
+         LEAD(COALESCE(metadata->>'data_status', '')) OVER (ORDER BY created_at ASC, id ASC) AS next_data_status
+       FROM ai_chat_messages
+       WHERE session_id = $1
+     ),
+     clean AS (
+       SELECT id, role, content, created_at
+       FROM ordered
+       WHERE NOT (role = 'assistant' AND data_status = 'blocked')
+         AND NOT (role = 'user' AND next_role = 'assistant' AND next_data_status = 'blocked')
+     )
+     SELECT role, content
+     FROM clean
      ORDER BY created_at DESC, id DESC
      LIMIT $2`,
     [sessionId, safeLimit],
@@ -1449,6 +1468,7 @@ module.exports = {
   listChatSessions,
   deleteChatSession,
   listChatMessages,
+  CHAT_HISTORY_LIMIT,
   getRecentChatHistory,
   appendChatMessage,
   findValidCache,
