@@ -43,7 +43,8 @@ def embed_query(
 ) -> list[float] | None:
     """Generate a 768-dim Gemini embedding for RAG retrieval with bounded LRU caching."""
     normalized = " ".join((text or "").strip().split())
-    if not normalized or not settings.gemini_api_key:
+    api_key = (settings.gemini_api_key or "").strip()
+    if not normalized or not api_key:
         return None
 
     model_id = settings.embedding_model_id or "gemini-embedding-001"
@@ -53,8 +54,12 @@ def embed_query(
 
     url = (
         f"https://generativelanguage.googleapis.com/v1beta/models/"
-        f"{model_id}:embedContent?key={settings.gemini_api_key}"
+        f"{model_id}:embedContent"
     )
+    headers = {
+        "Content-Type": "application/json",
+        "x-goog-api-key": api_key,
+    }
     payload = {
         "model": f"models/{model_id}",
         "content": {"parts": [{"text": normalized}]},
@@ -63,10 +68,8 @@ def embed_query(
     }
 
     try:
-        if http_post is not None:
-            resp = http_post(url, json=payload, timeout=timeout_s)
-        else:
-            resp = httpx.post(url, json=payload, timeout=timeout_s)
+        post_fn = http_post if http_post is not None else httpx.post
+        resp = post_fn(url, headers=headers, json=payload, timeout=timeout_s)
         if getattr(resp, "status_code", 500) != 200:
             return None
         data = resp.json()
