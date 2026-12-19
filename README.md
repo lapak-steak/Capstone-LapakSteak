@@ -141,3 +141,6 @@ Berdasarkan hasil diskusi bersama pihak UMKM Lapak Steak, apabila hasil implemen
 
 - **Dokumen Guideline Penggunaan Produk:** [Buka Google Docs Guideline](https://docs.google.com/document/d/1uRH9AkxwfGCVgqJkzh-QjkS1eM2LJ5_KC9jXUU0pXMA/edit?tab=t.0)
 - **Slide Presentasi:** [Buka Slide Presentasi Canva](https://www.canva.com/design/DAHd3xG7cU8/r-sL4nrmK35jLsf57_wuSQ/edit)
+
+
+**Written by Benny** 
