@@ -494,8 +494,14 @@ function formatRupiahId(amount) {
 }
 
 function formatDateId(dateStr) {
-  const [year, month, day] = String(dateStr).split('-').map(Number);
-  const monthName = ID_MONTHS[(month || 1) - 1] || '';
+  const raw = String(dateStr || '').trim();
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+  if (!match) return raw;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const monthName = ID_MONTHS[month - 1];
+  if (!monthName || day < 1 || day > 31) return raw;
   return `${day} ${monthName} ${year}`;
 }
 
@@ -672,6 +678,8 @@ function evaluateFinanceXaiGuardrail({ aiResponse }) {
 
 module.exports = {
   formatQtyId,
+  formatRupiahId,
+  formatDateId,
   roundRecommendedBuyQty,
   buildStatisticalPredictions,
   buildStatisticalXaiRecap,
