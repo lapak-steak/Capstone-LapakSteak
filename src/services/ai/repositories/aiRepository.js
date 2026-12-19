@@ -748,12 +748,87 @@ async function findJobById(jobId) {
   };
 }
 
-async function createOcrJob({ userId, receiptHash, storagePath, mimeType, fileSizeBytes }) {
+async function resolveExistingReceiptByHash(pool, { receiptHash, userId, userRole }) {
+  const { rows } = await pool.query(
+    `SELECT
+       r.id AS receipt_id,
+       r.job_id,
+       r.status,
+       r.uploaded_by,
+       h.status AS job_status,
+       (h.response_data IS NOT NULL) AS has_result,
+       EXISTS (
+         SELECT 1
+         FROM stock_mutations m
+         WHERE m.reference_type = 'receipt_upload'
+           AND m.reference_id = r.id
+       ) AS is_confirmed
+     FROM receipt_uploads r
+     LEFT JOIN ai_recommendations_history h ON h.id = r.job_id
+     WHERE r.receipt_hash = $1
+       AND r.status <> 'failed'
+     LIMIT 1`,
+    [receiptHash],
+  );
+
+  const existing = rows[0];
+  if (!existing) {
+    throw new ConflictError('Foto struk yang sama sudah pernah diunggah sebelumnya', {
+      code: 'DUPLICATE_RECEIPT',
+    });
+  }
+
+  // Periksa isolasi akses lebih dulu agar tidak membocorkan status atau ID struk pengguna lain.
+  const canAccess =
+    userRole === 'owner' || (Boolean(userId) && existing.uploaded_by === userId);
+  if (!canAccess) {
+    throw new ConflictError('Foto struk yang sama sudah pernah diunggah sebelumnya', {
+      code: 'DUPLICATE_RECEIPT',
+    });
+  }
+
+  if (existing.is_confirmed) {
+    throw new ConflictError('Foto struk yang sama sudah pernah dikonfirmasi dan dicatat ke stok', {
+      code: 'DUPLICATE_RECEIPT',
+    });
+  }
+
+  const canReuseSucceeded =
+    existing.status === 'succeeded' &&
+    existing.job_status === 'succeeded' &&
+    Boolean(existing.has_result);
+  const canReuseInFlight =
+    existing.status === 'queued' || existing.status === 'processing';
+
+  if (existing.job_id && (canReuseSucceeded || canReuseInFlight)) {
+    return {
+      job_id: existing.job_id,
+      receipt_id: existing.receipt_id,
+      state: existing.status,
+      reused: true,
+      known_ingredients: [],
+    };
+  }
+
+  throw new ConflictError('Foto struk yang sama sudah pernah diunggah sebelumnya', {
+    code: 'DUPLICATE_RECEIPT',
+  });
+}
+
+async function createOcrJob({
+  userId,
+  userRole = 'staff',
+  receiptHash,
+  storagePath,
+  mimeType,
+  fileSizeBytes,
+}) {
   const pool = requirePool();
   const client = await pool.connect();
 
   let historyRow;
   let receiptRow;
+  let duplicateConflict = false;
 
   try {
     await client.query('BEGIN');
@@ -806,13 +881,16 @@ async function createOcrJob({ userId, receiptHash, storagePath, mimeType, fileSi
   } catch (err) {
     await client.query('ROLLBACK');
     if (err?.code === '23505') {
-      throw new ConflictError('Foto struk yang sama sudah pernah diunggah sebelumnya', {
-        code: 'DUPLICATE_RECEIPT',
-      });
+      duplicateConflict = true;
+    } else {
+      throw err;
     }
-    throw err;
   } finally {
     client.release();
+  }
+
+  if (duplicateConflict) {
+    return resolveExistingReceiptByHash(pool, { receiptHash, userId, userRole });
   }
 
   const { rows: knownRows } = await pool.query(
@@ -826,6 +904,7 @@ async function createOcrJob({ userId, receiptHash, storagePath, mimeType, fileSi
     job_id: historyRow.id,
     receipt_id: receiptRow.id,
     state: receiptRow.status,
+    reused: false,
     known_ingredients: knownRows.map((row) => ({
       id: row.id,
       name: row.name,
