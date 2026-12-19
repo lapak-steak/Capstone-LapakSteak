@@ -471,4 +471,113 @@ describe('Unified XAI Chatbot Express API & Guidebook Ingestion', () => {
     assert.equal(repo.messages[3].guardrail_triggered, true);
     assert.equal(repo.messages[3].metadata.guardrail_reason, 'write_not_allowed');
   });
+
+  it('CHAT-07: listChatMessages queries latest 100 messages deterministically in chronological order and enforces ownership', async () => {
+    const sessionId = '33333333-3333-4333-8333-333333333333';
+    const capturedQueries = [];
+
+    const makePool = (allRows) => ({
+      async query(sql, params) {
+        capturedQueries.push({ sql, params });
+        if (sql.includes('FROM ai_chat_sessions')) {
+          if (params[0] !== sessionId) return { rows: [] };
+          return {
+            rows: [
+              {
+                id: sessionId,
+                user_id: OWNER_ID,
+                title: 'Sesi Panjang',
+                created_at: '2026-12-19T00:00:00.000Z',
+                updated_at: '2026-12-19T01:00:00.000Z',
+              },
+            ],
+          };
+        }
+        assert.match(sql, /ORDER BY created_at DESC,\s*id DESC\s*LIMIT \$2/i);
+        assert.match(sql, /ORDER BY created_at ASC,\s*id ASC\s*$/i);
+        const [sid, lim] = params;
+        const matched = allRows.filter((r) => r.session_id === sid);
+        const latestDesc = [...matched]
+          .sort((a, b) => {
+            const tDiff = new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+            return tDiff !== 0 ? tDiff : b.id.localeCompare(a.id);
+          })
+          .slice(0, lim);
+        const chronological = [...latestDesc].sort((a, b) => {
+          const tDiff = new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+          return tDiff !== 0 ? tDiff : a.id.localeCompare(b.id);
+        });
+        return { rows: chronological };
+      },
+    });
+
+    for (const total of [0, 1, 99, 100, 101, 150]) {
+      const baseMs = Date.parse('2026-12-19T00:00:00.000Z');
+      const rows = Array.from({ length: total }, (_, i) => ({
+        id: `00000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
+        session_id: sessionId,
+        role: i % 2 === 0 ? 'user' : 'assistant',
+        content: `Pesan #${i + 1}`,
+        citations: [],
+        sources_used: [],
+        guardrail_triggered: false,
+        metadata: {},
+        created_at: new Date(baseMs + i * 1000).toISOString(),
+      }));
+
+      const result = await aiRepository.listChatMessages({
+        sessionId,
+        userId: OWNER_ID,
+        pool: makePool(rows),
+      });
+
+      const expectedCount = Math.min(total, 100);
+      assert.equal(result.length, expectedCount);
+      if (expectedCount > 0) {
+        const firstExpectedIndex = total - expectedCount + 1;
+        assert.equal(result[0].content, `Pesan #${firstExpectedIndex}`);
+        assert.equal(result[result.length - 1].content, `Pesan #${total}`);
+      }
+      // Data historis tidak terhapus
+      assert.equal(rows.length, total);
+    }
+
+    // Uji deterministik pada timestamp identik (105 pesan dengan created_at sama persis)
+    const identicalTs = '2026-12-19T05:00:00.000Z';
+    const tiedRows = Array.from({ length: 105 }, (_, i) => ({
+      id: `00000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
+      session_id: sessionId,
+      role: i % 2 === 0 ? 'user' : 'assistant',
+      content: `Tie #${i + 1}`,
+      citations: [],
+      sources_used: [],
+      guardrail_triggered: false,
+      metadata: {},
+      created_at: identicalTs,
+    }));
+    const tiedResult = await aiRepository.listChatMessages({
+      sessionId,
+      userId: OWNER_ID,
+      pool: makePool(tiedRows),
+    });
+    assert.equal(tiedResult.length, 100);
+    assert.equal(tiedResult[0].content, 'Tie #6');
+    assert.equal(tiedResult[99].content, 'Tie #105');
+
+    // Uji isolasi antar akun & sesi tidak ditemukan
+    await assert.rejects(
+      () => aiRepository.listChatMessages({ sessionId, userId: STAFF_ID, pool: makePool([]) }),
+      (err) => err.statusCode === 403 && err.code === 'FORBIDDEN',
+    );
+    await assert.rejects(
+      () =>
+        aiRepository.listChatMessages({
+          sessionId: '44444444-4444-4444-8444-444444444444',
+          userId: OWNER_ID,
+          pool: makePool([]),
+        }),
+      (err) => err.statusCode === 404 && err.code === 'CHAT_SESSION_NOT_FOUND',
+    );
+    assert.ok(capturedQueries.length > 0);
+  });
 });

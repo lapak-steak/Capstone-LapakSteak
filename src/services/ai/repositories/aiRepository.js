@@ -1358,16 +1358,20 @@ async function deleteChatSession({ sessionId, userId }) {
   return { deleted: true, session_id: sessionId };
 }
 
-async function listChatMessages({ sessionId, userId, limit = 100 }) {
-  const pool = requirePool();
+async function listChatMessages({ sessionId, userId, limit = 100, pool: customPool = null }) {
+  const pool = customPool || requirePool();
   await assertChatSessionOwnership(pool, { sessionId, userId });
   const safeLimit = Math.max(1, Math.min(200, Number(limit) || 100));
   const { rows } = await pool.query(
     `SELECT id, session_id, role, content, citations, sources_used, guardrail_triggered, metadata, created_at
-     FROM ai_chat_messages
-     WHERE session_id = $1
-     ORDER BY created_at ASC, id ASC
-     LIMIT $2`,
+     FROM (
+       SELECT id, session_id, role, content, citations, sources_used, guardrail_triggered, metadata, created_at
+       FROM ai_chat_messages
+       WHERE session_id = $1
+       ORDER BY created_at DESC, id DESC
+       LIMIT $2
+     ) recent_messages
+     ORDER BY created_at ASC, id ASC`,
     [sessionId, safeLimit],
   );
   return rows;
