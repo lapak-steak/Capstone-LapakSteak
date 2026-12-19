@@ -63,14 +63,22 @@ Kami mengucapkan terima kasih yang sebesar-besarnya kepada **Tim Asah led by Dic
 ## Hasil Fitur & Tautan Dokumentasi
 
 ### 1. Frontend — Antarmuka Operasional UMKM ([`frontend/README.md`](./frontend/README.md))
-Antarmuka web berbahasa Indonesia berbasis React 19, Vite 7, Tailwind CSS 4, Recharts, dan Axios yang dirancang responsif untuk desktop maupun ponsel:
+Antarmuka web berbahasa Indonesia berbasis React 19, Vite 7, Tailwind CSS 4, Recharts, dan Axios yang dirancang responsif untuk desktop maupun ponsel.
+
 - **Beranda:** Ringkasan 46 bahan aktif, batch yang perlu diperiksa, aktivitas terbaru, serta grafik penjualan dan stok (periode 7, 14, dan 30 hari).
+  - [Dokumentasi Beranda (`frontend/docs/beranda.md`)](./frontend/docs/beranda.md)
 - **Kasir:** Pencatatan pesanan *dine-in* atau bungkus (20 menu aktif dan 134 resep) dengan pemotongan stok FIFO otomatis serta pengelolaan menu, foto, dan resep.
+  - [Dokumentasi Kasir (`frontend/docs/kasir.md`)](./frontend/docs/kasir.md)
 - **Catat Stok & Pantau Usia Simpan:** Pencatatan stok masuk, terpakai, dan rusak, penanda batas simpan zona waktu WITA, antarmuka pindai struk belanja dengan konversi satuan otomatis, serta ekspor laporan stok ke Excel.
+  - [Dokumentasi Catat Stok dan Pantau Usia Simpan (`frontend/docs/stok-dan-fifo.md`)](./frontend/docs/stok-dan-fifo.md)
 - **Prediksi Belanja & Rekap XAI:** Rekomendasi belanja harian beserta estimasi anggaran dan alasan saran dalam bahasa yang mudah dipahami.
+  - [Dokumentasi Prediksi Belanja dan Rekap XAI (`frontend/docs/prediksi-belanja.md`)](./frontend/docs/prediksi-belanja.md)
 - **Keuangan & Analisis XAI Harian:** Pencatatan pemasukan/pengeluaran, rekap arus kas otomatis dari Kasir dan belanja bahan, penjelasan perubahan harian, serta ekspor Excel.
+  - [Dokumentasi Keuangan dan Analisis XAI Harian (`frontend/docs/keuangan.md`)](./frontend/docs/keuangan.md)
 - **Asisten AI (Chatbot 2 Arah SSE):** Tanya jawab operasional secara *streaming* lengkap dengan riwayat sesi per pengguna dan mode cadangan saat layanan AI tidak tersedia.
+  - [Dokumentasi Asisten AI (`frontend/docs/asisten-ai.md`)](./frontend/docs/asisten-ai.md)
 - **Pengaturan & Bantuan:** Pengelolaan bahan/harga, manajemen akun khusus Pemilik Usaha, serta halaman panduan penggunaan langsung di dalam aplikasi.
+  - [Dokumentasi Pengaturan dan Bantuan (`frontend/docs/pengaturan-dan-bantuan.md`)](./frontend/docs/pengaturan-dan-bantuan.md)
 
 ### 2. Backend — REST API, Database & Orkestrasi ([`backend/README.md`](./backend/README.md))
 Layanan gerbang tunggal berbasis Express 5 yang menangani autentikasi JWT & RBAC (Pemilik dan Staf), validasi skema Joi, *smart caching*, *circuit breaker* menuju layanan AI, serta penyimpanan persisten pada Supabase PostgreSQL 17 + `pgvector` (17 tabel, 3 view WITA, dan 17/17 *Row Level Security*).

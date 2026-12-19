@@ -2,7 +2,9 @@
 
 Frontend aplikasi web untuk proyek capstone **Asah 2026 — Tim A26-CS033**, dengan mitra UMKM **Lapak Steak**. Aplikasi menyediakan Kasir, pengelolaan persediaan, dan laporan operasional untuk pemilik dan karyawan.
 
-**Integrasi.** Data akun, pesanan, persediaan, keuangan, dan prediksi diambil dari API backend Lapak Steak.
+**Integrasi.** Data akun, pesanan, persediaan, keuangan, prediksi, dan percakapan Asisten AI diambil dari API backend Lapak Steak.
+
+Lihat [Arsitektur Frontend](./docs/arsitektur.md) untuk struktur kode dan alur data. [Panduan penggunaan produk](../README.md#dokumen-pendukung) tersedia di README utama.
 
 ## Prasyarat
 
@@ -11,26 +13,17 @@ Frontend aplikasi web untuk proyek capstone **Asah 2026 — Tim A26-CS033**, den
 
 ## Cara Menjalankan Lokal
 
-Siapkan [backend Lapak Steak](https://github.com/lapak-steak/backend) terlebih dahulu. Backend lokal memakai port `3000` secara default.
+Siapkan [backend Lapak Steak](../backend/README.md) terlebih dahulu. Backend lokal memakai port `3000` secara default.
 
-Jika repo frontend belum ada, clone dengan `git clone https://github.com/lapak-steak/frontend.git`. Buka PowerShell di folder `frontend` dan jalankan:
+Dari root repo `Capstone-LapakSteak`, jalankan perintah berikut di PowerShell.
 
 ```powershell
-cd "lapak steak"
+cd "frontend/lapak steak"
 npm.cmd ci
 npm.cmd run dev -- --host localhost --port 5173 --strictPort
 ```
 
 Jika terminal sudah berada di folder `lapak steak`, lewati perintah `cd`. Buka `http://localhost:5173`. Jika alamat backend berbeda, atur `VITE_API_BASE_URL` di `.env.local` dan pastikan CORS backend mengizinkan origin frontend.
-
-### Akun Pengujian
-
-Minta akun pengujian dari pengelola proyek melalui kanal privat.
-
-### Deploy Frontend
-
-Atur `VITE_API_BASE_URL` ke URL HTTPS backend sebelum menjalankan `npm run build` dari folder `lapak steak`. Publikasikan output `dist/` dan izinkan origin frontend di konfigurasi CORS backend.
-Pada host yang mendukung format ini, `public/_redirects` menangani refresh rute seperti `/kasir` dan `/keuangan`, sedangkan `public/_headers` menerapkan header keamanan.
 
 ## Daftar Script
 
@@ -39,7 +32,7 @@ Pada host yang mendukung format ini, `public/_redirects` menangani refresh rute 
 | `npm run dev` | Menjalankan server pengembangan Vite. |
 | `npm run build` | Membuat build produksi di folder `dist/`. |
 | `npm run preview` | Menjalankan pratinjau lokal setelah build. |
-| `npm test` | Menjalankan unit test frontend (`21` tes: helper OCR, konversi satuan, harga, & tampilan usia simpan). |
+| `node --test` | Menjalankan tes otomatis frontend dari folder `frontend/lapak steak`. |
 
 ## Cakupan Frontend
 
@@ -53,8 +46,8 @@ Pada host yang mendukung format ini, `public/_redirects` menangani refresh rute 
 
 ## Bukti Pengujian & Responsivitas
 
-- **Unit Tests (`npm test`):** `21/21` lulus (ekstraksi & konversi satuan OCR, perhitungan otomatis harga satuan dari subtotal, validasi form konfirmasi, dan tampilan batas usia simpan WITA).
-- **Production Build (`npm run build`):** Lulus tanpa error dan bebas dari referensi alamat lokal (`localhost`) pada berkas build produksi `dist/`.
+- **Tes otomatis (`node --test`).** 21/21 tes lulus, mencakup konversi satuan dan harga Scan Struk, validasi formulir, batas simpan WITA, format laporan stok, dan tampilan sumber prediksi.
+- **Build produksi (`npm run build`).** Build menghasilkan folder `dist/`. Setelah deploy, periksa di tab Network browser bahwa permintaan API menuju backend yang dikonfigurasi.
 - **Uji Integrasi & Tampilan Responsif:** Lulus `26/26` skenario integrasi Scan Struk OCR (menggunakan simulasi layanan AI) + `10/10` verifikasi konsistensi database PostgreSQL 17, serta uji tampilan responsif di 4 ukuran layar (Desktop `1920×1080`, Laptop `1280×800`, Ponsel `390×844` & `440×956`) pada seluruh 10 halaman utama dengan `0` error konsol browser.
 
 ### Keterbatasan
@@ -73,8 +66,12 @@ Node.js 24 LTS dan npm digunakan untuk menjalankan Vite saat pengembangan dan me
 
 Salin `.env.example` ke `.env.local` di folder aplikasi jika perlu mengisi konfigurasi. File `.env.local` dan folder `dist/` diabaikan Git.
 
-| Variabel | Kegunaan |
+| Lingkungan | Nilai `VITE_API_BASE_URL` |
 | --- | --- |
-| `VITE_API_BASE_URL` | Alamat backend untuk permintaan API. Default `http://localhost:3000`. |
+| Lokal | `http://localhost:3000`, yang juga dipakai saat variabel belum disetel. |
+| Frontend dan backend beda origin | URL HTTPS backend. Izinkan origin frontend di CORS backend. |
+| Frontend dan backend satu origin | Set `VITE_API_BASE_URL=` saat build. Teruskan `/api/v1/*` ke backend sebelum aturan fallback SPA ke `index.html`. |
+
+Variabel berawalan `VITE_` dapat dibaca di browser. Simpan rahasia layanan di konfigurasi backend.
 
 Kontrak API yang berlaku tersedia di `/api/v1/docs` pada server backend. [API_CONTRACT.md](./lapak%20steak/API_CONTRACT.md) adalah arsip rancangan awal.
