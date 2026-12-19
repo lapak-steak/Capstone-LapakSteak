@@ -829,6 +829,21 @@ dialog{border:0;background:transparent;margin:auto;width:min(94vw,560px);max-hei
   background: var(--panel);
   padding: 12px 0 max(8px, env(safe-area-inset-bottom));
 }
+.receipt-notice { display: grid; gap: 4px; font-size: 13px; overflow-wrap: anywhere; }
+.receipt-summary-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.receipt-summary-bar > div { display: grid; gap: 3px; min-width: 0; }
+.receipt-confirm-box { display: grid; gap: 8px; padding: 12px; border-radius: 10px; background: #fff5f5; border: 1px solid #f2c6cb; }
+.receipt-confirm-box p { color: #182c3c; }
+.receipt-detected { padding: 8px 10px; border-radius: 8px; background: #ffffff; border: 1px solid var(--line); overflow-wrap: anywhere; }
+.receipt-detected small { color: #182c3c; }
+.receipt-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.receipt-badges .badge { white-space: normal; overflow-wrap: anywhere; }
+.receipt-hints { display: grid; gap: 4px; }
+.receipt-hints small { color: #48596a; overflow-wrap: anywhere; }
+.receipt-empty-note { display: grid; gap: 4px; }
+.receipt-totals { display: grid; gap: 4px; }
+.receipt-totals p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.receipt-diff { color: #9a3412; overflow-wrap: anywhere; }
 
 @media screen and (max-width: 63.999rem) {
   .fifo-panel .table-scroll tbody tr {
