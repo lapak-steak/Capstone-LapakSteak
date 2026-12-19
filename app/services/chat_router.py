@@ -9,6 +9,7 @@ from app.guardrails.text_grounding import find_prompt_injection
 from app.llm.client import LLMResult, call_split_llm
 from app.prompts.chat import INTENT_ROUTER_SYSTEM_PROMPT
 from app.schemas.chat import IntentPlan, STRICT_INTENT_ROUTER_SCHEMA
+from app.services.chat_memory import MAX_CHAT_HISTORY_MESSAGES, trim_chat_history
 
 
 SECRET_EXFIL_PATTERN = re.compile(
@@ -263,13 +264,14 @@ def route_user_intent(
     """Route user question using Model 1 structured output with keyword fallback."""
     caller = llm_caller or call_split_llm
     router_prompt = message
-    recent_turns = [
-        t
-        for t in (history or [])[-4:]
-        if t.get("role") in ("user", "assistant") and str(t.get("content") or "").strip()
-    ]
+    recent_turns = trim_chat_history(
+        history,
+        max_messages=MAX_CHAT_HISTORY_MESSAGES,
+        max_total_chars=1800,
+        max_item_chars=240,
+    )
     if recent_turns:
-        ctx = "\n".join(f"{t['role']}: {str(t['content']).strip()[:180]}" for t in recent_turns)
+        ctx = "\n".join(f"{t['role']}: {t['content']}" for t in recent_turns)
         router_prompt = f"Konteks percakapan sebelumnya:\n{ctx}\n\nPertanyaan terbaru:\n{message}"
 
     res = caller(
@@ -284,9 +286,9 @@ def route_user_intent(
         try:
             plan = IntentPlan.model_validate_json(res.raw_text)
             if not plan.out_of_domain and not plan.domains:
-                plan = _heuristic_route(message, history=history)
+                plan = _heuristic_route(message, history=recent_turns)
             return plan, res.model_name
         except (ValidationError, json.JSONDecodeError):
             pass
 
-    return _heuristic_route(message, history=history), None
+    return _heuristic_route(message, history=recent_turns), None

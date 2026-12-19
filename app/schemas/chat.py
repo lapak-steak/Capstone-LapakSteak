@@ -3,6 +3,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from app.services.chat_memory import MAX_CHAT_HISTORY_MESSAGES
+
 
 ChatDomain = Literal[
     "sql_finance",
@@ -53,7 +55,7 @@ class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=500)
     target_date: date | None = None
     timezone: str = Field(default="Asia/Makassar", min_length=1, max_length=64)
-    history: list[ChatHistoryTurn] = Field(default_factory=list, max_length=6)
+    history: list[ChatHistoryTurn] = Field(default_factory=list, max_length=MAX_CHAT_HISTORY_MESSAGES)
     ml_prediction_context: MlPredictionContext | None = None
 
 
