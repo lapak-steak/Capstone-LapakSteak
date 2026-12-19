@@ -1,6 +1,6 @@
 # Spesifikasi ERD v1.3 — Lapak Steak (Tim A26-CS033)
 
-> **Status:** Baseline v1.3 + Hardening Migrasi `001`–`005` (13 tabel ERD v1.3 + `users.password_changed_at` + 3 semantic views WITA `security_invoker = true` + 4 indeks performa + role *least-privilege* `app_backend` + 3 fungsi agregat `SECURITY DEFINER` `fn_ai_daily_*` untuk `lapak_ai_readonly`).
+> **Status:** Baseline v1.3 + Evolusi Migrasi `001`–`006` (**17 tabel total** di skema `public`: 13 tabel ERD v1.3 + 3 tabel Asisten AI Chatbot & RAG `pgvector` [`ai_chat_sessions`, `ai_chat_messages`, `ai_guidebook_chunks`] + `pgmigrations`, `17/17` RLS aktif, 3 semantic views WITA `security_invoker = true`, role *least-privilege* `app_backend`, & fungsi agregat `SECURITY DEFINER` `fn_ai_*` untuk `lapak_ai_readonly`).
 > **Visual Diagram:** [erd.drawio](./erd.drawio) (buka di https://app.diagrams.net atau ekstensi Draw.io VS Code).
 > **Acuan Teknis:** Project Plan Tim A26-CS033 (Lapak Steak).
 
@@ -19,7 +19,7 @@
 | **Soft Delete** | `is_active BOOLEAN NOT NULL DEFAULT true` pada tabel master (`users`, `ingredients`, `menus`) |
 | **Audit Trail** | Kolom `created_by`, `updated_by`, `uploaded_by` adalah Foreign Key ke `users(id)` (`ON DELETE RESTRICT`) |
 | **Tata Kelola Skema (Anti *Schema Drift*)** | **Satu pintu lewat migrasi `backend/src/database/migrations/`** (`node-pg-migrate up/down`, koneksi direct `5432`). Seluruh perubahan/penambahan kolom dari FE/DS/Gen AI diusulkan lewat dokumen ERD/PR lalu dieksekusi via migrasi — **jangan mengubah struktur tabel manual langsung di Table Editor dashboard Supabase**. |
-| **Keamanan Tabel (RLS)** | Seluruh 13 tabel aplikasi + `pgmigrations` mengaktifkan `ENABLE ROW LEVEL SECURITY` (*deny-by-default* tanpa policy publik untuk role `anon`/`authenticated`); akses Express melalui `pg.Pool` berjalan normal. |
+| **Keamanan Tabel (RLS)** | Seluruh **17 tabel** (13 tabel ERD v1.3 + 3 tabel Chatbot/RAG Migrasi `006` + `pgmigrations`) mengaktifkan `ENABLE ROW LEVEL SECURITY` (*deny-by-default* tanpa policy publik untuk role `anon`/`authenticated`); akses Express melalui `pg.Pool` (`app_backend`) berjalan normal. |
 
 > **Catatan Implementasi Enum:** Spesifikasi menggunakan `VARCHAR(...) + CHECK (...)` (bukan `CREATE TYPE ... AS ENUM`) agar rollback migrasi `down` di `node-pg-migrate` bersih dan penambahan nilai pasca-MVP lebih aman.
 
