@@ -78,12 +78,12 @@ def gaya_grafik(fig: go.Figure, tinggi: int = 360, judul_y: str | None = None) -
     fig.update_layout(
         height=tinggi, margin=dict(l=8, r=8, t=36, b=8), plot_bgcolor="white", paper_bgcolor="white",
         font=dict(family="system-ui, -apple-system, Segoe UI, sans-serif", size=12, color=TINTA_2),
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, title=None, traceorder="normal"),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, title=None, traceorder="normal", font=dict(color="#000000")),
         hoverlabel=dict(bgcolor="white", font_color=TINTA, bordercolor=SUMBU),
         bargap=0.25, bargroupgap=0.08,
     )
-    fig.update_xaxes(showgrid=False, linecolor=SUMBU, ticks="", tickformat="%d/%m")
-    fig.update_yaxes(gridcolor=GRID, zeroline=True, zerolinecolor=SUMBU, title=judul_y)
+    fig.update_xaxes(showgrid=False, linecolor=SUMBU, ticks="", tickformat="%d/%m", tickfont=dict(color="#000000"), title_font=dict(color="#000000"))
+    fig.update_yaxes(gridcolor=GRID, zeroline=True, zerolinecolor=SUMBU, title=judul_y, tickfont=dict(color="#000000"), title_font=dict(color="#000000"))
     return fig
 
 
