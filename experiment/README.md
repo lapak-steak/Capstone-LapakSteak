@@ -2,7 +2,7 @@
 
 Folder `experiment/` berisi seluruh notebook riset, benchmark model LLM, prototipe RAG, serta artefak hasil pengujian yang digunakan sebagai dasar pengambilan keputusan arsitektur layanan AI pada repositori `ai/`.
 
-Untuk model yang dikonfigurasi pada aplikasi dan bukti perilaku fitur, lihat [Model dan Evaluasi](../docs/model-dan-evaluasi.md) dan [Bukti untuk Reviewer](../docs/bukti-reviewer.md).
+Untuk model yang dikonfigurasi pada aplikasi dan bukti perilaku fitur, lihat [Dokumentasi XAI](../docs/xai.md), [Dokumentasi ML Prediksi Stok](../docs/ml-stock-forecasting.md), dan [README Utama](../README.md).
 
 ---
 
@@ -89,7 +89,7 @@ Sebelum memilih model utama (*primary*) dan cadangan (*failover*) untuk fitur **
 - **`qwen/qwen3.8-27b` (Groq)** mencapai `21,2%` validitas skema dalam percobaan rekap teks ini.
 - Temuan ini menjadi dasar desain **Split Model Architecture** (menggabungkan keandalan struktur `gpt-oss-20b` dan keunggulan narasi `gemini-3.5-flash-lite`) pada Eksperimen 3.
 
-Ketiga kandidat gagal memenuhi ambang gabungan eksperimen. Penilaian ini memakai tugas rekap teks. Lihat [demo OCR](../docs/ocr-scan-struk.md#contoh-isi-hasil) untuk bukti pembacaan gambar Qwen pada aplikasi.
+Ketiga kandidat gagal memenuhi ambang gabungan eksperimen. Penilaian ini memakai tugas rekap teks. Lihat [Dokumentasi OCR Scan Struk](../docs/ocr.md) untuk bukti pembacaan gambar Qwen pada aplikasi.
 
 ---
 
