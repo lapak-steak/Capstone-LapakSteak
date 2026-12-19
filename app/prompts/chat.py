@@ -4,6 +4,7 @@ from typing import Any
 
 from app.guardrails.text_grounding import format_id_date_value
 from app.prompts.xai_timeseries import format_rows_as_pipe_table
+from app.services.chat_memory import MAX_CHAT_HISTORY_MESSAGES, trim_chat_history
 
 
 PROMPT_VERSION = "unified-chat-v1.1"
@@ -40,7 +41,7 @@ Klasifikasikan pertanyaan user ke satu atau lebih domain sumber data berikut:
 
 ATURAN:
 1. Jika pertanyaan di luar operasional Lapak Steak (politik, coding, hiburan umum tanpa konteks penjualan/usaha) ATAU perintah menulis/mengubah/menghapus data database, set "out_of_domain": true, "domains": [], dan "rejection_reason": "out_of_domain" atau "write_not_allowed".
-2. Pertanyaan ringkas owner dan follow-up multi-turn terkait performa usaha (mis. "minggu lalu gimana?", "penghasilan top limanya ada apa saja", "sebutin 10 transaksi terakhir", "pembayaran qris total berapa") WAJIB dianggap IN-DOMAIN; warisi atau gabungkan domain dari konteks percakapan sebelumnya bila relevan.
+2. Pertanyaan ringkas owner dan follow-up multi-turn terkait performa usaha (mis. "minggu lalu gimana?", "penghasilan top limanya ada apa saja", "sebutin 10 transaksi terakhir", "pembayaran qris total berapa", "cara pakainya gimana?") WAJIB dianggap IN-DOMAIN; warisi atau gabungkan domain dari konteks percakapan sebelumnya bila relevan, lalu tulis ulang "sub_question" menjadi pertanyaan mandiri bahasa Indonesia yang lengkap (sertakan topik, entitas, atau rentang waktu yang dirujuk dari percakapan sebelumnya).
 3. Untuk jendela waktu (time_window_days 1..365): hari ini = 1, kemarin = 2, 7 hari/minggu ini = 7, minggu lalu/perbandingan 2 minggu = 14, bulan ini/30 hari = 30, bulan lalu = 60.
 4. Gabungkan domain bila perlu (misal "kas turun apakah karena waste?" -> ["sql_finance", "sql_stock_flow"]; "penghasilan top 5" -> ["sql_finance", "sql_menu_sales"]; "prioritas beli berdasarkan stok & saran" -> ["ml_prediction", "sql_stock_status"])."""
 
@@ -204,11 +205,14 @@ def build_synthesizer_messages(
         context_blocks.append(f"[GUIDEBOOK_CONTEXT]\n{rag_text}")
 
     messages: list[dict[str, str]] = [{"role": "system", "content": SYNTHESIZER_SYSTEM_PROMPT}]
-    for turn in history[-6:]:
-        role = turn.get("role")
-        content = (turn.get("content") or "").strip()
-        if role in ("user", "assistant") and content:
-            messages.append({"role": role, "content": content[:1200]})
+    messages.extend(
+        trim_chat_history(
+            history,
+            max_messages=MAX_CHAT_HISTORY_MESSAGES,
+            max_total_chars=5200,
+            max_item_chars=1000,
+        )
+    )
 
     messages.append(
         {

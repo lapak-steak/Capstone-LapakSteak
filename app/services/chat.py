@@ -1149,10 +1149,11 @@ def stream_chat_events(
         )
     )
 
+    history_turns = [h.model_dump() for h in req.history]
     plan, router_model = route_user_intent(
         req.message,
         settings,
-        history=[h.model_dump() for h in req.history],
+        history=history_turns,
         llm_caller=caller,
     )
     if plan.out_of_domain:
@@ -1215,10 +1216,11 @@ def stream_chat_events(
             if wants_sql
             else None
         )
+        rag_query = (plan.sub_question or "").strip() or req.message
         rag_future = (
             pool.submit(
                 retrieve_guidebook_chunks,
-                req.message,
+                rag_query,
                 settings,
                 limit=4,
                 embedder=embedder,
@@ -1331,7 +1333,7 @@ def stream_chat_events(
     messages = build_synthesizer_messages(
         user_message=req.message,
         today_wita=current_wita.isoformat(),
-        history=[h.model_dump() for h in req.history],
+        history=history_turns,
         sql_sections=sql_sections,
         ml_ctx=ml_ctx,
         rag_chunks=rag_chunks,
