@@ -18,8 +18,17 @@ const {
   buildChatFallbackAnswer,
 } = require('../src/services/ai/controller/aiController');
 const { formatDateId } = require('../src/utils/statisticalFallback');
-const { ingestGuidebook } = require('../src/scripts/ingestGuidebook');
+const {
+  ingestGuidebook,
+  embedDocumentViaGemini,
+  redactSecrets,
+  sanitizeErrorMessage,
+  formatCliError,
+} = require('../src/scripts/ingestGuidebook');
 const { GUIDEBOOK_CHUNKS } = require('../src/database/seeds/guidebookData');
+const env = require('../src/config/env');
+const pino = require('pino');
+const { Writable } = require('node:stream');
 
 const OWNER_ID = '11111111-1111-4111-8111-111111111111';
 const STAFF_ID = '22222222-2222-4222-8222-222222222222';
@@ -1345,5 +1354,199 @@ describe('Unified XAI Chatbot Express API & Guidebook Ingestion', () => {
     assert.equal(capturedBody.history.some((m) => m.content === 'Pertanyaan terbaru'), false);
     // All messages (including blocked pair) remain persisted for UI display.
     assert.equal(repo.messages.length, 16);
+  });
+
+  it('CHAT-14: embedDocumentViaGemini sends x-goog-api-key header without URL ?key= and uses extensions.vector cast', async () => {
+    const dummyKey = 'AIzaSyDUMMY_UNIT_KEY_1234567890';
+    let capturedUrl = '';
+    let capturedInit = null;
+
+    const vector = await embedDocumentViaGemini({
+      title: 'Panduan Stok',
+      content: 'Cara mencatat stok masuk FIFO.',
+      apiKey: `  ${dummyKey}  `,
+      modelId: 'gemini-embedding-001',
+      fetchImpl: async (url, init) => {
+        capturedUrl = String(url);
+        capturedInit = init;
+        return new Response(
+          JSON.stringify({ embedding: { values: new Array(768).fill(0.125) } }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      },
+    });
+
+    assert.equal(vector.length, 768);
+    assert.equal(capturedUrl.includes('?key='), false);
+    assert.equal(capturedUrl.includes(dummyKey), false);
+    assert.equal(
+      capturedUrl,
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent',
+    );
+    assert.equal(capturedInit.headers['x-goog-api-key'], dummyKey);
+
+    let capturedInsertSql = '';
+    const fakePool = {
+      async query(sql) {
+        if (sql.startsWith('SELECT source_key')) {
+          return { rows: [] };
+        }
+        capturedInsertSql = sql;
+        return { rowCount: 1 };
+      },
+    };
+    const stats = await ingestGuidebook({
+      pool: fakePool,
+      chunks: [GUIDEBOOK_CHUNKS[0]],
+      embedFn: async () => new Array(768).fill(0.25),
+    });
+    assert.equal(stats.insertedOrUpdated, 1);
+    assert.ok(capturedInsertSql.includes('$6::extensions.vector'));
+    assert.equal(capturedInsertSql.includes('$6::vector,'), false);
+  });
+
+  it('CHAT-14: redacts secrets BEFORE truncation across HTTP JSON, raw non-JSON, network, timeout, and CLI errors', async () => {
+    const dummyKey = 'AIzaSyDUMMY_BOUNDARY_KEY_9876543210+special';
+    const encodedKey = encodeURIComponent(dummyKey);
+    const keyPrefix = 'AIzaSyDUMMY';
+
+    // 1. Secret straddling the 200-char truncation boundary in JSON error body
+    const boundaryPadding = 'x'.repeat(192);
+    await assert.rejects(
+      () =>
+        embedDocumentViaGemini({
+          title: 'Uji',
+          content: 'Boundary',
+          apiKey: dummyKey,
+          fetchImpl: async () =>
+            new Response(
+              JSON.stringify({
+                error: {
+                  status: 'PERMISSION_DENIED',
+                  message: `${boundaryPadding} key=${dummyKey} url=?key=${encodedKey}`,
+                },
+              }),
+              { status: 403, headers: { 'Content-Type': 'application/json' } },
+            ),
+        }),
+      (err) => {
+        assert.match(err.message, /HTTP 403/);
+        assert.match(err.message, /PERMISSION_DENIED/);
+        assert.equal(err.message.includes(dummyKey), false);
+        assert.equal(err.message.includes(encodedKey), false);
+        assert.equal(err.message.includes(keyPrefix), false);
+        return true;
+      },
+    );
+
+    // 2. Non-JSON raw upstream HTML/text dump must NOT be echoed in thrown error
+    await assert.rejects(
+      () =>
+        embedDocumentViaGemini({
+          title: 'Uji',
+          content: 'Raw HTML',
+          apiKey: dummyKey,
+          fetchImpl: async () =>
+            new Response(
+              `<html><body>Upstream proxy leak: x-goog-api-key: ${dummyKey} RAW_SECRET_DUMP</body></html>`,
+              { status: 502, headers: { 'Content-Type': 'text/html' } },
+            ),
+        }),
+      (err) => {
+        assert.equal(err.message, 'Gemini embedContent gagal (HTTP 502)');
+        assert.equal(err.message.includes('RAW_SECRET_DUMP'), false);
+        assert.equal(err.message.includes(keyPrefix), false);
+        return true;
+      },
+    );
+
+    // 3. Network error with secret in message & cause.message
+    await assert.rejects(
+      () =>
+        embedDocumentViaGemini({
+          title: 'Uji',
+          content: 'Network',
+          apiKey: dummyKey,
+          fetchImpl: async () => {
+            const cause = new Error(`connect failed with x-goog-api-key=${dummyKey}`);
+            const err = new Error(`fetch failed for ?key=${encodedKey}`);
+            err.cause = cause;
+            throw err;
+          },
+        }),
+      (err) => {
+        assert.match(err.message, /Koneksi Gemini embedContent gagal/);
+        assert.equal(err.message.includes(dummyKey), false);
+        assert.equal(err.message.includes(encodedKey), false);
+        assert.equal(err.message.includes(keyPrefix), false);
+        assert.equal(err.cause, undefined);
+        return true;
+      },
+    );
+
+    // 4. Timeout / AbortError yields clean message without raw error details
+    await assert.rejects(
+      () =>
+        embedDocumentViaGemini({
+          title: 'Uji',
+          content: 'Timeout',
+          apiKey: dummyKey,
+          fetchImpl: async () => {
+            const timeoutErr = new Error(`timed out with key=${dummyKey}`);
+            timeoutErr.name = 'TimeoutError';
+            throw timeoutErr;
+          },
+        }),
+      (err) => {
+        assert.equal(err.message, 'Koneksi Gemini embedContent timeout (melebihi 10 detik)');
+        assert.equal(err.message.includes(keyPrefix), false);
+        return true;
+      },
+    );
+
+    // 5. sanitizeErrorMessage & formatCliError redact before slicing
+    const longBoundary = `${'a'.repeat(195)}${dummyKey}${'b'.repeat(50)}`;
+    const sanitized = sanitizeErrorMessage(longBoundary, dummyKey, 200);
+    assert.equal(sanitized.includes(keyPrefix), false);
+    assert.equal(sanitized.includes(dummyKey), false);
+
+    const cliErr = formatCliError(
+      new Error(`CLI failure Bearer secret_tok_999 x-goog-api-key: ${dummyKey}`),
+      dummyKey,
+    );
+    assert.equal(cliErr.message.includes(dummyKey), false);
+    assert.equal(cliErr.message.includes('secret_tok_999'), false);
+    assert.equal(cliErr.stack, undefined);
+    assert.equal(redactSecrets(`?key=${encodedKey} AIzaSyOTHERDUMMYKEY99999`, dummyKey).includes('AIza'), false);
+
+    // 6. Logger redacts x-goog-api-key and Express runtime does not require GEMINI_API_KEY / GROQ_API_KEY
+    const lines = [];
+    const sink = new Writable({
+      write(chunk, _enc, cb) {
+        lines.push(chunk.toString());
+        cb();
+      },
+    });
+    const testLogger = pino(
+      {
+        level: 'info',
+        redact: {
+          paths: ['req.headers["x-goog-api-key"]', 'headers["x-goog-api-key"]', '*.geminiApiKey', '*.groqApiKey'],
+          censor: '[REDACTED]',
+        },
+      },
+      sink,
+    );
+    testLogger.info({
+      req: { headers: { 'x-goog-api-key': dummyKey } },
+      headers: { 'x-goog-api-key': dummyKey },
+      nested: { geminiApiKey: dummyKey, groqApiKey: 'gsk_dummy_1234567890' },
+    });
+    const logged = lines.join('');
+    assert.equal(logged.includes(dummyKey), false);
+    assert.equal(logged.includes('gsk_dummy_1234567890'), false);
+    assert.ok(logged.includes('[REDACTED]'));
+    assert.equal('geminiApiKey' in env, false);
+    assert.equal('groqApiKey' in env, false);
   });
 });

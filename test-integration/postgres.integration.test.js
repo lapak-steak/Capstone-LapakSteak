@@ -13,6 +13,7 @@ const { DS_MENUS } = require('../src/database/seeds/dsMasterData');
 const { addCalendarDays, getWitaDateString } = require('../src/utils/expiry');
 const { invalidateAiSmartCache } = require('../src/services/stocks/repositories/stockRepository');
 const { createFastApiClient } = require('../src/services/ai/client/fastApiClient');
+const { ingestGuidebook } = require('../src/scripts/ingestGuidebook');
 
 function assertSafeIsolatedDatabase() {
   if (process.env.ALLOW_DESTRUCTIVE_TEST_DB !== 'true') {
@@ -1099,5 +1100,62 @@ describe('Real PostgreSQL Integration Suite (AUD-26)', () => {
 
     assert.equal(webpCount, 7);
     assert.equal(nullCount, 13);
+  });
+
+  it('ingests guidebook chunks using explicit extensions.vector cast even when search_path is public only (CHAT-14)', async () => {
+    const client = await pool.connect();
+    const testKey = `chat14_search_path_${crypto.randomUUID().slice(0, 8)}`;
+    const mockChunk = {
+      source_key: testKey,
+      feature_area: 'panduan',
+      title: 'Uji Search Path Public',
+      content: 'Verifikasi cast eksplisit extensions.vector tanpa ketergantungan search_path.',
+    };
+    const mockVector = new Array(768).fill(0.01);
+    let embedCalls = 0;
+
+    try {
+      await client.query('BEGIN');
+      await client.query('SET LOCAL search_path = public');
+
+      const { rows: [spRow] } = await client.query('SHOW search_path');
+      assert.equal(spRow.search_path, 'public');
+
+      const txPool = { query: (...args) => client.query(...args) };
+      const first = await ingestGuidebook({
+        pool: txPool,
+        chunks: [mockChunk],
+        embedFn: async () => {
+          embedCalls += 1;
+          return mockVector;
+        },
+      });
+      assert.equal(first.total, 1);
+      assert.equal(first.insertedOrUpdated, 1);
+      assert.equal(first.skippedUnchanged, 0);
+      assert.equal(embedCalls, 1);
+
+      const { rows: [saved] } = await client.query(
+        'SELECT source_key, extensions.vector_dims(embedding) AS dims FROM public.pgvector WHERE source_key = $1',
+        [testKey],
+      );
+      assert.equal(saved.source_key, testKey);
+      assert.equal(saved.dims, 768);
+
+      const second = await ingestGuidebook({
+        pool: txPool,
+        chunks: [mockChunk],
+        embedFn: async () => {
+          embedCalls += 1;
+          return mockVector;
+        },
+      });
+      assert.equal(second.insertedOrUpdated, 0);
+      assert.equal(second.skippedUnchanged, 1);
+      assert.equal(embedCalls, 1);
+    } finally {
+      await client.query('ROLLBACK').catch(() => {});
+      client.release();
+    }
   });
 });

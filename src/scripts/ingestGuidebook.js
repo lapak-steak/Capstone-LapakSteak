@@ -7,6 +7,62 @@ const { GUIDEBOOK_CHUNKS, computeContentHash } = require('../database/seeds/guid
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 const DEFAULT_EMBEDDING_MODEL = process.env.EMBEDDING_MODEL_ID || 'gemini-embedding-001';
+const MAX_ERROR_MESSAGE_LENGTH = 200;
+
+function redactSecrets(text, apiKey = '') {
+  let out = String(text ?? '');
+  const cleanKey = String(apiKey || '').trim();
+  if (cleanKey) {
+    out = out.split(cleanKey).join('[REDACTED]');
+    const encodedKey = encodeURIComponent(cleanKey);
+    if (encodedKey && encodedKey !== cleanKey) {
+      out = out.split(encodedKey).join('[REDACTED]');
+    }
+  }
+  out = out.replace(/([?&]key=)[^&\s"'<>]+/gi, '$1[REDACTED]');
+  out = out.replace(/(x-goog-api-key\s*[:=]\s*["']?)[^\s"',;}<>]+/gi, '$1[REDACTED]');
+  out = out.replace(/(bearer\s+)[^\s"',;}<>]+/gi, '$1[REDACTED]');
+  out = out.replace(/\bAIza[0-9A-Za-z_-]{10,}\b/g, '[REDACTED]');
+  out = out.replace(/\bgsk_[0-9A-Za-z_-]{10,}\b/g, '[REDACTED]');
+  return out;
+}
+
+function sanitizeErrorMessage(rawText, apiKey = '', maxLength = MAX_ERROR_MESSAGE_LENGTH) {
+  // Redaksi wajib dijalankan SEBELUM pemotongan panjang agar potongan secret tidak bocor
+  const redacted = redactSecrets(rawText, apiKey).replace(/\s+/g, ' ').trim();
+  if (redacted.length <= maxLength) {
+    return redacted;
+  }
+  return `${redacted.slice(0, maxLength)}...`;
+}
+
+function formatUpstreamHttpError(status, rawBody, apiKey = '') {
+  let safeSummary = '';
+  try {
+    const parsed = JSON.parse(String(rawBody || ''));
+    const apiStatus = parsed?.error?.status ? `${parsed.error.status}: ` : '';
+    const apiMessage = parsed?.error?.message || parsed?.message || '';
+    if (apiStatus || apiMessage) {
+      safeSummary = sanitizeErrorMessage(`${apiStatus}${apiMessage}`, apiKey, MAX_ERROR_MESSAGE_LENGTH);
+    }
+  } catch {
+    // Jangan mencetak respons non-JSON mentah dari upstream/proxy
+    safeSummary = '';
+  }
+
+  return safeSummary
+    ? `Gemini embedContent gagal (HTTP ${status}): ${safeSummary}`
+    : `Gemini embedContent gagal (HTTP ${status})`;
+}
+
+function formatCliError(err, apiKey = process.env.GEMINI_API_KEY || '') {
+  const rawMessage = err && err.message ? err.message : String(err);
+  return {
+    name: err?.name || 'Error',
+    code: err?.code || undefined,
+    message: sanitizeErrorMessage(rawMessage, apiKey, 300),
+  };
+}
 
 function formatVectorLiteral(values) {
   if (!Array.isArray(values) || values.length !== 768) {
@@ -29,32 +85,59 @@ async function embedDocumentViaGemini({
   modelId = DEFAULT_EMBEDDING_MODEL,
   fetchImpl = globalThis.fetch,
 }) {
-  if (!apiKey) {
+  const cleanKey = String(apiKey || '').trim();
+  if (!cleanKey) {
     throw new Error('GEMINI_API_KEY belum dikonfigurasi untuk proses embedding guidebook');
   }
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:embedContent?key=${encodeURIComponent(apiKey)}`;
-  const response = await fetchImpl(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: `models/${modelId}`,
-      content: {
-        parts: [{ text: `${title}\n\n${content}` }],
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:embedContent`;
+  let response;
+  let transportErrorMessage = '';
+  try {
+    response = await fetchImpl(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': cleanKey,
       },
-      taskType: 'RETRIEVAL_DOCUMENT',
-      title,
-      outputDimensionality: 768,
-    }),
-    signal: AbortSignal.timeout(10000),
-  });
+      body: JSON.stringify({
+        model: `models/${modelId}`,
+        content: {
+          parts: [{ text: `${title}\n\n${content}` }],
+        },
+        taskType: 'RETRIEVAL_DOCUMENT',
+        title,
+        outputDimensionality: 768,
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+  } catch (err) {
+    // Sengaja tidak meneruskan raw err sebagai cause agar URL/header/secret tidak ikut terbawa
+    if (err?.name === 'TimeoutError' || err?.name === 'AbortError') {
+      transportErrorMessage = 'Koneksi Gemini embedContent timeout (melebihi 10 detik)';
+    } else {
+      const causeMsg = err?.cause?.message ? ` (${err.cause.message})` : '';
+      const safeDetail = sanitizeErrorMessage(`${err?.message || String(err)}${causeMsg}`, cleanKey);
+      transportErrorMessage = `Koneksi Gemini embedContent gagal: ${safeDetail}`;
+    }
+  }
+
+  if (transportErrorMessage) {
+    throw new Error(transportErrorMessage);
+  }
 
   if (!response.ok) {
     const errText = await response.text().catch(() => '');
-    throw new Error(`Gemini embedContent gagal (${response.status}): ${errText.slice(0, 200)}`);
+    throw new Error(formatUpstreamHttpError(response.status, errText, cleanKey));
   }
 
-  const json = await response.json();
+  let json;
+  try {
+    json = await response.json();
+  } catch {
+    throw new Error('Respons Gemini embedContent bukan JSON yang valid');
+  }
+
   const values = json?.embedding?.values;
   if (!Array.isArray(values) || values.length !== 768) {
     throw new Error('Respons Gemini embedContent tidak memiliki array embedding 768 dimensi');
@@ -73,6 +156,7 @@ async function ingestGuidebook({
     throw new Error('DATABASE_URL belum dikonfigurasi');
   }
 
+  const cleanApiKey = String(apiKey || '').trim();
   const { rows: existingRows } = await pool.query(
     'SELECT source_key, content_hash FROM public.pgvector',
   );
@@ -92,7 +176,7 @@ async function ingestGuidebook({
       embedDocumentViaGemini({
         title: chunk.title,
         content: chunk.content,
-        apiKey,
+        apiKey: cleanApiKey,
         modelId,
       }));
 
@@ -116,7 +200,7 @@ async function ingestGuidebook({
          embedding,
          updated_at
        )
-       VALUES ($1, $2, $3, $4, $5, $6::vector, NOW())
+       VALUES ($1, $2, $3, $4, $5, $6::extensions.vector, NOW())
        ON CONFLICT (source_key) DO UPDATE SET
          feature_area = EXCLUDED.feature_area,
          title = EXCLUDED.title,
@@ -139,13 +223,20 @@ if (require.main === module) {
       return closeDatabase();
     })
     .catch(async (err) => {
-      logger.error({ err }, 'Guidebook RAG ingestion failed');
+      logger.error(
+        { error: formatCliError(err, process.env.GEMINI_API_KEY || '') },
+        'Guidebook RAG ingestion failed',
+      );
       await closeDatabase().catch(() => {});
       process.exit(1);
     });
 }
 
 module.exports = {
+  redactSecrets,
+  sanitizeErrorMessage,
+  formatUpstreamHttpError,
+  formatCliError,
   formatVectorLiteral,
   embedDocumentViaGemini,
   ingestGuidebook,
