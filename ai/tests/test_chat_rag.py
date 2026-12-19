@@ -156,8 +156,8 @@ def test_embed_query_uses_gemini_embedding_001_caches_and_handles_timeout():
         def json(self):
             return self._payload
 
-    def fake_post(url, json=None, timeout=None):
-        calls.append((url, json, timeout))
+    def fake_post(url, headers=None, json=None, timeout=None):
+        calls.append((url, headers, json, timeout))
         return FakeResp(200, {"embedding": {"values": [0.123] * 768}})
 
     vec1 = embed_query("  Cara baca   Monitoring FIFO  ", _settings(), http_post=fake_post)
@@ -167,14 +167,17 @@ def test_embed_query_uses_gemini_embedding_001_caches_and_handles_timeout():
     assert vec2 == vec1
     # Second normalized query must hit in-memory LRU cache without another HTTP request.
     assert len(calls) == 1
-    url, body, _timeout = calls[0]
+    url, headers, body, _timeout = calls[0]
     assert "gemini-embedding-001:embedContent" in url
+    assert "?key=" not in url
+    assert "test-gemini" not in url
+    assert headers == {"Content-Type": "application/json", "x-goog-api-key": "test-gemini"}
     assert body["taskType"] == "RETRIEVAL_QUERY"
     assert body["outputDimensionality"] == 768
 
     clear_embedding_cache()
 
-    def timeout_post(_url, json=None, timeout=None):
+    def timeout_post(_url, headers=None, json=None, timeout=None):
         raise TimeoutError("simulated timeout")
 
     assert embed_query("Pertanyaan baru timeout", _settings(), http_post=timeout_post) is None
