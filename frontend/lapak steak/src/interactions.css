@@ -1,0 +1,166 @@
+.route-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: inherit;
+  min-width: 0;
+}
+
+.nav-group a { transition: background-color 200ms ease, color 200ms ease; }
+
+.button,
+.icon-button,
+.profile-logout,
+.toast-close {
+  transition: filter 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 120ms ease;
+}
+
+.button:active:not(:disabled),
+.icon-button:active:not(:disabled),
+.profile-logout:active:not(:disabled) {
+  transform: scale(.98);
+}
+.toast-close:active { transform: scale(.96); }
+.toast-close:hover { background: #ffffff20; }
+
+.button[aria-busy="true"] {
+  cursor: progress;
+}
+
+.button-spinner {
+  flex: none;
+  animation: spinner-turn 800ms linear infinite;
+}
+
+.cashier-option span {
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.skeleton {
+  background: linear-gradient(100deg, #eee8e2 25%, #faf6f2 45%, #eee8e2 65%);
+  background-size: 220% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+.skeleton-preview { display: grid; gap: 10px; padding: 14px; border-radius: 12px; background: #faf7f4; }
+.skeleton-line { height: 12px; border-radius: 6px; }
+.skeleton-line.short { width: 62%; }
+
+.field :is(input, select, textarea),
+.login-input {
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.field :is(input, select, textarea):focus-visible {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--soft);
+}
+
+.field :is(input, select, textarea):user-invalid {
+  border-color: #ba1522;
+}
+
+.login-input:focus-within {
+  box-shadow: 0 0 0 2px var(--primary);
+}
+
+.interactive-dialog[open] {
+  animation: dialog-entrance 180ms cubic-bezier(.2,.65,.3,1) both;
+}
+.interactive-dialog.dialog-closing { animation: dialog-exit 180ms ease-in both; }
+.interactive-dialog.dialog-closing::backdrop { animation: backdrop-exit 180ms ease-in both; }
+
+.interactive-dialog[open]::backdrop,
+.scrim {
+  animation: opacity-entrance 170ms ease both;
+}
+
+.toast {
+  animation: toast-entrance 200ms cubic-bezier(.2,.65,.3,1) both;
+}
+
+.chart-entrance,
+.login-card [role="alert"] {
+  animation: opacity-entrance 240ms ease both;
+}
+
+.order-line {
+  animation: toast-entrance 180ms ease-out both;
+}
+
+.order-line-leaving {
+  animation: line-exit 160ms ease-in both;
+  pointer-events: none;
+}
+
+.order-quantity {
+  display: inline-block;
+  min-width: 2ch;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  animation: quantity-change 150ms ease-out both;
+}
+
+@media (hover: hover) {
+  .button:not(:disabled):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 12px #63301824;
+  }
+
+}
+
+@keyframes spinner-turn {
+  to { transform: rotate(1turn); }
+}
+
+@keyframes skeleton-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -120% 0; }
+}
+
+@keyframes opacity-entrance {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes dialog-entrance {
+  from { opacity: 0; transform: scale(.98); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes dialog-exit {
+  to { opacity: 0; transform: translateY(5px) scale(.98); }
+}
+@keyframes backdrop-exit {
+  to { opacity: 0; }
+}
+
+@keyframes toast-entrance {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes line-exit {
+  to { opacity: 0; transform: translateY(-4px); }
+}
+
+@keyframes quantity-change {
+  from { opacity: .65; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-group a, .button, .icon-button, .profile-logout,
+  .toast-close, .field :is(input, select, textarea), .login-input, .cashier-option span {
+    transition: none;
+  }
+
+  .button:active:not(:disabled), .button:hover:not(:disabled), .icon-button:active:not(:disabled), .profile-logout:active:not(:disabled), .toast-close:active {
+    transform: none;
+  }
+
+  .interactive-dialog[open], .interactive-dialog[open]::backdrop, .scrim, .toast,
+  .chart-entrance, .login-card [role="alert"],
+  .order-line, .order-quantity, .button-spinner, .skeleton {
+    animation: none;
+  }
+}
