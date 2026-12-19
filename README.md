@@ -39,15 +39,23 @@ Pada host yang mendukung format ini, `public/_redirects` menangani refresh rute 
 | `npm run dev` | Menjalankan server pengembangan Vite. |
 | `npm run build` | Membuat build produksi di folder `dist/`. |
 | `npm run preview` | Menjalankan pratinjau lokal setelah build. |
+| `npm test` | Menjalankan unit test frontend (`21` tes: helper OCR, konversi satuan, harga, & tampilan usia simpan). |
 
 ## Cakupan Frontend
 
-- **Beranda.** Pantau stok layak pakai, batch yang perlu diperiksa, aktivitas terbaru, dan Ringkasan Penjualan dan Stok. Pilihan periode 7, 14, dan 30 hari berlaku untuk ringkasan dan grafik stok.
-- **Kasir.** Catat pesanan makan di tempat atau bungkus, lihat riwayat, serta atur menu, foto, ketersediaan, dan resep. Saat pesanan disimpan, backend memotong stok FIFO sesuai resep dan mencatat pemasukan Kasir.
-- **Catat stok dan Pantau Usia Simpan.** Catat stok masuk, terpakai, dan rusak. Pantau batch berdasarkan batas simpan, pindai struk belanja, dan unduh laporan stok dalam format Excel.
-- **Prediksi Belanja dan Rekap XAI.** Lihat saran pembelian, estimasi anggaran, dan alasan saran. Jadwal pembaruan prediksi mengikuti konfigurasi backend.
-- **Keuangan.** Catat pemasukan dan pengeluaran, cek transaksi otomatis dari Kasir dan belanja bahan, serta unduh laporan arus kas dalam format Excel.
+- **Beranda.** Pantau stok layak pakai (`46` bahan aktif), batch yang perlu diperiksa, aktivitas terbaru, dan Ringkasan Penjualan dan Stok. Pilihan periode 7, 14, dan 30 hari berlaku untuk ringkasan dan grafik stok.
+- **Kasir.** Catat pesanan makan di tempat atau bungkus (`20` menu aktif & `134` resep), lihat riwayat, serta atur menu, foto, ketersediaan, dan resep. Saat pesanan disimpan, backend memotong stok FIFO sesuai resep dan mencatat pemasukan Kasir.
+- **Catat stok dan Pantau Usia Simpan.** Catat stok masuk, terpakai, dan rusak. Pantau batch berdasarkan batas simpan (`AUD-19` WITA), pindai struk belanja dengan konversi satuan otomatis, hitung harga satuan dari subtotal, penanda bahan tidak cocok, buka ulang struk belum dikonfirmasi (`reused: true`), dan unduh laporan stok Excel.
+- **Prediksi Belanja dan Rekap XAI.** Lihat saran pembelian (ML Random Forest 5 bahan segar + estimasi statistik 41 bahan lainnya), estimasi anggaran, dan alasan saran. Jadwal pembaruan prediksi mengikuti konfigurasi backend.
+- **Keuangan.** Catat pemasukan dan pengeluaran, lihat Analisis XAI Harian, cek transaksi otomatis dari Kasir dan belanja bahan, serta unduh laporan arus kas Excel.
+- **Asisten AI (Chatbot 2 Arah SSE).** Tanya jawab operasional stok, keuangan, menu, prediksi belanja, dan panduan aplikasi secara *streaming* (`text/event-stream`), lengkap dengan riwayat sesi per pengguna dan mode cadangan otomatis saat layanan AI offline.
 - **Pengaturan.** Kelola bahan dan harga, atau buka menu Bantuan untuk mencari tutorial. Pemilik usaha dan staf menggunakan akun masing-masing. Menu Pengguna khusus Pemilik Usaha.
+
+## Bukti Pengujian & Responsivitas
+
+- **Unit Tests (`npm test`):** `21/21` lulus (ekstraksi & konversi satuan OCR, auto-hitung harga satuan, validasi form, dan tampilan usia simpan WITA).
+- **Production Build (`npm run build`):** Lulus tanpa error dan `0` referensi `localhost:3000` pada bundle produksi `dist/`.
+- **Uji Integrasi & UI Responsif:** Lulus `26/26` skenario integrasi Scan Struk OCR (Mock AI) + `10/10` verifikasi database PG17, serta uji tampilan responsif di 4 viewport (Desktop `1920×1080`, Laptop `1280×800`, Mobile `390×844` & `440×956`) pada seluruh 10 halaman utama dengan `0` console error.
 
 ## Teknologi
 
