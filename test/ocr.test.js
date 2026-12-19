@@ -17,12 +17,14 @@ const { createAiRateLimiter } = require('../src/middlewares/rateLimiter');
 const { createFastApiClient } = require('../src/services/ai/client/fastApiClient');
 const {
   assertReceiptConfirmable,
+  resolveOcrBatchReceivedAt,
   OCR_FINANCE_CATEGORY,
   toCents,
   computeLineExpenseCents,
   assertValidOcrTotalCents,
   formatCents: formatOcrCents,
 } = require('../src/services/ai/repositories/aiRepository');
+const { computeExpiredAt, getBatchExpiryInfo } = require('../src/utils/expiry');
 const { signAccessToken } = require('../src/utils/jwt');
 const { toMilliUnits } = require('../src/utils/units');
 
@@ -934,5 +936,75 @@ describe('Phase I-B: OCR Photo Upload & Atomic Confirm Endpoints', () => {
     assert.ok(!serialized.includes(ownerUpload2.body.data.job_id), 'job_id milik owner tidak boleh bocor ke staff');
     assert.ok(!serialized.includes(ownerUpload2.body.data.receipt_id), 'receipt_id milik owner tidak boleh bocor ke staff');
     assert.equal(aiCallCount, 2);
+  });
+
+  it('FIN-07: aligns same-day WITA midnight OCR recorded_at with current timestamp across morning/noon/evening/night', () => {
+    const times = [
+      { label: 'pagi', now: new Date('2026-12-20T07:30:00+08:00') },
+      { label: 'siang', now: new Date('2026-12-20T13:15:00+08:00') },
+      { label: 'sore', now: new Date('2026-12-20T17:45:00+08:00') },
+      { label: 'malam', now: new Date('2026-12-20T22:50:00+08:00') },
+    ];
+
+    for (const { label, now } of times) {
+      const received = resolveOcrBatchReceivedAt('2026-12-20T00:00:00+08:00', now);
+      assert.equal(
+        received.toISOString(),
+        now.toISOString(),
+        `OCR ${label} harus memakai waktu penerimaan aktual seperti stok manual`,
+      );
+
+      for (const shelfLifeDays of [1, 2, 3, 7]) {
+        const ocrExpired = computeExpiredAt(received, shelfLifeDays);
+        const manualExpired = computeExpiredAt(now, shelfLifeDays);
+        assert.equal(
+          ocrExpired.toISOString(),
+          manualExpired.toISOString(),
+          `expired_at (${label}, ${shelfLifeDays} hari) wajib identik dengan stok manual`,
+        );
+      }
+    }
+
+    // Omitted recorded_at defaults to now
+    const nowDefault = new Date('2026-12-20T15:00:00+08:00');
+    assert.equal(resolveOcrBatchReceivedAt(null, nowDefault).toISOString(), nowDefault.toISOString());
+  });
+
+  it('FIN-07: handles WITA 23:59 -> 00:00 day rollover, preserves historical dates without illegal extension, and keeps explicit timestamps', () => {
+    // 1. 23:59:59 WITA on 19 Des with 19 Des date-only -> aligns to 23:59:59 WITA
+    const beforeMidnight = new Date('2026-12-19T23:59:59+08:00');
+    assert.equal(
+      resolveOcrBatchReceivedAt('2026-12-19T00:00:00+08:00', beforeMidnight).toISOString(),
+      beforeMidnight.toISOString(),
+    );
+
+    // 2. 00:00:01 WITA on 20 Des with 20 Des date-only -> aligns to 00:00:01 WITA
+    const afterMidnight = new Date('2026-12-20T00:00:01+08:00');
+    assert.equal(
+      resolveOcrBatchReceivedAt('2026-12-20T00:00:00+08:00', afterMidnight).toISOString(),
+      afterMidnight.toISOString(),
+    );
+
+    // 3. 00:00:01 WITA on 20 Des with 19 Des date-only (previous day) -> MUST NOT extend!
+    const prevDayAtRollover = resolveOcrBatchReceivedAt('2026-12-19T00:00:00+08:00', afterMidnight);
+    assert.equal(prevDayAtRollover.toISOString(), new Date('2026-12-19T00:00:00+08:00').toISOString());
+
+    // 4. Historical receipt 2 days ago (18 Des) with 1-day shelf life -> already EXPIRED on 20 Des (not extended)
+    const now20Des = new Date('2026-12-20T14:00:00+08:00');
+    const histReceived = resolveOcrBatchReceivedAt('2026-12-18T00:00:00+08:00', now20Des);
+    assert.equal(histReceived.toISOString(), new Date('2026-12-18T00:00:00+08:00').toISOString());
+    const histExpired = computeExpiredAt(histReceived, 1);
+    assert.equal(histExpired.toISOString(), new Date('2026-12-19T00:00:00+08:00').toISOString());
+    assert.equal(
+      getBatchExpiryInfo({ receivedAt: histReceived, expiredAt: histExpired, now: now20Des }).expiry_status,
+      'EXPIRED',
+    );
+
+    // 5. Explicit non-midnight timestamp on same day -> preserved verbatim
+    const explicitTs = '2026-12-20T09:15:00+08:00';
+    assert.equal(
+      resolveOcrBatchReceivedAt(explicitTs, now20Des).toISOString(),
+      new Date(explicitTs).toISOString(),
+    );
   });
 });

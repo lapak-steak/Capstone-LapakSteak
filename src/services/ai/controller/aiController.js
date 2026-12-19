@@ -1267,6 +1267,7 @@ function createAiController({
       items: req.body.items,
       userId: req.user.id,
       userRole: req.user.role,
+      now: nowFn(),
     });
 
     return sendSuccess(res, {
