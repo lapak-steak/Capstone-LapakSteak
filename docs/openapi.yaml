@@ -1969,7 +1969,8 @@ paths:
       summary: Kirim pertanyaan ke Chatbot Asisten AI dengan respons streaming SSE (`owner` & `staff`)
       description: |
         Endpoint proxy percakapan 2 arah menuju FastAPI `/internal/v1/chat/stream` dengan **Server-Sent Events (`text/event-stream`)**.
-        - Memerlukan JWT Bearer (`owner` atau `staff`) dan dilindungi `aiRateLimiter` (`429`). Tidak memerlukan header `Idempotency-Key`.
+        - Memerlukan JWT Bearer (`owner` atau `staff`) dan dilindungi rate limiter khusus chatbot terpisah dari Prediksi/XAI/OCR (**6 pesan/menit per pengguna**) serta batas konkurensi (**maksimal 1 stream aktif per pengguna, 5 global**) dengan respons `429 TOO_MANY_REQUESTS` + header `Retry-After`. Tidak memerlukan header `Idempotency-Key`.
+        - Endpoint baca/hapus riwayat (`GET /api/v1/ai/chat/sessions`, `GET .../messages`, `DELETE .../sessions/{session_id}`) tidak dikenakan kuota pengiriman chat.
         - Jika `session_id` tidak dikirim atau `null`, server otomatis membuat sesi baru dan mengirim `event: session` di awal stream.
         - Jika `session_id` dikirim tetapi milik akun lain, server menolak dengan `403 FORBIDDEN`; jika tidak ada, `404 CHAT_SESSION_NOT_FOUND`.
         - Urutan event SSE yang dikirim Express: `session` -> `status` (opsional dari FastAPI) -> `token` (0..N chunk) -> `verification` -> `done`.
