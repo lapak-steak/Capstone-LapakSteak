@@ -1285,7 +1285,10 @@ function createAiController({
         });
 
     const recentHistory = requestedSessionId
-      ? await repository.getRecentChatHistory({ sessionId: session.id, limit: 6 })
+      ? await repository.getRecentChatHistory({
+          sessionId: session.id,
+          limit: aiRepository.CHAT_HISTORY_LIMIT,
+        })
       : [];
 
     await repository.appendChatMessage({
