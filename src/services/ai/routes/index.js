@@ -1,7 +1,7 @@
 ﻿const express = require('express');
 const { authenticate, authorize } = require('../../../middlewares/auth');
 const { requireIdempotencyKey } = require('../../../middlewares/idempotency');
-const { createAiRateLimiter } = require('../../../middlewares/rateLimiter');
+const { createAiRateLimiter, createChatRateLimiter } = require('../../../middlewares/rateLimiter');
 const { uploadReceiptMiddleware } = require('../../../middlewares/uploadReceipt');
 const { validate } = require('../../../middlewares/validate');
 const {
@@ -35,6 +35,9 @@ function createAiRouter({
   authenticateMiddleware = authenticate,
   idempotencyMiddleware = requireIdempotencyKey,
   aiRateLimiter = createAiRateLimiter(),
+  chatRateLimiter = createChatRateLimiter(),
+  chatMaxConcurrentPerUser,
+  chatMaxConcurrentGlobal,
   uploadMiddleware = uploadReceiptMiddleware,
   scheduleDays,
   cooldownMinutes,
@@ -47,6 +50,8 @@ function createAiRouter({
     aiClient,
     scheduleDays,
     cooldownMinutes,
+    maxConcurrentChatPerUser: chatMaxConcurrentPerUser,
+    maxConcurrentChatGlobal: chatMaxConcurrentGlobal,
     nowFn,
     scheduleOcrTask,
   });
@@ -151,7 +156,7 @@ function createAiRouter({
     '/ai/chat',
     authenticateMiddleware,
     authorize('owner', 'staff'),
-    aiRateLimiter,
+    chatRateLimiter,
     validate(chatBodySchema, 'body'),
     controller.chat,
   );

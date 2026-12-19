@@ -361,12 +361,56 @@ function createAiController({
   scheduleDays = env.aiPredictScheduleDays || 1,
   cooldownMinutes = env.aiPredictCooldownMinutes,
   xaiCooldownSeconds = 60,
+  maxConcurrentChatPerUser = 1,
+  maxConcurrentChatGlobal = 5,
   nowFn = () => new Date(),
   scheduleOcrTask = (fn) => setImmediate(fn),
 } = {}) {
   const inFlightPredictions = new Map();
   const inFlightFinance = new Map();
   const lastForceRefreshAt = new Map();
+  const activeChatStreamsByUser = new Map();
+  let activeChatStreamsGlobal = 0;
+
+  function acquireChatStreamSlot(userId) {
+    const safeUserKey = String(userId || 'anon');
+    const currentUserCount = activeChatStreamsByUser.get(safeUserKey) || 0;
+    if (currentUserCount >= maxConcurrentChatPerUser) {
+      return {
+        ok: false,
+        retryAfterSeconds: 5,
+        message:
+          'Pertanyaan Anda sebelumnya masih diproses oleh Asisten AI. Silakan tunggu hingga selesai sebelum mengirim pesan baru.',
+      };
+    }
+    if (activeChatStreamsGlobal >= maxConcurrentChatGlobal) {
+      return {
+        ok: false,
+        retryAfterSeconds: 5,
+        message:
+          'Asisten AI sedang sibuk melayani beberapa permintaan sekaligus. Silakan coba kembali beberapa detik lagi.',
+      };
+    }
+
+    activeChatStreamsByUser.set(safeUserKey, currentUserCount + 1);
+    activeChatStreamsGlobal += 1;
+
+    let released = false;
+    return {
+      ok: true,
+      release() {
+        if (released) return;
+        released = true;
+        activeChatStreamsGlobal = Math.max(0, activeChatStreamsGlobal - 1);
+        const remaining = (activeChatStreamsByUser.get(safeUserKey) || 1) - 1;
+        if (remaining <= 0) {
+          activeChatStreamsByUser.delete(safeUserKey);
+        } else {
+          activeChatStreamsByUser.set(safeUserKey, remaining);
+        }
+      },
+    };
+  }
 
   function assertXaiForceRefreshAllowed(req, res, scopeKey, label) {
     if (!(xaiCooldownSeconds > 0)) {
@@ -1404,6 +1448,13 @@ function createAiController({
     };
     res.on('close', handleResponseClose);
 
+    const slot = acquireChatStreamSlot(req.user?.id);
+    if (!slot.ok) {
+      res.off('close', handleResponseClose);
+      res.setHeader('Retry-After', String(slot.retryAfterSeconds));
+      throw new TooManyRequestsError(slot.message);
+    }
+
     try {
       if (isClientDisconnected()) {
         return;
@@ -1627,6 +1678,7 @@ function createAiController({
       }
     } finally {
       res.off('close', handleResponseClose);
+      slot.release();
     }
   }
 

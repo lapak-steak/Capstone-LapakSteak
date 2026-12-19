@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const request = require('supertest');
 const { createApp } = require('../src/app');
 const { createAuthenticate } = require('../src/middlewares/auth');
-const { createAiRateLimiter } = require('../src/middlewares/rateLimiter');
+const { createAiRateLimiter, createChatRateLimiter } = require('../src/middlewares/rateLimiter');
 const { signAccessToken } = require('../src/utils/jwt');
 const { createFastApiClient } = require('../src/services/ai/client/fastApiClient');
 const { AuthorizationError, NotFoundError } = require('../src/exceptions');
@@ -167,7 +167,14 @@ function createFakeChatRepo({ validCachePrediction = true } = {}) {
   };
 }
 
-function buildTestApp({ repository, aiClient }) {
+function buildTestApp({
+  repository,
+  aiClient,
+  aiRateLimiter = createAiRateLimiter({ windowMs: 60_000, limit: 100 }),
+  chatRateLimiter = createChatRateLimiter(),
+  chatMaxConcurrentPerUser,
+  chatMaxConcurrentGlobal,
+}) {
   const nowFn = () => new Date('2026-12-16T02:00:00Z'); // 10:00 WITA
   return createApp({
     enableApiDocs: false,
@@ -176,14 +183,17 @@ function buildTestApp({ repository, aiClient }) {
     authenticateMiddleware: createAuthenticate({
       findUserById: async (id) => ({
         id,
-        username: id === OWNER_ID ? 'owner' : 'staff',
+        username: id === OWNER_ID ? 'owner' : `staff-${id.slice(-4)}`,
         full_name: id === OWNER_ID ? 'Pemilik' : 'Staf',
         role: id === OWNER_ID ? 'owner' : 'staff',
         is_active: true,
         password_changed_at: null,
       }),
     }),
-    aiRateLimiter: createAiRateLimiter({ windowMs: 60_000, limit: 100 }),
+    aiRateLimiter,
+    chatRateLimiter,
+    chatMaxConcurrentPerUser,
+    chatMaxConcurrentGlobal,
     aiNowFn: nowFn,
   });
 }
@@ -927,6 +937,285 @@ describe('Unified XAI Chatbot Express API & Guidebook Ingestion', () => {
       assert.equal(repo.messages.length, 1);
       assert.equal(repo.messages[0].role, 'user');
     } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+
+  it('CHAT-13: enforces 6 chat messages/min per user (7th returns 429 + Retry-After) without blocking predict, XAI, OCR, history, or other users', async () => {
+    const repo = createFakeChatRepo();
+    repo.findLatestSucceeded = async ({ requestType }) =>
+      requestType === 'prediction'
+        ? repo.findValidCache({ requestType: 'prediction' })
+        : null;
+    repo.saveHistoryRecord = async ({ requestType, inputPayload, responseData, source, guardrailTriggered }) => ({
+      id: crypto.randomUUID(),
+      request_type: requestType,
+      input_payload: inputPayload,
+      response_data: responseData,
+      source: source || 'statistical_fallback',
+      guardrail_triggered: Boolean(guardrailTriggered),
+      is_valid: true,
+      created_at: new Date().toISOString(),
+      completed_at: new Date().toISOString(),
+    });
+
+    const aiClient = createFastApiClient({
+      baseUrl: 'http://127.0.0.1:8000',
+      apiKey: 'k',
+      fetchImpl: async () => new Response('down', { status: 503 }),
+    });
+    const app = buildTestApp({
+      repository: repo,
+      aiClient,
+      aiRateLimiter: createAiRateLimiter({ windowMs: 60_000, limit: 5 }),
+    });
+
+    const ownerAuth = makeAuthHeader(OWNER_ID, 'owner');
+    const staffAuth = makeAuthHeader(STAFF_ID, 'staff');
+
+    for (let i = 1; i <= 6; i += 1) {
+      const okRes = await request(app)
+        .post('/api/v1/ai/chat')
+        .set('Authorization', ownerAuth)
+        .send({ message: `Halo #${i}` });
+      assert.equal(okRes.status, 200, `Pesan ke-${i} seharusnya lulus`);
+    }
+
+    // Pesan ke-7 dalam 1 menit wajib 429 + Retry-After + pesan Indonesia ramah
+    const seventhRes = await request(app)
+      .post('/api/v1/ai/chat')
+      .set('Authorization', ownerAuth)
+      .send({ message: 'Halo #7' });
+    assert.equal(seventhRes.status, 429);
+    assert.equal(seventhRes.body.status, 'fail');
+    assert.equal(seventhRes.body.code, 'TOO_MANY_REQUESTS');
+    assert.ok(Number(seventhRes.headers['retry-after']) >= 1);
+    assert.ok(seventhRes.body.message.includes('Terlalu banyak pesan ke Asisten AI'));
+
+    // Kuota chat habis TIDAK memblokir buka/hapus riwayat chat
+    const sessionsRes = await request(app)
+      .get('/api/v1/ai/chat/sessions')
+      .set('Authorization', ownerAuth);
+    assert.equal(sessionsRes.status, 200);
+    assert.ok(sessionsRes.body.data.length >= 1);
+    const sid = sessionsRes.body.data[0].id;
+
+    const msgsRes = await request(app)
+      .get(`/api/v1/ai/chat/sessions/${sid}/messages`)
+      .set('Authorization', ownerAuth);
+    assert.equal(msgsRes.status, 200);
+
+    const delRes = await request(app)
+      .delete(`/api/v1/ai/chat/sessions/${sid}`)
+      .set('Authorization', ownerAuth);
+    assert.equal(delRes.status, 200);
+
+    // Kuota chat habis TIDAK menghabiskan aiRateLimiter untuk Prediksi Belanja, XAI, maupun OCR
+    const predictRes = await request(app)
+      .get('/api/v1/ai/predict/latest')
+      .set('Authorization', ownerAuth);
+    assert.equal(predictRes.status, 200);
+
+    const xaiRes = await request(app)
+      .post('/api/v1/ai/xai-recap')
+      .set('Authorization', ownerAuth)
+      .send({});
+    assert.equal(xaiRes.status, 200);
+
+    const ocrRes = await request(app)
+      .post('/api/v1/ai/ocr')
+      .set('Authorization', ownerAuth)
+      .set('Idempotency-Key', crypto.randomUUID());
+    assert.notEqual(ocrRes.status, 429);
+
+    // Akun lain (staff) tetap punya kuota chat independen
+    const staffChatRes = await request(app)
+      .post('/api/v1/ai/chat')
+      .set('Authorization', staffAuth)
+      .send({ message: 'Halo dari staf' });
+    assert.equal(staffChatRes.status, 200);
+  });
+
+  it('CHAT-13: limits 1 active stream per user, 5 active streams globally, allows parallel different users, and releases slots on completion, error, timeout, and disconnect', async () => {
+    const repo = createFakeChatRepo();
+    const pendingReleases = [];
+
+    const makeFastSseResponse = () =>
+      new Response(
+        new ReadableStream({
+          start(c) {
+            c.enqueue(
+              new TextEncoder().encode(
+                'event: token\ndata: {"delta":"Siap."}\n\n' +
+                  'event: verification\ndata: {"verified":true,"guardrail_triggered":false,"guardrail_reason":null,"data_status":"sufficient","sources_used":[],"citations":[],"sql_audit":null,"corrected_answer":null}\n\n' +
+                  'event: done\ndata: {"latency_ms":10,"source":"ai_model"}\n\n',
+              ),
+            );
+            c.close();
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
+      );
+
+    let mode = 'hold';
+    const aiClient = createFastApiClient({
+      baseUrl: 'http://127.0.0.1:8000',
+      apiKey: 'k',
+      fetchImpl: async (_url, init) => {
+        if (mode === 'timeout') {
+          const err = new Error('timeout');
+          err.name = 'TimeoutError';
+          throw err;
+        }
+        if (mode === 'fast') {
+          return makeFastSseResponse();
+        }
+        return new Promise((resolve, reject) => {
+          const onAbort = () => {
+            const err = new Error('aborted');
+            err.name = 'AbortError';
+            reject(err);
+          };
+          init.signal.addEventListener('abort', onAbort, { once: true });
+          pendingReleases.push(() => {
+            init.signal.removeEventListener('abort', onAbort);
+            resolve(makeFastSseResponse());
+          });
+        });
+      },
+    });
+
+    const app = buildTestApp({
+      repository: repo,
+      aiClient,
+      chatRateLimiter: createChatRateLimiter({ windowMs: 60_000, limit: 50 }),
+    });
+    const server = app.listen(0, '127.0.0.1');
+    await new Promise((resolve) => server.once('listening', resolve));
+    const { port } = server.address();
+    const chatUrl = `http://127.0.0.1:${port}/api/v1/ai/chat`;
+
+    const sendChat = (userId, message, signal) =>
+      fetch(chatUrl, {
+        method: 'POST',
+        headers: {
+          Authorization: makeAuthHeader(userId, userId === OWNER_ID ? 'owner' : 'staff'),
+          'Content-Type': 'application/json',
+          Accept: 'text/event-stream',
+        },
+        body: JSON.stringify({ message }),
+        signal,
+      });
+
+    const waitUntilPending = async (targetCount) => {
+      for (let i = 0; i < 50; i += 1) {
+        if (pendingReleases.length >= targetCount) return;
+        await new Promise((r) => setTimeout(r, 10));
+      }
+      throw new Error(`Expected ${targetCount} pending streams, got ${pendingReleases.length}`);
+    };
+
+    try {
+      // 1. User sama mengirim 2 chat paralel -> request ke-2 wajib 429 + Retry-After
+      const req1Promise = sendChat(OWNER_ID, 'Pertanyaan 1');
+      await waitUntilPending(1);
+
+      const dupSameUser = await sendChat(OWNER_ID, 'Pertanyaan paralel');
+      assert.equal(dupSameUser.status, 429);
+      assert.equal(dupSameUser.headers.get('retry-after'), '5');
+      const dupBody = await dupSameUser.json();
+      assert.equal(dupBody.code, 'TOO_MANY_REQUESTS');
+      assert.ok(dupBody.message.includes('masih diproses'));
+
+      // 2. Akun berbeda dapat berjalan paralel hingga batas global = 5
+      const userIds = [
+        STAFF_ID,
+        '33333333-3333-4333-8333-333333333333',
+        '44444444-4444-4444-8444-444444444444',
+        '55555555-5555-4555-8555-555555555555',
+      ];
+      const otherPromises = userIds.map((uid, idx) => sendChat(uid, `Paralel ${idx + 2}`));
+      await waitUntilPending(5);
+
+      // 3. Akun ke-6 melewati batas global 5 -> 429 + Retry-After: 5
+      const sixthUserId = '66666666-6666-4666-8666-666666666666';
+      const globalBlocked = await sendChat(sixthUserId, 'Melebihi batas global');
+      assert.equal(globalBlocked.status, 429);
+      assert.equal(globalBlocked.headers.get('retry-after'), '5');
+      const globalBody = await globalBlocked.json();
+      assert.equal(globalBody.code, 'TOO_MANY_REQUESTS');
+      assert.ok(globalBody.message.includes('sedang sibuk'));
+
+      // 4. Selesaikan 1 stream -> slot global pulih & akun ke-6 lulus 200
+      const releaseFirst = pendingReleases.shift();
+      releaseFirst();
+      const req1Res = await req1Promise;
+      assert.equal(req1Res.status, 200);
+      await req1Res.text();
+
+      mode = 'fast';
+      const sixthRecovered = await sendChat(sixthUserId, 'Setelah slot pulih');
+      assert.equal(sixthRecovered.status, 200);
+      await sixthRecovered.text();
+
+      // Selesaikan 4 stream paralel tersisa
+      while (pendingReleases.length > 0) {
+        pendingReleases.shift()();
+      }
+      const otherResponses = await Promise.all(otherPromises);
+      for (const r of otherResponses) {
+        assert.equal(r.status, 200);
+        await r.text();
+      }
+
+      // 5. Pelepasan slot setelah DB/session error (404)
+      const notFoundRes = await fetch(chatUrl, {
+        method: 'POST',
+        headers: {
+          Authorization: makeAuthHeader(OWNER_ID, 'owner'),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          session_id: '77777777-7777-4777-8777-777777777777',
+          message: 'Sesi tidak ada',
+        }),
+      });
+      assert.equal(notFoundRes.status, 404);
+
+      const afterErrorRes = await sendChat(OWNER_ID, 'Lanjut setelah 404');
+      assert.equal(afterErrorRes.status, 200);
+      await afterErrorRes.text();
+
+      // 6. Pelepasan slot setelah timeout upstream (AI_TIMEOUT)
+      mode = 'timeout';
+      const timeoutRes = await sendChat(OWNER_ID, 'Uji timeout');
+      assert.equal(timeoutRes.status, 200);
+      const timeoutText = await timeoutRes.text();
+      assert.ok(timeoutText.includes('timeout'));
+
+      mode = 'fast';
+      const afterTimeoutRes = await sendChat(OWNER_ID, 'Lanjut setelah timeout');
+      assert.equal(afterTimeoutRes.status, 200);
+      await afterTimeoutRes.text();
+
+      // 7. Pelepasan slot setelah client disconnect (CHAT-03 + CHAT-13)
+      mode = 'hold';
+      const ac = new AbortController();
+      const abortedPromise = sendChat(OWNER_ID, 'Akan dibatalkan', ac.signal).catch((err) => err);
+      await waitUntilPending(1);
+      pendingReleases.shift();
+      ac.abort();
+      await abortedPromise;
+      await new Promise((r) => setTimeout(r, 60));
+
+      mode = 'fast';
+      const afterAbortRes = await sendChat(OWNER_ID, 'Lanjut segera setelah refresh/abort');
+      assert.equal(afterAbortRes.status, 200);
+      await afterAbortRes.text();
+    } finally {
+      while (pendingReleases.length > 0) {
+        pendingReleases.shift()();
+      }
       await new Promise((resolve) => server.close(resolve));
     }
   });

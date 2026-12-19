@@ -42,5 +42,7 @@ describe('API documentation endpoints (Scalar & OpenAPI)', () => {
     assert.ok(res.text.includes('ChatSession:'));
     assert.ok(res.text.includes('ChatMessage:'));
     assert.ok(res.text.includes('ChatRequest:'));
+    assert.ok(res.text.includes('6 pesan/menit'));
+    assert.ok(res.text.includes('5 global'));
   });
 });
