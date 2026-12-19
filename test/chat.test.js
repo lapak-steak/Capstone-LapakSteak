@@ -13,6 +13,11 @@ const { signAccessToken } = require('../src/utils/jwt');
 const { createFastApiClient } = require('../src/services/ai/client/fastApiClient');
 const { AuthorizationError, NotFoundError } = require('../src/exceptions');
 const aiRepository = require('../src/services/ai/repositories/aiRepository');
+const {
+  isShoppingPredictionQuestion,
+  buildChatFallbackAnswer,
+} = require('../src/services/ai/controller/aiController');
+const { formatDateId } = require('../src/utils/statisticalFallback');
 const { ingestGuidebook } = require('../src/scripts/ingestGuidebook');
 const { GUIDEBOOK_CHUNKS } = require('../src/database/seeds/guidebookData');
 
@@ -470,5 +475,266 @@ describe('Unified XAI Chatbot Express API & Guidebook Ingestion', () => {
     assert.equal(blockedRes.status, 200);
     assert.equal(repo.messages[3].guardrail_triggered, true);
     assert.equal(repo.messages[3].metadata.guardrail_reason, 'write_not_allowed');
+  });
+
+  it('CHAT-07: listChatMessages queries latest 100 messages deterministically in chronological order and enforces ownership', async () => {
+    const sessionId = '33333333-3333-4333-8333-333333333333';
+    const capturedQueries = [];
+
+    const makePool = (allRows) => ({
+      async query(sql, params) {
+        capturedQueries.push({ sql, params });
+        if (sql.includes('FROM ai_chat_sessions')) {
+          if (params[0] !== sessionId) return { rows: [] };
+          return {
+            rows: [
+              {
+                id: sessionId,
+                user_id: OWNER_ID,
+                title: 'Sesi Panjang',
+                created_at: '2026-12-19T00:00:00.000Z',
+                updated_at: '2026-12-19T01:00:00.000Z',
+              },
+            ],
+          };
+        }
+        assert.match(sql, /ORDER BY created_at DESC,\s*id DESC\s*LIMIT \$2/i);
+        assert.match(sql, /ORDER BY created_at ASC,\s*id ASC\s*$/i);
+        const [sid, lim] = params;
+        const matched = allRows.filter((r) => r.session_id === sid);
+        const latestDesc = [...matched]
+          .sort((a, b) => {
+            const tDiff = new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+            return tDiff !== 0 ? tDiff : b.id.localeCompare(a.id);
+          })
+          .slice(0, lim);
+        const chronological = [...latestDesc].sort((a, b) => {
+          const tDiff = new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+          return tDiff !== 0 ? tDiff : a.id.localeCompare(b.id);
+        });
+        return { rows: chronological };
+      },
+    });
+
+    for (const total of [0, 1, 99, 100, 101, 150]) {
+      const baseMs = Date.parse('2026-12-19T00:00:00.000Z');
+      const rows = Array.from({ length: total }, (_, i) => ({
+        id: `00000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
+        session_id: sessionId,
+        role: i % 2 === 0 ? 'user' : 'assistant',
+        content: `Pesan #${i + 1}`,
+        citations: [],
+        sources_used: [],
+        guardrail_triggered: false,
+        metadata: {},
+        created_at: new Date(baseMs + i * 1000).toISOString(),
+      }));
+
+      const result = await aiRepository.listChatMessages({
+        sessionId,
+        userId: OWNER_ID,
+        pool: makePool(rows),
+      });
+
+      const expectedCount = Math.min(total, 100);
+      assert.equal(result.length, expectedCount);
+      if (expectedCount > 0) {
+        const firstExpectedIndex = total - expectedCount + 1;
+        assert.equal(result[0].content, `Pesan #${firstExpectedIndex}`);
+        assert.equal(result[result.length - 1].content, `Pesan #${total}`);
+      }
+      // Data historis tidak terhapus
+      assert.equal(rows.length, total);
+    }
+
+    // Uji deterministik pada timestamp identik (105 pesan dengan created_at sama persis)
+    const identicalTs = '2026-12-19T05:00:00.000Z';
+    const tiedRows = Array.from({ length: 105 }, (_, i) => ({
+      id: `00000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
+      session_id: sessionId,
+      role: i % 2 === 0 ? 'user' : 'assistant',
+      content: `Tie #${i + 1}`,
+      citations: [],
+      sources_used: [],
+      guardrail_triggered: false,
+      metadata: {},
+      created_at: identicalTs,
+    }));
+    const tiedResult = await aiRepository.listChatMessages({
+      sessionId,
+      userId: OWNER_ID,
+      pool: makePool(tiedRows),
+    });
+    assert.equal(tiedResult.length, 100);
+    assert.equal(tiedResult[0].content, 'Tie #6');
+    assert.equal(tiedResult[99].content, 'Tie #105');
+
+    // Uji isolasi antar akun & sesi tidak ditemukan
+    await assert.rejects(
+      () => aiRepository.listChatMessages({ sessionId, userId: STAFF_ID, pool: makePool([]) }),
+      (err) => err.statusCode === 403 && err.code === 'FORBIDDEN',
+    );
+    await assert.rejects(
+      () =>
+        aiRepository.listChatMessages({
+          sessionId: '44444444-4444-4444-8444-444444444444',
+          userId: OWNER_ID,
+          pool: makePool([]),
+        }),
+      (err) => err.statusCode === 404 && err.code === 'CHAT_SESSION_NOT_FOUND',
+    );
+    assert.ok(capturedQueries.length > 0);
+  });
+
+  it('CHAT-10: shopping fallback formats Indonesian date (WITA), Indonesian decimals, Rupiah, and guards unpriced budgets', async () => {
+    const repo = createFakeChatRepo();
+    const baseFindValidCache = repo.findValidCache;
+    repo.findValidCache = async (args) => {
+      const cached = await baseFindValidCache(args);
+      if (!cached) return cached;
+      return {
+        ...cached,
+        response_data: {
+          ...cached.response_data,
+          recommendations: cached.response_data.recommendations.map((rec) =>
+            rec.ingredient_id === MOZZA_ID ? { ...rec, recommended_buy_qty: 1.5 } : rec,
+          ),
+        },
+      };
+    };
+    const aiClient = createFastApiClient({
+      baseUrl: 'http://127.0.0.1:8000',
+      apiKey: 'k',
+      fetchImpl: async () => {
+        throw new Error('connect ECONNREFUSED 127.0.0.1:8000');
+      },
+    });
+    const app = buildTestApp({ repository: repo, aiClient });
+
+    const res = await request(app)
+      .post('/api/v1/ai/chat')
+      .set('Authorization', makeAuthHeader(OWNER_ID, 'owner'))
+      .send({ message: 'Bagaimana saran belanja besok?', target_date: '2026-12-17' });
+
+    assert.equal(res.status, 200);
+    assert.match(res.headers['content-type'], /text\/event-stream/i);
+    assert.ok(res.text.includes('event: session'));
+    assert.ok(res.text.includes('event: token'));
+    assert.ok(res.text.includes('event: verification'));
+    assert.ok(res.text.includes('event: done'));
+
+    const assistantMsg = repo.messages[1];
+    assert.equal(assistantMsg.metadata.source, 'statistical_fallback');
+    assert.ok(assistantMsg.content.includes('17 Desember 2026 (WITA)'));
+    assert.ok(!assistantMsg.content.includes('2026-12-17'));
+    assert.ok(assistantMsg.content.includes('Keju Mozzarella (1,5 kg)'));
+    assert.ok(!assistantMsg.content.includes('1.5 kg'));
+    assert.ok(assistantMsg.content.includes('Rp580.000'));
+    assert.deepEqual(assistantMsg.sources_used, ['ml_prediction']);
+    assert.equal(assistantMsg.citations.length, 1);
+
+    // Guard agar tidak mengarang Rp0 ketika seluruh bahan belum punya harga acuan
+    const unpricedFallback = buildChatFallbackAnswer({
+      message: 'Rekomendasi belanja besok apa saja?',
+      reason: 'AI_UNAVAILABLE',
+      mlPredictionContext: {
+        target_date: '2026-12-20',
+        is_stale: false,
+        budget_summary: {
+          total_items_to_buy: 1,
+          priced_items_count: 0,
+          unpriced_items_count: 1,
+          total_estimated_budget: 0,
+          has_unpriced_items: true,
+        },
+        items: [
+          {
+            ingredient_name: 'Keju Mozzarella',
+            base_unit: 'kg',
+            recommended_buy_qty: 2.25,
+          },
+        ],
+      },
+    });
+    assert.equal(unpricedFallback.usedPredictionContext, true);
+    assert.ok(unpricedFallback.text.includes('20 Desember 2026 (WITA)'));
+    assert.ok(unpricedFallback.text.includes('2,25 kg'));
+    assert.ok(!unpricedFallback.text.includes('Rp0'));
+    assert.ok(unpricedFallback.text.includes('harga acuan bahan belum tersedia'));
+    assert.equal(formatDateId('2026-12-17'), '17 Desember 2026');
+    assert.equal(formatDateId(''), '');
+  });
+
+  it('CHAT-10: non-shopping questions return friendly outage guidance without irrelevant predictions on offline and timeout', async () => {
+    // Matriks relevansi intent belanja
+    assert.equal(isShoppingPredictionQuestion('Bagaimana saran belanja besok?'), true);
+    assert.equal(isShoppingPredictionQuestion('Bahan apa saja yang perlu dibeli besok?'), true);
+    assert.equal(isShoppingPredictionQuestion('Prediksi kebutuhan bahan baku besok'), true);
+    assert.equal(isShoppingPredictionQuestion('Berapa estimasi anggaran belanja besok?'), true);
+    assert.equal(isShoppingPredictionQuestion('Berapa pemasukan hari ini?'), false);
+    assert.equal(isShoppingPredictionQuestion('Total pengeluaran bahan baku kemarin berapa?'), false);
+    assert.equal(isShoppingPredictionQuestion('Menu apa yang paling laris hari ini?'), false);
+    assert.equal(isShoppingPredictionQuestion('Bahan apa yang hampir kedaluwarsa?'), false);
+    assert.equal(isShoppingPredictionQuestion('Bagaimana cara menggunakan prediksi belanja?'), false);
+    assert.equal(isShoppingPredictionQuestion('Hapus transaksi kemarin'), false);
+    assert.equal(isShoppingPredictionQuestion('Halo'), false);
+
+    // Skenario 1: FastAPI offline (AI_CONNECTION_ERROR) + pertanyaan keuangan
+    const offlineRepo = createFakeChatRepo();
+    const offlineClient = createFastApiClient({
+      baseUrl: 'http://127.0.0.1:8000',
+      apiKey: 'k',
+      fetchImpl: async () => {
+        throw new Error('connect ECONNREFUSED 127.0.0.1:8000');
+      },
+    });
+    const offlineApp = buildTestApp({ repository: offlineRepo, aiClient: offlineClient });
+
+    const offlineRes = await request(offlineApp)
+      .post('/api/v1/ai/chat')
+      .set('Authorization', makeAuthHeader(OWNER_ID, 'owner'))
+      .send({ message: 'Berapa total pemasukan dan pengeluaran minggu ini?' });
+
+    assert.equal(offlineRes.status, 200);
+    assert.ok(offlineRes.text.includes('event: done'));
+    assert.ok(offlineRes.text.includes('"source":"statistical_fallback"'));
+    const offlineMsg = offlineRepo.messages[1];
+    assert.equal(offlineMsg.metadata.source, 'statistical_fallback');
+    assert.equal(offlineMsg.metadata.data_status, 'empty');
+    assert.deepEqual(offlineMsg.sources_used, []);
+    assert.deepEqual(offlineMsg.citations, []);
+    assert.ok(offlineMsg.content.includes('tidak terhubung'));
+    assert.ok(!offlineMsg.content.includes('Daging Sirloin'));
+    assert.ok(!offlineMsg.content.includes('Rp580.000'));
+    assert.ok(!offlineMsg.content.includes('disarankan membeli'));
+
+    // Skenario 2: FastAPI timeout (AI_TIMEOUT) + pertanyaan panduan operasional
+    const timeoutRepo = createFakeChatRepo();
+    const timeoutClient = createFastApiClient({
+      baseUrl: 'http://127.0.0.1:8000',
+      apiKey: 'k',
+      fetchImpl: async () => {
+        const err = new Error('The operation was aborted due to timeout');
+        err.name = 'TimeoutError';
+        throw err;
+      },
+    });
+    const timeoutApp = buildTestApp({ repository: timeoutRepo, aiClient: timeoutClient });
+
+    const timeoutRes = await request(timeoutApp)
+      .post('/api/v1/ai/chat')
+      .set('Authorization', makeAuthHeader(STAFF_ID, 'staff'))
+      .send({ message: 'Bagaimana cara mencatat stok masuk?' });
+
+    assert.equal(timeoutRes.status, 200);
+    assert.ok(timeoutRes.text.includes('event: done'));
+    const timeoutMsg = timeoutRepo.messages[1];
+    assert.equal(timeoutMsg.metadata.source, 'statistical_fallback');
+    assert.equal(timeoutMsg.metadata.data_status, 'empty');
+    assert.deepEqual(timeoutMsg.sources_used, []);
+    assert.deepEqual(timeoutMsg.citations, []);
+    assert.ok(timeoutMsg.content.includes('timeout'));
+    assert.ok(!timeoutMsg.content.includes('Daging Sirloin'));
+    assert.ok(!timeoutMsg.content.includes('Rp580.000'));
   });
 });

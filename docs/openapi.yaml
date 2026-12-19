@@ -40,7 +40,7 @@ tags:
   - name: Dashboard
     description: "[Wajib MVP — Fase G/H] Ringkasan stok, data analitik, & tiket masuk Dasbor DS Streamlit (owner-only)"
   - name: AI & Jobs
-    description: "[Wajib MVP & Opsional OCR — Fase H/I] Prediksi belanja, Rekap XAI 1 arah (Explainable AI), OCR foto struk, & polling job asinkron (owner & staff; RBAC Variasi 1B)"
+    description: "[Wajib MVP & Opsional OCR — Fase H/I] Prediksi belanja, Rekap XAI, Chatbot Asisten AI (SSE), OCR foto struk, & polling job asinkron (owner & staff; RBAC Variasi 1B)"
   - name: Menus & Recipes
     description: "[Opsional — Fase I] Master menu jual & takaran resep per porsi (BOM)"
   - name: Cashier
@@ -1844,6 +1844,193 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/v1/ai/chat/sessions:
+    get:
+      tags: ['AI & Jobs']
+      summary: Daftar sesi percakapan Chatbot Asisten AI milik akun login (`owner` & `staff`)
+      description: |
+        Mengembalikan maksimal 30 sesi percakapan terbaru milik pengguna yang sedang login (`WHERE user_id = req.user.id`), diurutkan berdasarkan `updated_at DESC, id DESC`.
+        Sesi milik akun lain tidak pernah ditampilkan (isolasi per akun).
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Daftar sesi chat AI berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Daftar sesi chat AI berhasil diambil
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ChatSession'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/ai/chat/sessions/{session_id}/messages:
+    get:
+      tags: ['AI & Jobs']
+      summary: Riwayat 100 pesan terbaru dalam 1 sesi chat secara kronologis (`owner` & `staff`)
+      description: |
+        Mengembalikan hingga **100 pesan terbaru** pada sesi milik akun login dalam urutan kronologis tampilan (`ORDER BY created_at DESC, id DESC LIMIT 100`, lalu diurutkan `ORDER BY created_at ASC, id ASC`).
+        Pesan historis yang lebih lama tetap tersimpan utuh di database dan tidak dihapus.
+        Permintaan terhadap sesi milik pengguna lain ditolak dengan `403 FORBIDDEN`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          description: UUID sesi percakapan chat AI
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Riwayat pesan chat AI berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Riwayat pesan chat AI berhasil diambil
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ChatMessage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/ai/chat/sessions/{session_id}:
+    delete:
+      tags: ['AI & Jobs']
+      summary: Hapus 1 sesi chat AI beserta pesannya milik akun login (`owner` & `staff`)
+      description: |
+        Menghapus sesi chat beserta seluruh pesan terkait secara permanen (cascade).
+        Hanya pemilik sesi yang dapat menghapus; percobaan menghapus sesi akun lain ditolak `403 FORBIDDEN`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          description: UUID sesi percakapan chat AI yang akan dihapus
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Sesi chat AI berhasil dihapus
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Sesi chat AI berhasil dihapus
+                  data:
+                    $ref: '#/components/schemas/ChatDeleteResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/ai/chat:
+    post:
+      tags: ['AI & Jobs']
+      summary: Kirim pertanyaan ke Chatbot Asisten AI dengan respons streaming SSE (`owner` & `staff`)
+      description: |
+        Endpoint proxy percakapan 2 arah menuju FastAPI `/internal/v1/chat/stream` dengan **Server-Sent Events (`text/event-stream`)**.
+        - Memerlukan JWT Bearer (`owner` atau `staff`) dan dilindungi `aiRateLimiter` (`429`). Tidak memerlukan header `Idempotency-Key`.
+        - Jika `session_id` tidak dikirim atau `null`, server otomatis membuat sesi baru dan mengirim `event: session` di awal stream.
+        - Jika `session_id` dikirim tetapi milik akun lain, server menolak dengan `403 FORBIDDEN`; jika tidak ada, `404 CHAT_SESSION_NOT_FOUND`.
+        - Urutan event SSE yang dikirim Express: `session` -> `status` (opsional dari FastAPI) -> `token` (0..N chunk) -> `verification` -> `done`.
+        - Jika layanan FastAPI offline, timeout, atau bermasalah, Express tetap menyelesaikan stream SSE dengan `source: "statistical_fallback"` (*Mode Cadangan*): mengembalikan ringkasan prediksi belanja berformat Indonesia & WITA khusus untuk pertanyaan belanja/restock, atau pesan gangguan yang ramah tanpa angka mengarang untuk pertanyaan topik lain.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+      responses:
+        '200':
+          description: Stream Server-Sent Events (`text/event-stream`) berisi progres, token jawaban, verifikasi guardrail, dan penutup `done`
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-cache, no-transform
+            X-Accel-Buffering:
+              schema:
+                type: string
+                example: 'no'
+          content:
+            text/event-stream:
+              schema:
+                type: string
+                description: |
+                  Aliran frame SSE (`event: <nama>\ndata: <json>\n\n`):
+                  - `session`: `{"session_id":"<uuid>","title":"<string>"}`
+                  - `status` (opsional): status tahapan proses dari FastAPI
+                  - `token`: `{"delta":"<potongan teks jawaban>"}`
+                  - `verification`: payload `ChatSseVerificationPayload` (status verifikasi, guardrail, `sources_used`, `citations`, `corrected_answer`)
+                  - `done`: payload `ChatSseDonePayload` (`message_id`, `session_id`, `latency_ms`, `source`)
+              example: |
+                event: session
+                data: {"session_id":"33333333-3333-4333-8333-333333333333","title":"Bagaimana saran belanja besok?"}
+
+                event: status
+                data: {"stage":"retrieving","message":"Menyiapkan data operasional..."}
+
+                event: token
+                data: {"delta":"Disarankan membeli Daging Sirloin (4 kg) dan Keju Mozzarella (1,5 kg)."}
+
+                event: verification
+                data: {"verified":true,"guardrail_triggered":false,"guardrail_reason":null,"data_status":"sufficient","sources_used":["ml_prediction"],"citations":[{"source":"Prediksi ML & Harga","target_date":"2026-12-17","prediction_source":"ai_model","is_stale":false,"has_unpriced_items":true}],"sql_audit":null,"corrected_answer":null}
+
+                event: done
+                data: {"message_id":"44444444-4444-4444-8444-444444444444","session_id":"33333333-3333-4333-8333-333333333333","latency_ms":420,"source":"ai_model"}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
   # ============================================================================
   # 8. MENUS & RECIPES / BOM (OPSIONAL — FASE I)
   # ============================================================================
@@ -3172,3 +3359,186 @@ components:
         created_at:
           type: string
           format: date-time
+
+    ChatRequest:
+      type: object
+      required: [message]
+      properties:
+        session_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: UUID sesi percakapan yang ingin dilanjutkan; kosong/null untuk membuat sesi baru
+        message:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Pertanyaan pengguna dalam bahasa alami (1-500 karakter setelah trim)
+          example: Bagaimana saran belanja besok?
+        target_date:
+          type: string
+          format: date
+          description: Tanggal target konteks prediksi belanja (`YYYY-MM-DD`, zona waktu WITA); default dan batas maksimal besok (`H+1` WITA)
+          example: '2026-12-19'
+
+    ChatSession:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          example: Bagaimana saran belanja besok?
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    ChatCitation:
+      type: object
+      additionalProperties: true
+      properties:
+        source:
+          type: string
+          example: Prediksi ML & Harga
+        target_date:
+          type: string
+          format: date
+          nullable: true
+        prediction_source:
+          type: string
+          nullable: true
+          enum: [ai_model, statistical_fallback]
+        is_stale:
+          type: boolean
+        has_unpriced_items:
+          type: boolean
+
+    ChatMessageMetadata:
+      type: object
+      additionalProperties: true
+      properties:
+        latency_ms:
+          type: integer
+          example: 420
+        source:
+          type: string
+          enum: [ai_model, statistical_fallback]
+        sql_audit:
+          type: object
+          nullable: true
+          additionalProperties: true
+        guardrail_reason:
+          type: string
+          nullable: true
+        data_status:
+          type: string
+          enum: [sufficient, sparse, empty]
+        display_summary:
+          type: array
+          maxItems: 3
+          items:
+            type: string
+        guardrail_failures:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+
+    ChatMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        session_id:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+        citations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatCitation'
+        sources_used:
+          type: array
+          items:
+            type: string
+        guardrail_triggered:
+          type: boolean
+        metadata:
+          $ref: '#/components/schemas/ChatMessageMetadata'
+        created_at:
+          type: string
+          format: date-time
+
+    ChatDeleteResult:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+          example: true
+        session_id:
+          type: string
+          format: uuid
+
+    ChatSseVerificationPayload:
+      type: object
+      properties:
+        verified:
+          type: boolean
+        guardrail_triggered:
+          type: boolean
+        guardrail_reason:
+          type: string
+          nullable: true
+        data_status:
+          type: string
+          enum: [sufficient, sparse, empty]
+        sources_used:
+          type: array
+          items:
+            type: string
+        citations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatCitation'
+        sql_audit:
+          type: object
+          nullable: true
+          additionalProperties: true
+        corrected_answer:
+          type: string
+          nullable: true
+        display_summary:
+          type: array
+          items:
+            type: string
+        guardrail_failures:
+          type: array
+          items:
+            type: string
+
+    ChatSseDonePayload:
+      type: object
+      properties:
+        message_id:
+          type: string
+          format: uuid
+        session_id:
+          type: string
+          format: uuid
+        latency_ms:
+          type: integer
+        source:
+          type: string
+          enum: [ai_model, statistical_fallback]

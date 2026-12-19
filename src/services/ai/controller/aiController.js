@@ -6,6 +6,9 @@ const { AuthorizationError, InvariantError, NotFoundError, TooManyRequestsError 
 const { sendSuccess } = require('../../../utils/response');
 const { addCalendarDays, getWitaDateString, MS_PER_DAY } = require('../../../utils/expiry');
 const {
+  formatQtyId,
+  formatRupiahId,
+  formatDateId,
   buildStatisticalXaiRecap,
   evaluateXaiGuardrail,
   buildStatisticalXaiFinance,
@@ -186,34 +189,127 @@ async function consumeSseStream(readableStream, onEvent) {
   }
 }
 
-function buildChatFallbackAnswer({ mlPredictionContext }) {
+function isShoppingPredictionQuestion(message) {
+  const text = String(message || '').toLowerCase().trim();
+  if (!text) return false;
+
+  const hardExcludePatterns = [
+    /\b(cara|panduan|tutorial|langkah|guidebook|bantuan|fifo|scan struk|ocr)\b/,
+    /\b(hapus|ubah|edit|reset|ganti|simpan|catat|input)\b/,
+  ];
+  if (hardExcludePatterns.some((pattern) => pattern.test(text))) {
+    return false;
+  }
+
+  const nonShoppingDomainPatterns = [
+    /\b(pemasukan|pendapatan|pengeluaran|omzet|omset|laba|profit|rugi|arus kas|kasir|penjualan|terlaris|laris|transaksi)\b/,
+    /\b(kedaluwarsa|kadaluarsa|kadaluwarsa|expired|basi|rusak|terbuang|waste)\b/,
+    /\bbelanjaan\b.*\b(hari ini|kemarin|minggu|bulan|lalu|terakhir|kuartal)\b/,
+  ];
+  if (nonShoppingDomainPatterns.some((pattern) => pattern.test(text))) {
+    return false;
+  }
+
+  const shoppingIntentPatterns = [
+    /\b(saran|rekomendasi|daftar|rencana|estimasi|perkiraan)\s+(belanja|beli|pembelian|restock|restok|anggaran belanja|budget belanja)\b/,
+    /\b(prediksi|perkiraan)\s+(belanja|kebutuhan|stok|bahan|pembelian)\b/,
+    /\b(belanja|beli|pembelian|restock|restok)\b.*\b(besok|bahan|stok|anggaran|budget|biaya|apa saja|berapa|perlu|harus)\b/,
+    /\b(perlu|harus|wajib)\s+(di)?beli\b/,
+    /\b(anggaran|budget|biaya)\s+(belanja|pembelian|restock|restok)\b/,
+    /\bprediksi belanja\b/,
+  ];
+
+  return shoppingIntentPatterns.some((pattern) => pattern.test(text));
+}
+
+function describeChatOutageReason(reason) {
+  switch (reason) {
+    case 'AI_TIMEOUT':
+      return 'Layanan Asisten AI membutuhkan waktu terlalu lama untuk merespons (timeout).';
+    case 'UPSTREAM_RATE_LIMIT':
+      return 'Layanan Asisten AI sedang menerima terlalu banyak permintaan.';
+    case 'AI_CONNECTION_ERROR':
+    case 'AI_NOT_CONFIGURED':
+    case 'CIRCUIT_OPEN':
+      return 'Layanan Asisten AI sedang tidak terhubung untuk sementara waktu.';
+    default:
+      return 'Layanan Asisten AI sedang tidak tersedia atau sibuk untuk sementara waktu.';
+  }
+}
+
+function buildChatFallbackAnswer({
+  message = '',
+  mlPredictionContext = null,
+  reason = 'AI_UNAVAILABLE',
+}) {
+  const outagePrefix = describeChatOutageReason(reason);
+  if (!isShoppingPredictionQuestion(message)) {
+    return {
+      text:
+        `${outagePrefix} Jawaban otomatis untuk pertanyaan Anda belum dapat diproses saat ini. ` +
+        'Silakan coba kembali beberapa saat lagi, atau cek data langsung di menu Beranda, Kasir, Catat Stok, Keuangan, Prediksi Belanja, maupun Bantuan.',
+      usedPredictionContext: false,
+    };
+  }
+
   const items = Array.isArray(mlPredictionContext?.items) ? mlPredictionContext.items : [];
+  if (items.length === 0) {
+    return {
+      text:
+        `${outagePrefix} Data prediksi belanja tersimpan juga belum tersedia. ` +
+        'Silakan coba kembali beberapa saat lagi atau buka menu Prediksi Belanja.',
+      usedPredictionContext: false,
+    };
+  }
+
   const buyItems = items.filter((item) => Number(item.recommended_buy_qty) > 0);
   const budget = mlPredictionContext?.budget_summary || {};
+  const formattedDate = formatDateId(mlPredictionContext?.target_date);
+  const dateLabel = formattedDate ? `${formattedDate} (WITA)` : 'tanggal target';
   const staleNote = mlPredictionContext?.is_stale
     ? ' Catatan: stok telah berubah sejak prediksi terakhir dihitung.'
-    : '';
-  const partialNote = budget.has_unpriced_items
-    ? ' (estimasi parsial karena sebagian harga acuan belum tersedia)'
     : '';
 
   if (buyItems.length > 0) {
     const names = buyItems
       .slice(0, 5)
-      .map((item) => `${item.ingredient_name} (${item.recommended_buy_qty} ${item.base_unit})`)
+      .map(
+        (item) =>
+          `${item.ingredient_name} (${formatQtyId(item.recommended_buy_qty)} ${item.base_unit})`,
+      )
       .join(', ');
-    return (
-      `Layanan analisis naratif AI sedang sibuk, berikut ringkasan data prediksi tersimpan untuk ${mlPredictionContext.target_date}: ` +
-      `disarankan membeli ${buyItems.length} bahan (${names}) dengan estimasi total Rp${Number(budget.total_estimated_budget || 0).toLocaleString('id-ID')}${partialNote}.${staleNote}`
-    );
+    const moreNote = buyItems.length > 5 ? `, dan ${buyItems.length - 5} bahan lainnya` : '';
+    const hasUnpriced = Boolean(budget.has_unpriced_items);
+    const pricedCount =
+      budget.priced_items_count !== undefined ? Number(budget.priced_items_count) : null;
+    const allUnpriced =
+      hasUnpriced &&
+      (pricedCount === 0 ||
+        (pricedCount === null && Number(budget.total_estimated_budget || 0) === 0));
+    let budgetClause;
+    if (allUnpriced) {
+      budgetClause = 'dengan estimasi total anggaran belum dapat dihitung karena harga acuan bahan belum tersedia';
+    } else {
+      const partialNote = hasUnpriced
+        ? ' (estimasi parsial karena sebagian harga acuan belum tersedia)'
+        : '';
+      budgetClause = `dengan estimasi total ${formatRupiahId(budget.total_estimated_budget || 0)}${partialNote}`;
+    }
+
+    return {
+      text:
+        `${outagePrefix} Berikut ringkasan data prediksi belanja tersimpan untuk ${dateLabel}: ` +
+        `disarankan membeli ${buyItems.length} bahan (${names}${moreNote}) ${budgetClause}.${staleNote}`,
+      usedPredictionContext: true,
+    };
   }
-  if (items.length > 0) {
-    return (
-      `Layanan analisis naratif AI sedang sibuk. Berdasarkan data prediksi tersimpan untuk ${mlPredictionContext.target_date}, ` +
-      `stok seluruh bahan yang dipantau masih mencukupi dan belum ada bahan yang perlu dibeli.${staleNote}`
-    );
-  }
-  return 'Layanan AI chat sedang sibuk atau belum terhubung. Silakan coba kembali sebentar lagi atau periksa panel Keuangan, Stok, dan Prediksi Belanja.';
+
+  return {
+    text:
+      `${outagePrefix} Berdasarkan data prediksi belanja tersimpan untuk ${dateLabel}, ` +
+      `stok seluruh bahan yang dipantau masih mencukupi dan belum ada bahan yang perlu dibeli.${staleNote}`,
+    usedPredictionContext: true,
+  };
 }
 
 function formatFinanceXaiResponse(row, { cached }) {
@@ -1364,31 +1460,38 @@ function createAiController({
       upstreamError = { code: upstream.reason || 'AI_UNAVAILABLE', message: 'Layanan AI tidak tersedia' };
     }
 
+    let usedFallbackPrediction = false;
     if (!streamedText.trim() || upstreamError) {
       if (!streamedText.trim()) {
-        const fallbackText = buildChatFallbackAnswer({ mlPredictionContext });
-        streamedText = fallbackText;
-        writeSseEvent(res, 'token', { delta: fallbackText });
+        const fallback = buildChatFallbackAnswer({
+          message,
+          mlPredictionContext,
+          reason: upstreamError?.code || upstream.reason || 'AI_UNAVAILABLE',
+        });
+        streamedText = fallback.text;
+        usedFallbackPrediction = fallback.usedPredictionContext;
+        writeSseEvent(res, 'token', { delta: fallback.text });
       }
       if (!verificationData) {
+        const includePredictionCitation =
+          usedFallbackPrediction && mlPredictionContext.items.length > 0;
         verificationData = {
           verified: true,
           guardrail_triggered: false,
           guardrail_reason: null,
-          data_status: mlPredictionContext.items.length > 0 ? 'sufficient' : 'empty',
-          sources_used: mlPredictionContext.items.length > 0 ? ['ml_prediction'] : [],
-          citations:
-            mlPredictionContext.items.length > 0
-              ? [
-                  {
-                    source: 'Prediksi ML & Harga',
-                    target_date: mlPredictionContext.target_date,
-                    prediction_source: mlPredictionContext.prediction_source,
-                    is_stale: mlPredictionContext.is_stale,
-                    has_unpriced_items: mlPredictionContext.budget_summary.has_unpriced_items,
-                  },
-                ]
-              : [],
+          data_status: includePredictionCitation ? 'sufficient' : 'empty',
+          sources_used: includePredictionCitation ? ['ml_prediction'] : [],
+          citations: includePredictionCitation
+            ? [
+                {
+                  source: 'Prediksi ML & Harga',
+                  target_date: mlPredictionContext.target_date,
+                  prediction_source: mlPredictionContext.prediction_source,
+                  is_stale: mlPredictionContext.is_stale,
+                  has_unpriced_items: mlPredictionContext.budget_summary.has_unpriced_items,
+                },
+              ]
+            : [],
           sql_audit: null,
           corrected_answer: null,
         };
@@ -1453,4 +1556,6 @@ function createAiController({
 
 module.exports = {
   createAiController,
+  isShoppingPredictionQuestion,
+  buildChatFallbackAnswer,
 };
