@@ -51,6 +51,13 @@ class Settings:
     timeseries_cache_ttl_s: int = 300
     embedding_model_id: str = "gemini-embedding-001"
     chat_total_budget_s: float = 24.0
+    ocr_vision_model_id: str = "qwen/qwen3.8-27b"
+    ocr_failover_vision_model_id: str = "gemini-3.5-flash-lite"
+    ocr_matcher_model_id: str = "openai/gpt-oss-20b"
+    ocr_failover_matcher_model_id: str = "gemini-3.5-flash-lite"
+    ocr_vision_timeout_s: float = 16.0
+    ocr_failover_timeout_s: float = 10.0
+    ocr_total_budget_s: float = 27.0
 
 
 @lru_cache(maxsize=1)
@@ -71,4 +78,17 @@ def get_settings() -> Settings:
         timeseries_cache_ttl_s=_int_env("TIMESERIES_CACHE_TTL_S", 300),
         embedding_model_id=os.getenv("EMBEDDING_MODEL_ID", "gemini-embedding-001").strip() or "gemini-embedding-001",
         chat_total_budget_s=_float_env("CHAT_TOTAL_BUDGET_S", 24.0),
+        ocr_vision_model_id=os.getenv("OCR_VISION_MODEL_ID", "qwen/qwen3.8-27b").strip() or "qwen/qwen3.8-27b",
+        ocr_failover_vision_model_id=(
+            os.getenv("OCR_FAILOVER_VISION_MODEL_ID", "gemini-3.5-flash-lite").strip()
+            or "gemini-3.5-flash-lite"
+        ),
+        ocr_matcher_model_id=os.getenv("OCR_MATCHER_MODEL_ID", "openai/gpt-oss-20b").strip() or "openai/gpt-oss-20b",
+        ocr_failover_matcher_model_id=(
+            os.getenv("OCR_FAILOVER_MATCHER_MODEL_ID", "gemini-3.5-flash-lite").strip()
+            or "gemini-3.5-flash-lite"
+        ),
+        ocr_vision_timeout_s=_float_env("OCR_VISION_TIMEOUT_S", 16.0),
+        ocr_failover_timeout_s=_float_env("OCR_FAILOVER_TIMEOUT_S", 10.0),
+        ocr_total_budget_s=_float_env("OCR_TOTAL_BUDGET_S", 27.0),
     )

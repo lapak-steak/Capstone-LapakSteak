@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.errors import register_exception_handlers
 from app.routers.chat import router as chat_router
 from app.routers.health import router as health_router
+from app.routers.ocr import router as ocr_router
 from app.routers.predict import router as predict_router
 from app.routers.xai_finance import router as xai_finance_router
 from app.routers.xai_recap import router as xai_recap_router
@@ -41,6 +42,7 @@ def create_app() -> FastAPI:
     register_exception_handlers(app)
     app.include_router(health_router)
     app.include_router(chat_router)
+    app.include_router(ocr_router)
     app.include_router(predict_router)
     app.include_router(xai_finance_router)
     app.include_router(xai_recap_router)

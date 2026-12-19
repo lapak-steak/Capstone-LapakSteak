@@ -54,15 +54,25 @@ def _classify_error(exc: Exception) -> str:
     return "MODEL_UNAVAILABLE"
 
 
+def _default_reasoning_effort(model_id: str, provider: str) -> str | None:
+    lowered = model_id.lower()
+    if provider == "groq" and lowered.startswith("qwen"):
+        return "none"
+    if provider == "groq" and "llama-4" in lowered:
+        return None
+    return "low"
+
+
 def _call_single_provider(
     *,
     model_id: str,
     api_key: str,
-    messages: list[dict[str, str]],
+    messages: list[dict[str, Any]],
     json_schema: dict[str, Any],
     timeout_s: float,
     temperature: float = 0.1,
     max_tokens: int = 900,
+    reasoning_effort: str | None = "low",
 ) -> LLMResult:
     provider = _provider_for_model(model_id)
     if not api_key:
@@ -78,16 +88,19 @@ def _call_single_provider(
 
     client = _get_client(provider, api_key)
     started = time.perf_counter()
+    request_kwargs: dict[str, Any] = {
+        "model": model_id,
+        "messages": messages,
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+        "response_format": {"type": "json_schema", "json_schema": json_schema},
+        "timeout": timeout_s,
+    }
+    if reasoning_effort is not None:
+        request_kwargs["reasoning_effort"] = reasoning_effort
+
     try:
-        resp = client.chat.completions.create(
-            model=model_id,
-            messages=messages,
-            temperature=temperature,
-            max_tokens=max_tokens,
-            reasoning_effort="low",
-            response_format={"type": "json_schema", "json_schema": json_schema},
-            timeout=timeout_s,
-        )
+        resp = client.chat.completions.create(**request_kwargs)
         latency_ms = max(0, round((time.perf_counter() - started) * 1000))
         usage = getattr(resp, "usage", None)
         prompt_tokens = int(getattr(usage, "prompt_tokens", 0) or 0)
@@ -130,53 +143,58 @@ def _call_single_provider(
 def _resolve_models(role: str, settings: Settings) -> tuple[str, str]:
     if role in ("sql", "router"):
         return settings.sql_model_id, settings.failover_sql_model_id
+    if role == "ocr_vision":
+        return settings.ocr_vision_model_id, settings.ocr_failover_vision_model_id
+    if role == "ocr_matcher":
+        return settings.ocr_matcher_model_id, settings.ocr_failover_matcher_model_id
     return settings.narrative_model_id, settings.failover_narrative_model_id
 
 
-def call_split_llm(
+def _run_with_failover(
     *,
-    role: str,
-    system_prompt: str,
-    user_prompt: str,
+    primary_model: str,
+    failover_model: str,
+    messages: list[dict[str, Any]],
     json_schema: dict[str, Any],
     settings: Settings,
+    primary_timeout_s: float,
+    failover_timeout_s: float,
+    total_budget_s: float,
+    temperature: float = 0.1,
     max_tokens: int = 900,
 ) -> LLMResult:
-    """Single-shot split-model call with at most one cross-provider failover."""
-    primary_model, failover_model = _resolve_models(role, settings)
-
-    messages = [
-        {"role": "system", "content": system_prompt},
-        {"role": "user", "content": user_prompt},
-    ]
-
     started = time.perf_counter()
     primary_provider = _provider_for_model(primary_model)
+    clamped_primary = min(primary_timeout_s, max(1.0, total_budget_s))
     primary_result = _call_single_provider(
         model_id=primary_model,
         api_key=_api_key_for_provider(primary_provider, settings),
         messages=messages,
         json_schema=json_schema,
-        timeout_s=settings.llm_primary_timeout_s,
+        timeout_s=clamped_primary,
+        temperature=temperature,
         max_tokens=max_tokens,
+        reasoning_effort=_default_reasoning_effort(primary_model, primary_provider),
     )
     if primary_result.ok:
         return primary_result
 
     elapsed = time.perf_counter() - started
-    remaining_s = settings.llm_total_budget_s - elapsed
+    remaining_s = total_budget_s - elapsed
     if remaining_s < 2.0 or not failover_model or failover_model == primary_model:
         return primary_result
 
     failover_provider = _provider_for_model(failover_model)
-    failover_timeout = min(settings.llm_failover_timeout_s, max(2.0, remaining_s - 0.5))
+    failover_timeout = min(failover_timeout_s, max(2.0, remaining_s - 0.5))
     failover_result = _call_single_provider(
         model_id=failover_model,
         api_key=_api_key_for_provider(failover_provider, settings),
         messages=messages,
         json_schema=json_schema,
         timeout_s=failover_timeout,
+        temperature=temperature,
         max_tokens=max_tokens,
+        reasoning_effort=_default_reasoning_effort(failover_model, failover_provider),
     )
     return LLMResult(
         ok=failover_result.ok,
@@ -188,6 +206,76 @@ def call_split_llm(
         error_message=failover_result.error_message,
         prompt_tokens=primary_result.prompt_tokens + failover_result.prompt_tokens,
         completion_tokens=primary_result.completion_tokens + failover_result.completion_tokens,
+    )
+
+
+def call_split_llm(
+    *,
+    role: str,
+    system_prompt: str,
+    user_prompt: str,
+    json_schema: dict[str, Any],
+    settings: Settings,
+    max_tokens: int = 900,
+    primary_timeout_s: float | None = None,
+    failover_timeout_s: float | None = None,
+    total_budget_s: float | None = None,
+) -> LLMResult:
+    """Single-shot split-model call with at most one cross-provider failover."""
+    primary_model, failover_model = _resolve_models(role, settings)
+    messages = [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": user_prompt},
+    ]
+    return _run_with_failover(
+        primary_model=primary_model,
+        failover_model=failover_model,
+        messages=messages,
+        json_schema=json_schema,
+        settings=settings,
+        primary_timeout_s=primary_timeout_s or settings.llm_primary_timeout_s,
+        failover_timeout_s=failover_timeout_s or settings.llm_failover_timeout_s,
+        total_budget_s=total_budget_s or settings.llm_total_budget_s,
+        max_tokens=max_tokens,
+    )
+
+
+def call_vision_llm(
+    *,
+    system_prompt: str,
+    user_prompt: str,
+    mime_type: str,
+    image_base64: str,
+    json_schema: dict[str, Any],
+    settings: Settings,
+    max_tokens: int = 1600,
+) -> LLMResult:
+    """Multimodal vision-to-JSON call with primary Qwen on Groq and Gemini Vision failover."""
+    primary_model, failover_model = _resolve_models("ocr_vision", settings)
+    messages: list[dict[str, Any]] = [
+        {"role": "system", "content": system_prompt},
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": user_prompt},
+                {
+                    "type": "image_url",
+                    "image_url": {"url": f"data:{mime_type};base64,{image_base64}"},
+                },
+            ],
+        },
+    ]
+    return _run_with_failover(
+        primary_model=primary_model,
+        failover_model=failover_model,
+        messages=messages,
+        json_schema=json_schema,
+        settings=settings,
+        primary_timeout_s=settings.ocr_vision_timeout_s,
+        failover_timeout_s=settings.ocr_failover_timeout_s,
+        total_budget_s=settings.ocr_total_budget_s,
+        temperature=0.0,
+        max_tokens=max_tokens,
     )
 
 
