@@ -262,14 +262,18 @@ function createFastApiClient({
   }
 
   async function chatStream({ payload, requestId, signal } = {}) {
+    if (signal?.aborted) {
+      return { ok: false, aborted: true, reason: 'CLIENT_ABORTED', latencyMs: 0 };
+    }
+
     const cleanBase = normalizedBaseUrl();
     if (!cleanBase) {
-      return { ok: false, reason: 'AI_NOT_CONFIGURED', latencyMs: 0 };
+      return { ok: false, aborted: false, reason: 'AI_NOT_CONFIGURED', latencyMs: 0 };
     }
 
     const breaker = chatBreaker;
     if (!breaker.canExecute()) {
-      return { ok: false, reason: 'CIRCUIT_OPEN', latencyMs: 0 };
+      return { ok: false, aborted: false, reason: 'CIRCUIT_OPEN', latencyMs: 0 };
     }
 
     const correlationId = requestId || crypto.randomUUID();
@@ -293,14 +297,20 @@ function createFastApiClient({
       });
 
       const latencyMs = Math.max(0, nowFn() - startedAt);
+      if (signal?.aborted) {
+        response?.body?.cancel?.().catch(() => {});
+        return { ok: false, aborted: true, reason: 'CLIENT_ABORTED', latencyMs };
+      }
+
       if (response.ok && response.body) {
         breaker.recordSuccess();
-        return { ok: true, response, latencyMs };
+        return { ok: true, aborted: false, response, latencyMs };
       }
 
       if (response.status === 400 || response.status === 422 || response.status === 404 || response.status === 405) {
         return {
           ok: false,
+          aborted: false,
           statusCode: response.status,
           reason: response.status === 404 || response.status === 405 ? 'AI_ENDPOINT_NOT_FOUND' : 'AI_INVALID_PAYLOAD',
           latencyMs,
@@ -310,18 +320,27 @@ function createFastApiClient({
       breaker.recordFailure();
       return {
         ok: false,
+        aborted: false,
         statusCode: response.status,
         reason: response.status === 429 ? 'UPSTREAM_RATE_LIMIT' : 'AI_UNAVAILABLE',
         latencyMs,
       };
     } catch (err) {
       const latencyMs = Math.max(0, nowFn() - startedAt);
-      if (!signal?.aborted) {
-        breaker.recordFailure();
+      if (signal?.aborted) {
+        return {
+          ok: false,
+          aborted: true,
+          reason: 'CLIENT_ABORTED',
+          latencyMs,
+        };
       }
-      const isTimeout = err?.name === 'TimeoutError' || err?.name === 'AbortError';
+      breaker.recordFailure();
+      const isTimeout =
+        timeoutSignal.aborted || err?.name === 'TimeoutError' || err?.name === 'AbortError';
       return {
         ok: false,
+        aborted: false,
         reason: isTimeout ? 'AI_TIMEOUT' : 'AI_CONNECTION_ERROR',
         latencyMs,
       };

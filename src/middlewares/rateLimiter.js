@@ -77,6 +77,23 @@ function createAiRateLimiter({
   });
 }
 
+function createChatRateLimiter({
+  windowMs = 60 * 1000,
+  limit = 6,
+} = {}) {
+  return rateLimit({
+    windowMs,
+    limit,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    keyGenerator: (req) =>
+      req.user?.id ? `chat:user:${req.user.id}` : `chat:${ipKeyGenerator(req.ip || '127.0.0.1')}`,
+    handler: createRateLimitHandler(
+      'Terlalu banyak pesan ke Asisten AI dalam waktu singkat. Silakan tunggu sebentar sebelum mengirim pesan lagi.',
+    ),
+  });
+}
+
 function createUploadRateLimiter({
   windowMs = 15 * 60 * 1000,
   limit = 30,
@@ -98,5 +115,6 @@ module.exports = {
   createApiRateLimiter,
   createLoginRateLimiter,
   createAiRateLimiter,
+  createChatRateLimiter,
   createUploadRateLimiter,
 };

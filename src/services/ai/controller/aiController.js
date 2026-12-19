@@ -6,6 +6,9 @@ const { AuthorizationError, InvariantError, NotFoundError, TooManyRequestsError 
 const { sendSuccess } = require('../../../utils/response');
 const { addCalendarDays, getWitaDateString, MS_PER_DAY } = require('../../../utils/expiry');
 const {
+  formatQtyId,
+  formatRupiahId,
+  formatDateId,
   buildStatisticalXaiRecap,
   evaluateXaiGuardrail,
   buildStatisticalXaiFinance,
@@ -161,59 +164,173 @@ function parseSseBlock(block) {
   }
 }
 
-async function consumeSseStream(readableStream, onEvent) {
+async function consumeSseStream(readableStream, onEvent, { signal } = {}) {
   const reader = readableStream.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
+  const onAbort = () => {
+    reader.cancel().catch(() => {});
+  };
+
+  if (signal) {
+    if (signal.aborted) {
+      await reader.cancel().catch(() => {});
+      reader.releaseLock();
+      return;
+    }
+    signal.addEventListener('abort', onAbort, { once: true });
+  }
+
   try {
     while (true) {
+      if (signal?.aborted) break;
       const { value, done } = await reader.read();
-      if (done) break;
+      if (done || signal?.aborted) break;
       buffer += decoder.decode(value, { stream: true });
       const blocks = buffer.split(/\r?\n\r?\n/);
       buffer = blocks.pop() || '';
       for (const block of blocks) {
+        if (signal?.aborted) break;
         const parsed = parseSseBlock(block);
         if (parsed) await onEvent(parsed);
       }
     }
-    if (buffer.trim()) {
+    if (!signal?.aborted && buffer.trim()) {
       const parsed = parseSseBlock(buffer);
       if (parsed) await onEvent(parsed);
     }
   } finally {
+    if (signal) {
+      signal.removeEventListener('abort', onAbort);
+    }
+    if (signal?.aborted) {
+      await reader.cancel().catch(() => {});
+    }
     reader.releaseLock();
   }
 }
 
-function buildChatFallbackAnswer({ mlPredictionContext }) {
+function isShoppingPredictionQuestion(message) {
+  const text = String(message || '').toLowerCase().trim();
+  if (!text) return false;
+
+  const hardExcludePatterns = [
+    /\b(cara|panduan|tutorial|langkah|guidebook|bantuan|fifo|scan struk|ocr)\b/,
+    /\b(hapus|ubah|edit|reset|ganti|simpan|catat|input)\b/,
+  ];
+  if (hardExcludePatterns.some((pattern) => pattern.test(text))) {
+    return false;
+  }
+
+  const nonShoppingDomainPatterns = [
+    /\b(pemasukan|pendapatan|pengeluaran|omzet|omset|laba|profit|rugi|arus kas|kasir|penjualan|terlaris|laris|transaksi)\b/,
+    /\b(kedaluwarsa|kadaluarsa|kadaluwarsa|expired|basi|rusak|terbuang|waste)\b/,
+    /\bbelanjaan\b.*\b(hari ini|kemarin|minggu|bulan|lalu|terakhir|kuartal)\b/,
+  ];
+  if (nonShoppingDomainPatterns.some((pattern) => pattern.test(text))) {
+    return false;
+  }
+
+  const shoppingIntentPatterns = [
+    /\b(saran|rekomendasi|daftar|rencana|estimasi|perkiraan)\s+(belanja|beli|pembelian|restock|restok|anggaran belanja|budget belanja)\b/,
+    /\b(prediksi|perkiraan)\s+(belanja|kebutuhan|stok|bahan|pembelian)\b/,
+    /\b(belanja|beli|pembelian|restock|restok)\b.*\b(besok|bahan|stok|anggaran|budget|biaya|apa saja|berapa|perlu|harus)\b/,
+    /\b(perlu|harus|wajib)\s+(di)?beli\b/,
+    /\b(anggaran|budget|biaya)\s+(belanja|pembelian|restock|restok)\b/,
+    /\bprediksi belanja\b/,
+  ];
+
+  return shoppingIntentPatterns.some((pattern) => pattern.test(text));
+}
+
+function describeChatOutageReason(reason) {
+  switch (reason) {
+    case 'AI_TIMEOUT':
+      return 'Layanan Asisten AI membutuhkan waktu terlalu lama untuk merespons (timeout).';
+    case 'UPSTREAM_RATE_LIMIT':
+      return 'Layanan Asisten AI sedang menerima terlalu banyak permintaan.';
+    case 'AI_CONNECTION_ERROR':
+    case 'AI_NOT_CONFIGURED':
+    case 'CIRCUIT_OPEN':
+      return 'Layanan Asisten AI sedang tidak terhubung untuk sementara waktu.';
+    default:
+      return 'Layanan Asisten AI sedang tidak tersedia atau sibuk untuk sementara waktu.';
+  }
+}
+
+function buildChatFallbackAnswer({
+  message = '',
+  mlPredictionContext = null,
+  reason = 'AI_UNAVAILABLE',
+}) {
+  const outagePrefix = describeChatOutageReason(reason);
+  if (!isShoppingPredictionQuestion(message)) {
+    return {
+      text:
+        `${outagePrefix} Jawaban otomatis untuk pertanyaan Anda belum dapat diproses saat ini. ` +
+        'Silakan coba kembali beberapa saat lagi, atau cek data langsung di menu Beranda, Kasir, Catat Stok, Keuangan, Prediksi Belanja, maupun Bantuan.',
+      usedPredictionContext: false,
+    };
+  }
+
   const items = Array.isArray(mlPredictionContext?.items) ? mlPredictionContext.items : [];
+  if (items.length === 0) {
+    return {
+      text:
+        `${outagePrefix} Data prediksi belanja tersimpan juga belum tersedia. ` +
+        'Silakan coba kembali beberapa saat lagi atau buka menu Prediksi Belanja.',
+      usedPredictionContext: false,
+    };
+  }
+
   const buyItems = items.filter((item) => Number(item.recommended_buy_qty) > 0);
   const budget = mlPredictionContext?.budget_summary || {};
+  const formattedDate = formatDateId(mlPredictionContext?.target_date);
+  const dateLabel = formattedDate ? `${formattedDate} (WITA)` : 'tanggal target';
   const staleNote = mlPredictionContext?.is_stale
     ? ' Catatan: stok telah berubah sejak prediksi terakhir dihitung.'
-    : '';
-  const partialNote = budget.has_unpriced_items
-    ? ' (estimasi parsial karena sebagian harga acuan belum tersedia)'
     : '';
 
   if (buyItems.length > 0) {
     const names = buyItems
       .slice(0, 5)
-      .map((item) => `${item.ingredient_name} (${item.recommended_buy_qty} ${item.base_unit})`)
+      .map(
+        (item) =>
+          `${item.ingredient_name} (${formatQtyId(item.recommended_buy_qty)} ${item.base_unit})`,
+      )
       .join(', ');
-    return (
-      `Layanan analisis naratif AI sedang sibuk, berikut ringkasan data prediksi tersimpan untuk ${mlPredictionContext.target_date}: ` +
-      `disarankan membeli ${buyItems.length} bahan (${names}) dengan estimasi total Rp${Number(budget.total_estimated_budget || 0).toLocaleString('id-ID')}${partialNote}.${staleNote}`
-    );
+    const moreNote = buyItems.length > 5 ? `, dan ${buyItems.length - 5} bahan lainnya` : '';
+    const hasUnpriced = Boolean(budget.has_unpriced_items);
+    const pricedCount =
+      budget.priced_items_count !== undefined ? Number(budget.priced_items_count) : null;
+    const allUnpriced =
+      hasUnpriced &&
+      (pricedCount === 0 ||
+        (pricedCount === null && Number(budget.total_estimated_budget || 0) === 0));
+    let budgetClause;
+    if (allUnpriced) {
+      budgetClause = 'dengan estimasi total anggaran belum dapat dihitung karena harga acuan bahan belum tersedia';
+    } else {
+      const partialNote = hasUnpriced
+        ? ' (estimasi parsial karena sebagian harga acuan belum tersedia)'
+        : '';
+      budgetClause = `dengan estimasi total ${formatRupiahId(budget.total_estimated_budget || 0)}${partialNote}`;
+    }
+
+    return {
+      text:
+        `${outagePrefix} Berikut ringkasan data prediksi belanja tersimpan untuk ${dateLabel}: ` +
+        `disarankan membeli ${buyItems.length} bahan (${names}${moreNote}) ${budgetClause}.${staleNote}`,
+      usedPredictionContext: true,
+    };
   }
-  if (items.length > 0) {
-    return (
-      `Layanan analisis naratif AI sedang sibuk. Berdasarkan data prediksi tersimpan untuk ${mlPredictionContext.target_date}, ` +
-      `stok seluruh bahan yang dipantau masih mencukupi dan belum ada bahan yang perlu dibeli.${staleNote}`
-    );
-  }
-  return 'Layanan AI chat sedang sibuk atau belum terhubung. Silakan coba kembali sebentar lagi atau periksa panel Keuangan, Stok, dan Prediksi Belanja.';
+
+  return {
+    text:
+      `${outagePrefix} Berdasarkan data prediksi belanja tersimpan untuk ${dateLabel}, ` +
+      `stok seluruh bahan yang dipantau masih mencukupi dan belum ada bahan yang perlu dibeli.${staleNote}`,
+    usedPredictionContext: true,
+  };
 }
 
 function formatFinanceXaiResponse(row, { cached }) {
@@ -244,12 +361,56 @@ function createAiController({
   scheduleDays = env.aiPredictScheduleDays || 1,
   cooldownMinutes = env.aiPredictCooldownMinutes,
   xaiCooldownSeconds = 60,
+  maxConcurrentChatPerUser = 1,
+  maxConcurrentChatGlobal = 5,
   nowFn = () => new Date(),
   scheduleOcrTask = (fn) => setImmediate(fn),
 } = {}) {
   const inFlightPredictions = new Map();
   const inFlightFinance = new Map();
   const lastForceRefreshAt = new Map();
+  const activeChatStreamsByUser = new Map();
+  let activeChatStreamsGlobal = 0;
+
+  function acquireChatStreamSlot(userId) {
+    const safeUserKey = String(userId || 'anon');
+    const currentUserCount = activeChatStreamsByUser.get(safeUserKey) || 0;
+    if (currentUserCount >= maxConcurrentChatPerUser) {
+      return {
+        ok: false,
+        retryAfterSeconds: 5,
+        message:
+          'Pertanyaan Anda sebelumnya masih diproses oleh Asisten AI. Silakan tunggu hingga selesai sebelum mengirim pesan baru.',
+      };
+    }
+    if (activeChatStreamsGlobal >= maxConcurrentChatGlobal) {
+      return {
+        ok: false,
+        retryAfterSeconds: 5,
+        message:
+          'Asisten AI sedang sibuk melayani beberapa permintaan sekaligus. Silakan coba kembali beberapa detik lagi.',
+      };
+    }
+
+    activeChatStreamsByUser.set(safeUserKey, currentUserCount + 1);
+    activeChatStreamsGlobal += 1;
+
+    let released = false;
+    return {
+      ok: true,
+      release() {
+        if (released) return;
+        released = true;
+        activeChatStreamsGlobal = Math.max(0, activeChatStreamsGlobal - 1);
+        const remaining = (activeChatStreamsByUser.get(safeUserKey) || 1) - 1;
+        if (remaining <= 0) {
+          activeChatStreamsByUser.delete(safeUserKey);
+        } else {
+          activeChatStreamsByUser.set(safeUserKey, remaining);
+        }
+      },
+    };
+  }
 
   function assertXaiForceRefreshAllowed(req, res, scopeKey, label) {
     if (!(xaiCooldownSeconds > 0)) {
@@ -1277,111 +1438,186 @@ function createAiController({
       );
     }
 
-    const session = requestedSessionId
-      ? await repository.findChatSessionById({ sessionId: requestedSessionId, userId: req.user.id })
-      : await repository.createChatSession({
-          userId: req.user.id,
-          title: buildChatSessionTitle(message),
-        });
-
-    const recentHistory = requestedSessionId
-      ? await repository.getRecentChatHistory({
-          sessionId: session.id,
-          limit: aiRepository.CHAT_HISTORY_LIMIT,
-        })
-      : [];
-
-    await repository.appendChatMessage({
-      sessionId: session.id,
-      role: 'user',
-      content: message,
-    });
-
-    const mlPredictionContext = await buildMlPredictionSnapshot({ targetDate, todayWita });
-
-    res.status(200);
-    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-cache, no-transform');
-    res.setHeader('Connection', 'keep-alive');
-    res.setHeader('X-Accel-Buffering', 'no');
-    if (typeof res.flushHeaders === 'function') {
-      res.flushHeaders();
-    }
-
-    writeSseEvent(res, 'session', { session_id: session.id, title: session.title });
-
     const abortController = new AbortController();
-    res.on('close', () => {
+    const isClientDisconnected = () =>
+      abortController.signal.aborted || Boolean(res.destroyed && !res.writableFinished);
+    const handleResponseClose = () => {
       if (!res.writableFinished) {
         abortController.abort();
       }
-    });
+    };
+    res.on('close', handleResponseClose);
 
-    const upstream =
-      typeof aiClient?.chatStream === 'function'
-        ? await aiClient.chatStream({
-            payload: {
-              message,
-              target_date: targetDate,
-              timezone: env.businessTimezone,
-              history: recentHistory,
-              ml_prediction_context: mlPredictionContext,
-            },
-            requestId: req.requestId,
-            signal: abortController.signal,
-          })
-        : { ok: false, reason: 'AI_NOT_CONFIGURED' };
-
-    let streamedText = '';
-    let verificationData = null;
-    let doneData = {};
-    let upstreamError = null;
-
-    if (upstream.ok && upstream.response?.body) {
-      try {
-        await consumeSseStream(upstream.response.body, ({ event, data }) => {
-          if (event === 'status') {
-            writeSseEvent(res, 'status', data);
-          } else if (event === 'token') {
-            const delta = String(data?.delta || '');
-            if (delta) {
-              streamedText += delta;
-              writeSseEvent(res, 'token', { delta });
-            }
-          } else if (event === 'verification') {
-            verificationData = data;
-            writeSseEvent(res, 'verification', data);
-          } else if (event === 'done') {
-            doneData = data || {};
-          } else if (event === 'error') {
-            upstreamError = data;
-          }
-        });
-      } catch (err) {
-        if (!abortController.signal.aborted) {
-          logger.warn({ err, requestId: req.requestId }, 'Error while relaying AI chat SSE stream');
-          upstreamError = { code: 'STREAM_INTERRUPTED', message: 'Koneksi stream terputus' };
-        }
-      }
-    } else {
-      upstreamError = { code: upstream.reason || 'AI_UNAVAILABLE', message: 'Layanan AI tidak tersedia' };
+    const slot = acquireChatStreamSlot(req.user?.id);
+    if (!slot.ok) {
+      res.off('close', handleResponseClose);
+      res.setHeader('Retry-After', String(slot.retryAfterSeconds));
+      throw new TooManyRequestsError(slot.message);
     }
 
-    if (!streamedText.trim() || upstreamError) {
-      if (!streamedText.trim()) {
-        const fallbackText = buildChatFallbackAnswer({ mlPredictionContext });
-        streamedText = fallbackText;
-        writeSseEvent(res, 'token', { delta: fallbackText });
+    try {
+      if (isClientDisconnected()) {
+        return;
       }
-      if (!verificationData) {
-        verificationData = {
-          verified: true,
-          guardrail_triggered: false,
-          guardrail_reason: null,
-          data_status: mlPredictionContext.items.length > 0 ? 'sufficient' : 'empty',
-          sources_used: mlPredictionContext.items.length > 0 ? ['ml_prediction'] : [],
-          citations:
-            mlPredictionContext.items.length > 0
+
+      const session = requestedSessionId
+        ? await repository.findChatSessionById({ sessionId: requestedSessionId, userId: req.user.id })
+        : await repository.createChatSession({
+            userId: req.user.id,
+            title: buildChatSessionTitle(message),
+          });
+
+      if (isClientDisconnected()) {
+        return;
+      }
+
+      const recentHistory = requestedSessionId
+        ? await repository.getRecentChatHistory({
+            sessionId: session.id,
+            limit: aiRepository.CHAT_HISTORY_LIMIT,
+          })
+        : [];
+
+      await repository.appendChatMessage({
+        sessionId: session.id,
+        role: 'user',
+        content: message,
+      });
+
+      if (isClientDisconnected()) {
+        logger.info(
+          { requestId: req.requestId, sessionId: session.id },
+          'AI chat cancelled by client before prediction snapshot; preserving user message only',
+        );
+        return;
+      }
+
+      const mlPredictionContext = await buildMlPredictionSnapshot({ targetDate, todayWita });
+
+      if (isClientDisconnected()) {
+        logger.info(
+          { requestId: req.requestId, sessionId: session.id },
+          'AI chat cancelled by client before SSE headers; skipping upstream and fallback',
+        );
+        return;
+      }
+
+      res.status(200);
+      res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache, no-transform');
+      res.setHeader('Connection', 'keep-alive');
+      res.setHeader('X-Accel-Buffering', 'no');
+      if (typeof res.flushHeaders === 'function') {
+        res.flushHeaders();
+      }
+
+      writeSseEvent(res, 'session', { session_id: session.id, title: session.title });
+
+      const upstream =
+        typeof aiClient?.chatStream === 'function'
+          ? await aiClient.chatStream({
+              payload: {
+                message,
+                target_date: targetDate,
+                timezone: env.businessTimezone,
+                history: recentHistory,
+                ml_prediction_context: mlPredictionContext,
+              },
+              requestId: req.requestId,
+              signal: abortController.signal,
+            })
+          : { ok: false, aborted: false, reason: 'AI_NOT_CONFIGURED' };
+
+      if (isClientDisconnected() || upstream?.aborted || upstream?.reason === 'CLIENT_ABORTED') {
+        upstream?.response?.body?.cancel?.().catch(() => {});
+        logger.info(
+          { requestId: req.requestId, sessionId: session.id },
+          'AI chat cancelled by client while connecting upstream; skipping fallback and assistant persistence',
+        );
+        if (!res.writableEnded) {
+          res.end();
+        }
+        return;
+      }
+
+      let streamedText = '';
+      let verificationData = null;
+      let doneData = {};
+      let upstreamError = null;
+
+      if (upstream.ok && upstream.response?.body) {
+        try {
+          await consumeSseStream(
+            upstream.response.body,
+            ({ event, data }) => {
+              if (isClientDisconnected()) return;
+              if (event === 'status') {
+                writeSseEvent(res, 'status', data);
+              } else if (event === 'token') {
+                const delta = String(data?.delta || '');
+                if (delta) {
+                  streamedText += delta;
+                  writeSseEvent(res, 'token', { delta });
+                }
+              } else if (event === 'verification') {
+                verificationData = data;
+                writeSseEvent(res, 'verification', data);
+              } else if (event === 'done') {
+                doneData = data || {};
+              } else if (event === 'error') {
+                upstreamError = data;
+              }
+            },
+            { signal: abortController.signal },
+          );
+        } catch (err) {
+          if (!isClientDisconnected()) {
+            logger.warn({ err, requestId: req.requestId }, 'Error while relaying AI chat SSE stream');
+            upstreamError = { code: 'STREAM_INTERRUPTED', message: 'Koneksi stream terputus' };
+          }
+        }
+      } else {
+        upstreamError = { code: upstream.reason || 'AI_UNAVAILABLE', message: 'Layanan AI tidak tersedia' };
+      }
+
+      if (isClientDisconnected()) {
+        logger.info(
+          {
+            requestId: req.requestId,
+            sessionId: session.id,
+            partialTokens: streamedText.length > 0,
+            verifiedReceived: Boolean(verificationData),
+          },
+          'AI chat stream cancelled by client; skipping fallback and unverified assistant persistence',
+        );
+        if (!res.writableEnded) {
+          res.end();
+        }
+        return;
+      }
+
+      let usedFallbackPrediction = false;
+      if (!streamedText.trim() || upstreamError) {
+        if (!streamedText.trim()) {
+          const fallback = buildChatFallbackAnswer({
+            message,
+            mlPredictionContext,
+            reason: upstreamError?.code || upstream.reason || 'AI_UNAVAILABLE',
+          });
+          streamedText = fallback.text;
+          usedFallbackPrediction = fallback.usedPredictionContext;
+          writeSseEvent(res, 'token', { delta: fallback.text });
+        }
+        if (!verificationData) {
+          const includePredictionCitation =
+            usedFallbackPrediction && mlPredictionContext.items.length > 0;
+          verificationData = {
+            verified: true,
+            guardrail_triggered: false,
+            guardrail_reason: null,
+            data_status: includePredictionCitation ? 'sufficient' : 'empty',
+            sources_used: includePredictionCitation ? ['ml_prediction'] : [],
+            citations: includePredictionCitation
               ? [
                   {
                     source: 'Prediksi ML & Harga',
@@ -1392,49 +1628,60 @@ function createAiController({
                   },
                 ]
               : [],
-          sql_audit: null,
-          corrected_answer: null,
-        };
-        writeSseEvent(res, 'verification', verificationData);
+            sql_audit: null,
+            corrected_answer: null,
+          };
+          writeSseEvent(res, 'verification', verificationData);
+        }
       }
-    }
 
-    const finalContent =
-      (verificationData?.corrected_answer && String(verificationData.corrected_answer).trim()) ||
-      streamedText.trim();
+      if (isClientDisconnected()) {
+        if (!res.writableEnded) {
+          res.end();
+        }
+        return;
+      }
 
-    const metadataPayload = {
-      latency_ms: doneData?.latency_ms ?? Math.max(0, Date.now() - startedAt),
-      source: upstreamError && !doneData?.source ? 'statistical_fallback' : doneData?.source || 'ai_model',
-      sql_audit: verificationData?.sql_audit || null,
-      guardrail_reason: verificationData?.guardrail_reason || null,
-      data_status: verificationData?.data_status || 'sufficient',
-    };
-    if (Array.isArray(verificationData?.display_summary) && verificationData.display_summary.length > 0) {
-      metadataPayload.display_summary = verificationData.display_summary.slice(0, 3);
-    }
-    if (Array.isArray(verificationData?.guardrail_failures) && verificationData.guardrail_failures.length > 0) {
-      metadataPayload.guardrail_failures = verificationData.guardrail_failures.slice(0, 5);
-    }
+      const finalContent =
+        (verificationData?.corrected_answer && String(verificationData.corrected_answer).trim()) ||
+        streamedText.trim();
 
-    const savedAssistant = await repository.appendChatMessage({
-      sessionId: session.id,
-      role: 'assistant',
-      content: finalContent,
-      citations: verificationData?.citations || [],
-      sourcesUsed: verificationData?.sources_used || [],
-      guardrailTriggered: Boolean(verificationData?.guardrail_triggered),
-      metadata: metadataPayload,
-    });
+      const metadataPayload = {
+        latency_ms: doneData?.latency_ms ?? Math.max(0, Date.now() - startedAt),
+        source: upstreamError && !doneData?.source ? 'statistical_fallback' : doneData?.source || 'ai_model',
+        sql_audit: verificationData?.sql_audit || null,
+        guardrail_reason: verificationData?.guardrail_reason || null,
+        data_status: verificationData?.data_status || 'sufficient',
+      };
+      if (Array.isArray(verificationData?.display_summary) && verificationData.display_summary.length > 0) {
+        metadataPayload.display_summary = verificationData.display_summary.slice(0, 3);
+      }
+      if (Array.isArray(verificationData?.guardrail_failures) && verificationData.guardrail_failures.length > 0) {
+        metadataPayload.guardrail_failures = verificationData.guardrail_failures.slice(0, 5);
+      }
 
-    writeSseEvent(res, 'done', {
-      message_id: savedAssistant.id,
-      session_id: session.id,
-      latency_ms: savedAssistant.metadata.latency_ms,
-      source: savedAssistant.metadata.source,
-    });
-    if (!res.writableEnded) {
-      res.end();
+      const savedAssistant = await repository.appendChatMessage({
+        sessionId: session.id,
+        role: 'assistant',
+        content: finalContent,
+        citations: verificationData?.citations || [],
+        sourcesUsed: verificationData?.sources_used || [],
+        guardrailTriggered: Boolean(verificationData?.guardrail_triggered),
+        metadata: metadataPayload,
+      });
+
+      writeSseEvent(res, 'done', {
+        message_id: savedAssistant.id,
+        session_id: session.id,
+        latency_ms: savedAssistant.metadata.latency_ms,
+        source: savedAssistant.metadata.source,
+      });
+      if (!res.writableEnded) {
+        res.end();
+      }
+    } finally {
+      res.off('close', handleResponseClose);
+      slot.release();
     }
   }
 
@@ -1456,4 +1703,6 @@ function createAiController({
 
 module.exports = {
   createAiController,
+  isShoppingPredictionQuestion,
+  buildChatFallbackAnswer,
 };
