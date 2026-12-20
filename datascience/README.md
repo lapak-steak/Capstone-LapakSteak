@@ -175,14 +175,92 @@ ayam 120 g, kentang 100 g, buncis & wortel 30 g, tomat 20 g; `TAKARAN_PORSI_KG` 
 | Prioritas data primer; dummy boleh bila belum ada | Data primer (34 hari asli buku catatan Agt–Sep) dipakai untuk menu, harga, takaran per porsi, dan komposisi penjualan; data 6 bulan simulasi berlabel; banner "Data simulasi" di dasbor |
 | Mengintegrasikan dasbor ke aplikasi web bersama tim Full-Stack | Mode sematan `?embed=true&halaman=...` + panduan di `docs/panduan_integrasi.md` — **perlu dipasang bersama tim Full-Stack** |
 
-### Side Quest — Penyediaan Data untuk Model AI
+### Penyediaan Data untuk Model AI
+
+Notebook `02_penyediaan_data_model.ipynb` menyiapkan dataset untuk model prediksi kebutuhan bahan baku harian yang akan dikembangkan oleh tim Gen AI. **Ruang lingkup tim Data Science pada tahap ini adalah menyiapkan data, bukan melatih atau memilih model AI.** Preprocessing (encoding dan scaling), pelatihan, serta evaluasi model akhir menjadi tanggung jawab tim Gen AI.
+
+**Kontrak data yang diusulkan**
+
+| Aspek | Ketentuan |
+|---|---|
+| Tujuan | Memprediksi pemakaian setiap bahan segar pada hari H menggunakan informasi yang tersedia sampai hari H−1 (horizon satu hari) |
+| Unit observasi | Satu baris untuk satu bahan pada satu tanggal; lima bahan segar yang dilacak: Ayam Fillet, Kentang, Buncis, Wortel, dan Tomat |
+| Target regresi | `target_pemakaian_kg` (kg) |
+| Target klasifikasi alternatif | `label_tingkat_pemakaian` dengan kelas Rendah, Normal, dan Tinggi |
+| Format | CSV UTF-8, tanggal ISO `YYYY-MM-DD`, satuan pemakaian kg |
+| Metrik | MAE dan RMSE per bahan pada data uji; WAPE sebagai metrik pelengkap |
+| Baseline | Rata-rata pemakaian pada hari yang sama selama empat minggu terakhir (`rata2_hari_sama_4mg_kg`) |
+
+Kontrak ini merupakan **usulan yang perlu disepakati dengan tim Gen AI**. Setiap baris dataset diberi `jenis_data = "simulasi"` agar sumber data tidak disalahartikan sebagai data operasional asli.
+
+**Feature engineering**
+
+Fitur disusun dalam beberapa kelompok:
+
+- **Kalender:** `hari_ke`, `is_akhir_pekan`, `is_gajian` (tanggal 25 sampai akhir bulan atau tanggal 1–3), `is_hari_khusus`, `tanggal_bulan`, dan `bulan`.
+- **Atribut bahan:** `umur_simpan_hari` dan `kebutuhan_per_porsi_kg`.
+- **Riwayat pemakaian:** lag 1, 2, 7, dan 14 hari; rata-rata bergerak 7 dan 14 hari; simpangan baku 7 hari; serta rata-rata pada hari yang sama selama empat minggu.
+- **Riwayat penjualan:** porsi menu makanan pada H−1 dan H−7, rata-rata porsi makanan tujuh hari, serta porsi online H−1. Minuman tidak dihitung karena tidak menggunakan bahan segar yang dilacak.
+
+Seluruh fitur historis menggunakan `shift(1)`, sehingga fitur untuk hari H hanya memakai informasi sampai H−1. Kolom identitas seperti `tanggal`, `id_bahan`, `jenis_data`, dan `set`, serta kolom target, tidak boleh dimasukkan sebagai fitur. Fitur kategorikal `bahan` perlu di-one-hot encoding; fitur numerik dapat di-scaling. Proses `fit` preprocessing hanya boleh dilakukan pada data latih, kemudian hasilnya diterapkan ke data uji.
+
+**Pembagian data dan pemeriksaan**
+
+| Set | Periode | Jumlah baris |
+|---|---|---:|
+| Latih | 15 Juni–31 Oktober 2026 | 695 |
+| Uji | 1–30 November 2026 | 150 |
+
+Data dibagi secara kronologis, bukan dengan pengacakan. Empat belas hari awal digunakan untuk membentuk histori fitur sebelum periode data latih. Notebook menjalankan sembilan pemeriksaan kelayakan dan kebocoran data, termasuk urutan tanggal latih–uji, tidak adanya baris tumpang tindih, ketepatan lag dan rolling, ambang label yang dihitung dari data latih saja, tidak adanya fitur yang berkorelasi lebih dari 0,98 dengan target, nilai kosong, kunci tanggal–bahan yang unik, dan target nonnegatif. Seluruh sembilan pemeriksaan pada hasil notebook berstatus lulus.
+
+**Baseline pada data uji November 2026**
+
+| Bahan | MAE (kg) | RMSE (kg) | WAPE |
+|---|---:|---:|---:|
+| Ayam Fillet | 0,541 | 0,710 | 38,802% |
+| Buncis | 0,084 | 0,120 | 35,757% |
+| Kentang | 0,175 | 0,216 | 68,844% |
+| Tomat | 0,018 | 0,022 | 87,903% |
+| Wortel | 0,083 | 0,119 | 35,305% |
+| **Semua bahan** | **0,180** | **0,341** | **42,119%** |
+
+Angka tersebut adalah performa **baseline rumus DS**, bukan hasil model AI. Model dari tim Gen AI perlu dibandingkan dengan baseline ini menggunakan periode uji yang sama dan hasil per bahan; nilai gabungan saja dapat didominasi oleh Ayam Fillet yang volumenya paling besar. Model dianggap memberi nilai tambah bila kesalahan prediksinya lebih rendah daripada baseline.
+
+**File keluaran notebook 02**
+
+| File | Kegunaan |
+|---|---|
+| `data/model/dataset_model_lengkap.csv` | Dataset lengkap setelah pelabelan dan feature engineering |
+| `data/model/train.csv` | Dataset latih kronologis |
+| `data/model/test.csv` | Dataset uji kronologis |
+| `data/model/ambang_label_dari_latih.csv` | Batas Rendah/Normal/Tinggi yang dihitung dari data latih |
+| `data/model/kamus_data_model.csv` | Nama kolom, tipe, satuan, deskripsi, dan peran kolom |
+
+Contoh pemuatan data dan pemisahan fitur-target untuk tim Gen AI:
+
+```python
+import pandas as pd
+
+train = pd.read_csv("data/model/train.csv", parse_dates=["tanggal"])
+test = pd.read_csv("data/model/test.csv", parse_dates=["tanggal"])
+kamus = pd.read_csv("data/model/kamus_data_model.csv")
+
+fitur = kamus.loc[kamus["peran"].str.startswith("fitur"), "kolom"].tolist()
+X_train = train[fitur]
+y_train = train["target_pemakaian_kg"]
+X_test = test[fitur]
+y_test = test["target_pemakaian_kg"]
+```
+
+Jangan melakukan `shuffle` sebelum pemisahan data. Untuk validasi silang, gunakan pendekatan deret waktu seperti `TimeSeriesSplit`. Saat prediksi online, fitur lag dan rolling harus dihitung dari data sampai hari sebelumnya dengan logika yang sama seperti notebook. Prediksi negatif perlu dibatasi menjadi nol. Jika model terbukti lebih akurat dari baseline, prediksinya dapat menggantikan komponen perkiraan pemakaian besok pada `src/rekomendasi.py`; stok pengaman, siklus belanja, dan aturan keputusan pembelian tetap digunakan.
 
 | Checklist | Bukti pengerjaan |
 |---|---|
-| Menyepakati kebutuhan & format data dengan tim Gen AI; data dummy diberi label, sumber, keterbatasan | `02_penyediaan_data_model.ipynb` §1 (usulan kontrak data) — **perlu dikonfirmasi tim Gen AI**; kolom `jenis_data` |
-| Pelabelan, transformasi, feature engineering | `02_penyediaan_data_model.ipynb` §3–4 (fitur kalender, lag, rolling, porsi makanan; label Rendah/Normal/Tinggi) |
+| Menyepakati kebutuhan & format data dengan tim Gen AI; data dummy diberi label, sumber, keterbatasan | `02_penyediaan_data_model.ipynb` §1 (usulan kontrak data; perlu dikonfirmasi bersama tim Gen AI); kolom `jenis_data` |
+| Pelabelan, transformasi, feature engineering | `02_penyediaan_data_model.ipynb` §3–4 (fitur kalender, atribut bahan, lag, rolling, porsi makanan, serta label Rendah/Normal/Tinggi) |
 | Kamus data | `docs/kamus_data.md`, `data/model/kamus_data_model.csv` |
-| Pembagian data latih/uji & pencegahan kebocoran data | `02_penyediaan_data_model.ipynb` §5–6 (split kronologis + 9 pemeriksaan kebocoran yang menghentikan proses bila gagal) |
+| Pembagian data latih/uji & pencegahan kebocoran data | `02_penyediaan_data_model.ipynb` §5–6 (split kronologis 695/150 baris dan sembilan pemeriksaan kebocoran yang lulus) |
+| Baseline untuk pembanding model | `02_penyediaan_data_model.ipynb` §6 (MAE, RMSE, dan WAPE per bahan pada data uji November) |
 
 ## Yang masih perlu dilakukan bersama tim
 
