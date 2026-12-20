@@ -84,14 +84,13 @@ import pandas as pd
 from pembersihan import PETA_BAHAN, PETA_JENIS, baca_tanggal, petakan
 from rekomendasi import hitung_stok_harian, rekomendasi_belanja
 
-mutasi = pd.read_csv("mutasi_stok_bersih.csv")      # kolom: tanggal, bahan, jenis_mutasi, jumlah_kg
-# data asli dari aplikasi: seragamkan dulu (tanggal YYYY-MM-DD/DD/MM/YYYY, nama bahan & jenis mutasi)
+mutasi = pd.read_csv("mutasi_stok_bersih.csv")
 mutasi["tanggal"] = baca_tanggal(mutasi["tanggal"])
 mutasi["bahan"] = petakan(mutasi["bahan"], PETA_BAHAN, nama="Bahan")
 mutasi["jenis_mutasi"] = petakan(mutasi["jenis_mutasi"], PETA_JENIS, nama="Jenis mutasi")
 master = pd.read_csv("master_bahan.csv")
 stok = hitung_stok_harian(mutasi, master)
-saran = rekomendasi_belanja(stok, master)          # 1 baris per bahan yang dilacak (5 bahan), untuk hari berikutnya
+saran = rekomendasi_belanja(stok, master)
 payload = saran.assign(tanggal_belanja=saran["tanggal_belanja"].astype(str)).to_dict(orient="records")
 ```
 
