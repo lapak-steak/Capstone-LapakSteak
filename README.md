@@ -1,3 +1,35 @@
+## 🔐 Akses Demo Aplikasi — Asah 2026
+
+**ID Tim:** A26-CS033  
+**Nama Proyek:** Lapak Steak
+
+🌐 **[Buka Website Lapak Steak](https://lapak-steak.duckdns.org)**
+
+🔑 **[Minta Akses Akun Demo](https://docs.google.com/document/d/17DTcIcQxZPp-sVioXcUkkhX15AjHeEmwPh2G6e28u8g/edit?usp=sharing)**
+
+### Akun Pengujian
+
+| Role | Username |
+|------|----------|
+| Pemilik Usaha | yulia |
+| Staf | budi |
+
+### Petunjuk Akses untuk Asesor
+
+1. Klik tautan **Minta Akses Akun Demo**.
+2. Ajukan permintaan akses menggunakan akun Google
+   dengan mencantumkan identitas sebagai asesor Asah 2026.
+3. Setelah permintaan disetujui, gunakan kredensial
+   yang tersedia pada dokumen tersebut.
+4. Buka website Lapak Steak dan lakukan login
+   sesuai role yang ingin diuji.
+
+> **Catatan:** Sesuai ketentuan Project Brief Bab 7,
+> kredensial akun demo disediakan melalui kanal terbatas
+> untuk menjaga keamanan dan kerahasiaan akses.
+
+---
+
 # Solusi End-to-End Pengendalian Overstock dan Efisiensi Bahan Baku Untuk UMKM (Lapak Steak)
 
 **Capstone Project — Program Asah 2026 led by Dicoding supported by GoTo | Tim A26-CS033**
